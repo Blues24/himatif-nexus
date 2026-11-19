@@ -16,8 +16,12 @@ class EnsureAdminRole
     {
         $user = $request->user();
 
-        if ($user === null || (! $user->isBph() && ! $user->hasRole('Infokom'))) {
-            abort(403);
+        if ($user === null) {
+            return redirect()->guest(route('login'));
+        }
+
+        if (! $user->isBph() && ! $user->hasRole('Infokom')) {
+            abort(403, 'Akses ditolak. Halaman admin hanya dapat diakses oleh akun pengurus BPH atau Infokom.');
         }
 
         return $next($request);

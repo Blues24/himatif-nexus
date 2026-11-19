@@ -136,6 +136,11 @@ const showingNavigationDropdown = ref(false);
 
                                         <template #content>
                                             <DropdownLink
+                                                :href="route('admin.dashboard')"
+                                            >
+                                                Panel Admin
+                                            </DropdownLink>
+                                            <DropdownLink
                                                 :href="route('profile.edit')"
                                             >
                                                 Profile
@@ -265,6 +270,9 @@ const showingNavigationDropdown = ref(false);
                             </div>
 
                             <div class="mt-3 space-y-1">
+                                <ResponsiveNavLink :href="route('admin.dashboard')">
+                                    Panel Admin
+                                </ResponsiveNavLink>
                                 <ResponsiveNavLink :href="route('profile.edit')">
                                     Profile
                                 </ResponsiveNavLink>

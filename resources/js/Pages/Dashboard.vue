@@ -218,14 +218,19 @@ const activities = [
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-8">
                 
                 <!-- Status Bar Admin jika Login -->
-                <div v-if="isLoggedIn" class="p-3.5 px-5 rounded-2xl bg-slate-900 text-white flex items-center justify-between text-xs sm:text-sm shadow-md">
+                <div v-if="isLoggedIn" class="p-3.5 px-5 rounded-2xl bg-slate-900 text-white flex flex-wrap gap-2 items-center justify-between text-xs sm:text-sm shadow-md">
                     <div class="flex items-center gap-2.5">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
                         <span>Halo Admin, <strong class="text-orange-400">{{ user.name }}</strong> (Sesi Admin Aktif)</span>
                     </div>
-                    <Link :href="route('profile.edit')" class="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
-                        Kelola Akun
-                    </Link>
+                    <div class="flex items-center gap-2">
+                        <Link :href="route('admin.dashboard')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#F95700] hover:bg-orange-600 text-white transition shadow-xs">
+                            Buka Panel Admin →
+                        </Link>
+                        <Link :href="route('profile.edit')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                            Kelola Akun
+                        </Link>
+                    </div>
                 </div>
 
                 <!-- 1. Hero Section dengan Foto Pengurus (Background + Opacity) & Teks HTML di Atasnya -->
