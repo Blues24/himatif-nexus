@@ -274,7 +274,7 @@ const totalPriceFormatted = computed(() => {
 const checkoutWhatsApp = () => {
     if (!selectedProduct.value) return;
 
-    const noWaAdmin = '6281234567890'; // Nomor WhatsApp Danus HIMATIF
+    const noWaAdmin = '6285793720665'; // Nomor WhatsApp Danus HIMATIF
     const p = selectedProduct.value;
     const sizeInfo = p.hasSize ? `%0A• Ukuran: *${selectedSize.value}*` : '';
     const noteInfo = buyerNotes.value ? `%0A• Catatan: _${buyerNotes.value}_` : '';
@@ -287,6 +287,21 @@ const checkoutWhatsApp = () => {
         `Mohon info ketersediaan dan prosedur pembayarannya. Terima kasih!`;
 
     window.open(`https://wa.me/${noWaAdmin}?text=${text}`, '_blank');
+};
+
+// Smooth Scroll ke Katalog Merch
+const scrollToCatalog = () => {
+    const el = document.getElementById('katalog-merch');
+    if (el) {
+        const navHeight = 85;
+        const elementPosition = el.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - navHeight;
+
+        window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth',
+        });
+    }
 };
 </script>
 
@@ -326,13 +341,14 @@ const checkoutWhatsApp = () => {
 
                             <!-- Tombol CTA & Status Toko -->
                             <div class="flex flex-wrap items-center gap-3 pt-2">
-                                <a
-                                    href="#katalog-merch"
-                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#F95700] hover:bg-orange-600 shadow-md shadow-orange-500/20 transition transform active:scale-95 select-none"
+                                <button
+                                    type="button"
+                                    @click="scrollToCatalog"
+                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#F95700] hover:bg-orange-600 shadow-md shadow-orange-500/20 transition transform active:scale-95 select-none cursor-pointer"
                                 >
                                     <span>Jelajahi Produk</span>
                                     <span>↓</span>
-                                </a>
+                                </button>
 
                                 <div class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-xs sm:text-sm text-slate-200 font-medium">
                                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -391,7 +407,7 @@ const checkoutWhatsApp = () => {
                 </div>
 
                 <!-- 2. Section Katalog Produk Merchandise -->
-                <div id="katalog-merch" class="space-y-6 pt-2">
+                <div id="katalog-merch" class="space-y-6 pt-2 scroll-mt-24">
                     
                     <!-- Header Section & Search Bar -->
                     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">

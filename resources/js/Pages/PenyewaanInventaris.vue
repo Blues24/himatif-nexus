@@ -248,6 +248,21 @@ const submitRental = () => {
         };
     }, 1500);
 };
+
+// Smooth Scroll ke Katalog Alat
+const scrollToCatalog = () => {
+    const el = document.getElementById('katalog-alat');
+    if (el) {
+        const navHeight = 85;
+        const elementPosition = el.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - navHeight;
+
+        window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth',
+        });
+    }
+};
 </script>
 
 <template>
@@ -286,13 +301,14 @@ const submitRental = () => {
 
                             <!-- Tombol CTA & Status Layanan -->
                             <div class="flex flex-wrap items-center gap-3 pt-2">
-                                <a
-                                    href="#katalog-alat"
-                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#F95700] hover:bg-orange-600 shadow-md shadow-orange-500/20 transition transform active:scale-95 select-none"
+                                <button
+                                    type="button"
+                                    @click="scrollToCatalog"
+                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#F95700] hover:bg-orange-600 shadow-md shadow-orange-500/20 transition transform active:scale-95 select-none cursor-pointer"
                                 >
                                     <span>Lihat Katalog Alat</span>
                                     <span>↓</span>
-                                </a>
+                                </button>
 
                                 <div class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-xs sm:text-sm text-slate-200 font-medium">
                                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -342,7 +358,7 @@ const submitRental = () => {
                 </div>
 
                 <!-- 2. Section Katalog Inventaris -->
-                <div id="katalog-alat" class="space-y-6 pt-2">
+                <div id="katalog-alat" class="space-y-6 pt-2 scroll-mt-24">
                     
                     <!-- Header Section & Search Bar -->
                     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">

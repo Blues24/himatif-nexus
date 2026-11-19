@@ -121,6 +121,21 @@ onUnmounted(() => {
     stopAutoScroll();
 });
 
+// Smooth Scroll ke Fitur / Layanan
+const scrollToLayanan = () => {
+    const el = document.getElementById('layanan');
+    if (el) {
+        const navHeight = 85;
+        const elementPosition = el.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - navHeight;
+
+        window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth',
+        });
+    }
+};
+
 // Data Layanan HIMATIF (Fitur Yang Tersedia - Sesuai Mockup Referensi)
 const himatifServices = [
     {
@@ -251,13 +266,14 @@ const activities = [
 
                             <!-- Tombol Aksi Hero -->
                             <div class="pt-2 flex flex-wrap gap-3 sm:gap-4 items-center">
-                                <a
-                                    href="#layanan"
-                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-[#F95700] to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md shadow-orange-500/25 transition transform active:scale-95"
+                                <button
+                                    type="button"
+                                    @click="scrollToLayanan"
+                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-[#F95700] to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md shadow-orange-500/25 transition transform active:scale-95 select-none cursor-pointer"
                                 >
                                     <span>Jelajahi Program</span>
                                     <span>→</span>
-                                </a>
+                                </button>
                                 <Link
                                     :href="route('kegiatan.index')"
                                     class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-slate-800 bg-white hover:bg-slate-50 border border-slate-200/90 shadow-xs hover:shadow transition transform active:scale-95"
@@ -562,7 +578,7 @@ const activities = [
                 </div>
 
                 <!-- 5. FITUR YANG TERSEDIA (Layanan HIMATIF - Sesuai Mockup) -->
-                <div id="layanan" class="pt-6 space-y-6">
+                <div id="layanan" class="pt-6 space-y-6 scroll-mt-24">
                     <div>
                         <span class="text-xs sm:text-sm font-black tracking-widest text-[#F95700] uppercase">
                             FITUR YANG TERSEDIA
