@@ -314,14 +314,41 @@ const filteredArticles = computed(() => {
                             </div>
                         </div>
 
-                        <!-- Kolom Kanan: Gambar Banner di Samping Teks -->
-                        <div class="featured-poster shrink-0 flex justify-center items-center">
-                            <div class="w-full rounded-2xl overflow-hidden shadow-2xl relative group bg-slate-900 border border-white/15">
-                                <img
-                                    src="/images/maskot-lomba.png"
-                                    alt="Informatics Championship & Hackathon Nasional 2026"
-                                    class="w-full h-auto object-cover group-hover:scale-105 transition duration-500"
-                                />
+                        <!-- Kolom Kanan: Card Maskot / Poster Lomba yang Lebih Elegan & Proporsional -->
+                        <div class="featured-poster shrink-0 flex justify-center items-center w-full md:w-auto">
+                            <div
+                                class="w-full max-w-[260px] sm:max-w-[280px] md:max-w-[270px] lg:max-w-[290px] rounded-3xl p-3.5 sm:p-4 text-white shadow-2xl shadow-black/30 border border-white/20 transition-all duration-300 hover:border-orange-300/40 group relative overflow-hidden"
+                                style="background-color: #1F222A;"
+                            >
+                                <!-- Header Kecil Badge Maskot -->
+                                <div class="flex items-center justify-between pb-2 px-0.5 border-b border-white/10 text-[10px] sm:text-[11px] font-bold">
+                                    <span class="inline-flex items-center gap-1.5 text-orange-400 font-black uppercase tracking-wider">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse"></span>
+                                        Official Mascot
+                                    </span>
+                                    <span class="text-slate-400 font-mono">
+                                        ICHN 2026
+                                    </span>
+                                </div>
+
+                                <!-- Frame Gambar Maskot dengan Ambient Glow -->
+                                <div class="relative overflow-hidden rounded-2xl aspect-square bg-[#0F1015] flex items-center justify-center p-2 mt-2.5 border border-white/10 group-hover:border-white/20 transition">
+                                    <div class="absolute inset-0 bg-radial from-orange-500/10 via-transparent to-transparent pointer-events-none"></div>
+                                    <img
+                                        src="/images/maskot-lomba.png"
+                                        alt="Informatics Championship & Hackathon Nasional 2026"
+                                        class="w-full h-full object-contain relative z-10 group-hover:scale-105 transition-transform duration-500"
+                                        loading="lazy"
+                                    />
+                                </div>
+
+                                <!-- Footer Badge Card -->
+                                <div class="pt-2.5 px-0.5 flex items-center justify-between text-[11px]">
+                                    <span class="text-slate-300 font-medium truncate max-w-[150px]">Maskot Resmi</span>
+                                    <span class="text-[10px] font-black tracking-wide text-orange-300 bg-orange-500/20 px-2 py-0.5 rounded-md border border-orange-500/30">
+                                        IDR 65 Juta
+                                    </span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -508,7 +535,7 @@ const filteredArticles = computed(() => {
         min-width: 0 !important;
     }
     .featured-poster {
-        width: 360px !important;
+        width: 270px !important;
         flex-shrink: 0 !important;
     }
 }
@@ -518,7 +545,7 @@ const filteredArticles = computed(() => {
         gap: 2.5rem !important;
     }
     .featured-poster {
-        width: 420px !important;
+        width: 290px !important;
     }
 }
 </style>
