@@ -223,7 +223,7 @@ const scrollToTop = () => {
 
                 <div class="flex items-center gap-4">
                     <span class="text-[11px] text-slate-500 hidden md:inline">
-                        Dikembangkan oleh Divisi Humas (Subdivisi INFOKOM) HIMATIF POLINDRA
+                        Dikembangkan oleh: Divisi Humas (Subdivisi INFOKOM) & Divisi Riset Teknologi HIMATIF POLINDRA
                     </span>
                     <button
                         type="button"
