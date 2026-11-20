@@ -29,8 +29,8 @@ class PenyewaanAlatStoreRequest extends FormRequest
     {
         return [
             'inventaris_alat_id.exists' => 'Alat inventaris tidak ditemukan.',
-            'jumlah_pinjam.min' => 'Jumlah pinjam minimal 1.',
-            'tanggal_kembali.after' => 'Tanggal kembali harus setelah tanggal pinjam.',
+            'jumlah_pinjam.min' => 'Jumlah sewa minimal 1.',
+            'tanggal_kembali.after' => 'Tanggal kembali harus setelah tanggal sewa.',
         ];
     }
 }

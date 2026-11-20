@@ -5,7 +5,7 @@ import { computed, ref } from 'vue';
 
 // State Kategori, Filter Status & Pencarian
 const activeCategory = ref('Semua');
-const activeStatusFilter = ref('semua'); // 'semua', 'tersedia', 'dipinjam'
+const activeStatusFilter = ref('semua'); // 'semua', 'tersedia', 'disewa'
 const searchQuery = ref('');
 
 const categories = [
@@ -80,8 +80,8 @@ const masterInventory = [
         code: 'INV-AV-004',
         title: 'Nama Perangkat Multimedia & Kamera (Placeholder 4)',
         category: 'Audio & Visual',
-        status: 'dipinjam',
-        statusLabel: 'Sedang Dipinjam',
+        status: 'disewa',
+        statusLabel: 'Sedang Disewa',
         statusBadgeClass: 'bg-amber-500 text-white',
         condition: 'Baik (Terawat)',
         stock: '1 Unit (Reservasi)',
@@ -204,19 +204,19 @@ const filteredInventory = computed(() => {
 // Hitung Jumlah
 const countAll = computed(() => masterInventory.length);
 const countAvailable = computed(() => masterInventory.filter(item => item.status === 'tersedia').length);
-const countLoaned = computed(() => masterInventory.filter(item => item.status === 'dipinjam').length);
+const countLoaned = computed(() => masterInventory.filter(item => item.status === 'disewa').length);
 
-// State Modal Detail & Pengajuan Peminjaman
+// State Modal Detail & Pengajuan Penyewaan
 const selectedItem = ref(null);
 const isModalOpen = ref(false);
 const showSuccessNotification = ref(false);
 
 const rentalForm = ref({
-    namaPeminjam: '',
+    namaPenyewa: '',
     nim: '',
     organisasi: '',
     keperluan: '',
-    tanggalPinjam: '',
+    tanggalSewa: '',
     tanggalKembali: '',
     telepon: '',
 });
@@ -238,11 +238,11 @@ const submitRental = () => {
     showSuccessNotification.value = true;
     setTimeout(() => {
         rentalForm.value = {
-            namaPeminjam: '',
+            namaPenyewa: '',
             nim: '',
             organisasi: '',
             keperluan: '',
-            tanggalPinjam: '',
+            tanggalSewa: '',
             tanggalKembali: '',
             telepon: '',
         };
@@ -291,12 +291,12 @@ const scrollToCatalog = () => {
 
                             <!-- Judul Besar -->
                             <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-black text-white tracking-tight leading-[1.18]">
-                                Fasilitas Peminjaman Peralatan & Aset Organisasi<br class="hidden sm:inline" />
+                                Fasilitas Penyewaan Peralatan & Aset Organisasi<br class="hidden sm:inline" />
                             </h1>
 
                             <!-- Deskripsi Singkat -->
                             <p class="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed max-w-xl">
-                                Layanan peminjaman dan penyewaan perlengkapan operasional HIMATIF POLINDRA untuk mendukung kegiatan kepanitiaan ormawa, praktikum, dan agenda kemahasiswaan.
+                                Layanan penyewaan perlengkapan operasional HIMATIF POLINDRA untuk mendukung kegiatan kepanitiaan ormawa, praktikum, dan agenda kemahasiswaan.
                             </p>
 
                             <!-- Tombol CTA & Status Layanan -->
@@ -317,12 +317,12 @@ const scrollToCatalog = () => {
                             </div>
                         </div>
 
-                        <!-- Kolom Kanan: Card Ringkasan Prosedur Peminjaman -->
+                        <!-- Kolom Kanan: Card Ringkasan Prosedur Penyewaan -->
                         <div class="w-full lg:w-[380px] shrink-0">
                             <div class="bg-[#212430]/90 backdrop-blur-md border border-slate-700/60 rounded-2xl p-5 sm:p-6 shadow-xl text-left space-y-3">
                                 <div>
                                     <span class="text-[11px] font-black tracking-widest text-[#F95700] uppercase block">
-                                        ALUR SINGKAT PEMINJAMAN
+                                        ALUR SINGKAT PENYEWAAN
                                     </span>
                                     <h3 class="text-lg font-black text-white mt-0.5">
                                         PROSEDUR SEWA ALAT
@@ -370,7 +370,7 @@ const scrollToCatalog = () => {
                                 Daftar Inventaris HIMATIF
                             </h2>
                             <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl">
-                                Temukan berbagai perlengkapan audio, proyektor, kelistrikan, hingga logistik panggung yang tersedia untuk dipinjam.
+                                Temukan berbagai perlengkapan audio, proyektor, kelistrikan, hingga logistik panggung yang tersedia untuk disewa.
                             </p>
                         </div>
 
@@ -404,7 +404,7 @@ const scrollToCatalog = () => {
                             </button>
                         </div>
 
-                        <!-- Filter Status Pills: Semua, Tersedia, Dipinjam -->
+                        <!-- Filter Status Pills: Semua, Tersedia, Disewa -->
                         <div class="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-2xl w-fit border border-slate-200/80 self-start sm:self-auto">
                             <button
                                 type="button"
@@ -424,11 +424,11 @@ const scrollToCatalog = () => {
                             </button>
                             <button
                                 type="button"
-                                @click="activeStatusFilter = 'dipinjam'"
+                                @click="activeStatusFilter = 'disewa'"
                                 class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1"
-                                :class="activeStatusFilter === 'dipinjam' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                                :class="activeStatusFilter === 'disewa' ? 'bg-amber-500 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'"
                             >
-                                <span>Dipinjam ({{ countLoaned }})</span>
+                                <span>Disewa ({{ countLoaned }})</span>
                             </button>
                         </div>
                     </div>
@@ -514,7 +514,7 @@ const scrollToCatalog = () => {
                                     @click="openDetailModal(item)"
                                     class="text-xs font-bold text-slate-900 group-hover:text-[#F95700] transition"
                                 >
-                                    {{ item.status === 'tersedia' ? 'Ajukan Peminjaman' : 'Cek Detail Alat' }}
+                                    {{ item.status === 'tersedia' ? 'Ajukan Penyewaan' : 'Cek Detail Alat' }}
                                 </button>
                                 <span class="text-slate-400 group-hover:text-[#F95700] group-hover:translate-x-1 transition text-sm">
                                     →
@@ -541,14 +541,14 @@ const scrollToCatalog = () => {
 
                 </div>
 
-                <!-- 4. Ketentuan & SOP Peminjaman Inventaris (Informasi Edukatif) -->
+                <!-- 4. Ketentuan & SOP Penyewaan Inventaris (Informasi Edukatif) -->
                 <div class="rounded-3xl bg-white border border-slate-200/90 p-6 sm:p-10 shadow-xs space-y-6 text-left">
                     <div>
                         <span class="text-xs font-black tracking-widest text-[#F95700] uppercase block mb-1">
                             PANDUAN & KETENTUAN
                         </span>
                         <h3 class="text-xl sm:text-2xl font-black text-slate-900">
-                            Syarat & Ketentuan Peminjaman Inventaris
+                            Syarat & Ketentuan Penyewaan Inventaris
                         </h3>
                     </div>
 
@@ -557,14 +557,14 @@ const scrollToCatalog = () => {
                             <span class="text-2xl">⏳</span>
                             <h4 class="text-sm font-bold text-slate-900">Pengajuan Minimal H-3</h4>
                             <p class="text-xs text-slate-500 leading-relaxed">
-                                Pengajuan jadwal peminjaman dilakukan paling lambat 3 hari sebelum waktu kegiatan dimulai.
+                                Pengajuan jadwal penyewaan dilakukan paling lambat 3 hari sebelum waktu kegiatan dimulai.
                             </p>
                         </div>
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/60 space-y-2">
                             <span class="text-2xl">🪪</span>
                             <h4 class="text-sm font-bold text-slate-900">Jaminan Identitas / KTM</h4>
                             <p class="text-xs text-slate-500 leading-relaxed">
-                                Peminjam wajib melampirkan kartu tanda mahasiswa (KTM) atau surat izin kegiatan resmi ormawa.
+                                Penyewa wajib melampirkan kartu tanda mahasiswa (KTM) atau surat izin kegiatan resmi ormawa.
                             </p>
                         </div>
                         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/60 space-y-2">
@@ -578,7 +578,7 @@ const scrollToCatalog = () => {
                             <span class="text-2xl">🔄</span>
                             <h4 class="text-sm font-bold text-slate-900">Pengembalian Tepat Waktu</h4>
                             <p class="text-xs text-slate-500 leading-relaxed">
-                                Pengembalian dilakukan sesuai tenggat waktu yang disepakati untuk kenyamanan peminjam berikutnya.
+                                Pengembalian dilakukan sesuai tenggat waktu yang disepakati untuk kenyamanan penyewa berikutnya.
                             </p>
                         </div>
                     </div>
@@ -587,7 +587,7 @@ const scrollToCatalog = () => {
             </div>
         </div>
 
-        <!-- MODAL DETAIL & FORMULIR PEMINJAMAN ALAT -->
+        <!-- MODAL DETAIL & FORMULIR PENYEWAAN ALAT -->
         <div
             v-if="isModalOpen && selectedItem"
             class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
@@ -663,24 +663,24 @@ const scrollToCatalog = () => {
                     >
                         <div class="font-bold flex items-center gap-1.5">
                             <span>✓</span>
-                            <span>Pengajuan Peminjaman Berhasil Dikirim!</span>
+                            <span>Pengajuan Penyewaan Berhasil Dikirim!</span>
                         </div>
                         <p class="text-emerald-700 text-xs">
-                            Formulir pengajuan peminjaman alat (demo placeholder) telah berhasil dicatat. Silakan hubungi Staf Manajemen Aset untuk konfirmasi pengambilan unit.
+                            Formulir pengajuan penyewaan alat (demo placeholder) telah berhasil dicatat. Silakan hubungi Staf Manajemen Aset untuk konfirmasi pengambilan unit.
                         </p>
                     </div>
 
-                    <!-- Formulir Pengajuan Cepat Peminjaman -->
+                    <!-- Formulir Pengajuan Cepat Penyewaan -->
                     <form @submit.prevent="submitRental" class="space-y-3 pt-2 border-t border-slate-200">
                         <h4 class="text-xs font-black text-slate-800 uppercase tracking-wider">
-                            Formulir Pengajuan Peminjaman (Demo)
+                            Formulir Pengajuan Penyewaan (Demo)
                         </h4>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div class="space-y-1">
-                                <label class="block text-[11px] font-bold text-slate-700">Nama Peminjam / PIC*</label>
+                                <label class="block text-[11px] font-bold text-slate-700">Nama Penyewa / PIC*</label>
                                 <input
-                                    v-model="rentalForm.namaPeminjam"
+                                    v-model="rentalForm.namaPenyewa"
                                     type="text"
                                     required
                                     placeholder="Contoh: Ahmad Fauzi"
@@ -701,9 +701,9 @@ const scrollToCatalog = () => {
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div class="space-y-1">
-                                <label class="block text-[11px] font-bold text-slate-700">Tanggal Pinjam*</label>
+                                <label class="block text-[11px] font-bold text-slate-700">Tanggal Sewa*</label>
                                 <input
-                                    v-model="rentalForm.tanggalPinjam"
+                                    v-model="rentalForm.tanggalSewa"
                                     type="date"
                                     required
                                     class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
