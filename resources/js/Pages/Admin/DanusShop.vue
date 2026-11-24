@@ -3,6 +3,12 @@ import { ref, computed } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 
+// Props from backend
+const props = defineProps({
+    products: { type: Array, default: () => [] },
+    orders: { type: Array, default: () => [] },
+});
+
 // Tab aktif: 'produk' atau 'pesanan'
 const activeTab = ref('produk');
 
@@ -10,8 +16,8 @@ const activeTab = ref('produk');
 const searchQuery = ref('');
 const statusFilter = ref('Semua status');
 
-// Data Produk (Sesuai referensi desain)
-const products = ref([
+// Data Produk — gunakan prop jika ada, fallback ke dummy
+const products = ref(props.products.length ? props.products : [
   { id: 1, code: 'KS', name: 'Kaos HIMATIF', desc: 'Katun combed 30s', price: 85000, stock: 42 },
   { id: 2, code: 'HD', name: 'Hoodie HIMATIF', desc: 'Fleece tebal', price: 185000, stock: 6 },
   { id: 3, code: 'TB', name: 'Tote bag', desc: 'Kanvas', price: 45000, stock: 18 },
@@ -20,15 +26,15 @@ const products = ref([
   { id: 6, code: 'GC', name: 'Gantungan kunci', desc: 'Akrilik', price: 12000, stock: 35 }
 ]);
 
-// Data Pesanan Masuk (Untuk tab ke-2)
-const incomingOrders = ref([
+// Data Pesanan Masuk
+const incomingOrders = ref(props.orders.length ? props.orders : [
   { id: 'ORD-0142', buyer: 'Dimas Pratama', nim: '2403012', item: 'Kaos HIMATIF x2', total: 170000, status: 'Menunggu verifikasi' },
   { id: 'ORD-0141', buyer: 'Nabila Putri', nim: '2403045', item: 'Hoodie HIMATIF x1', total: 185000, status: 'Menunggu verifikasi' },
   { id: 'ORD-0140', buyer: 'Rizky Fauzan', nim: '2303019', item: 'Paket stiker x1', total: 15000, status: 'Terverifikasi' },
   { id: 'ORD-0139', buyer: 'Siti Aisyah', nim: '2503008', item: 'Tote bag x1', total: 45000, status: 'Sudah diambil' }
 ]);
 
-// Helper penentu status otomatis dari jumlah stok
+// Penentu status otomatis berdasarkan jumlah stok
 const getProductStatus = (stock) => {
   if (stock <= 0) return { label: 'Habis', type: 'danger' };
   if (stock <= 10) return { label: 'Stok menipis', type: 'warning' };
@@ -40,7 +46,7 @@ const formatRupiah = (angka) => {
   return 'Rp' + Number(angka).toLocaleString('id-ID');
 };
 
-// Produk yang sudah difilter berdasarkan input cari & dropdown status
+// Filter produk berdasarkan input cari & dropdown status
 const filteredProducts = computed(() => {
   return products.value.filter((item) => {
     const matchName = item.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
@@ -89,7 +95,6 @@ const editProduct = (product) => {
 const saveProduct = () => {
   if (!form.value.name.trim()) return;
 
-  // Buat inisial 2 huruf dari nama produk
   const words = form.value.name.trim().split(' ');
   const code = words.length > 1
     ? (words[0][0] + words[1][0]).toUpperCase()
@@ -143,15 +148,14 @@ const verifyOrder = (order) => {
 </script>
 
 <template>
-  <Head title="Danus / Shop - Panel Admin" />
+  <Head title="Shop - Panel Admin HIMATIF" />
 
   <AdminLayout
-    title="Danus / Shop"
+    title="Shop"
     subtitle="Kelola produk merchandise resmi HIMATIF dan verifikasi pesanan."
   >
-    <!-- Tombol Kanan Atas Header -->
     <template #actions>
-      <button class="btn-himatif" @click="resetForm(); activeTab = 'produk'">
+      <button class="btn-cyan" @click="resetForm(); activeTab = 'produk'">
         + Tambah produk
       </button>
     </template>
@@ -176,12 +180,11 @@ const verifyOrder = (order) => {
       </button>
     </div>
 
-    <!-- TAB 1: KELOLA PRODUK (Split View Kiri Tabel, Kanan Form) -->
+    <!-- TAB 1: KELOLA PRODUK -->
     <div v-if="activeTab === 'produk'" class="row g-3 align-items-start">
       <!-- Kolom Kiri: Filter & Tabel Produk -->
       <div class="col-12 col-xl-8">
         <div class="card-panel">
-          <!-- Baris Filter & Search -->
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
               <input
@@ -207,7 +210,6 @@ const verifyOrder = (order) => {
             </div>
           </div>
 
-          <!-- Tabel Produk -->
           <div class="table-responsive">
             <table class="table align-middle mb-0 custom-table">
               <thead>
@@ -242,7 +244,6 @@ const verifyOrder = (order) => {
                   </td>
                   <td class="text-end">
                     <div class="d-inline-flex gap-1">
-                      <!-- Tombol Edit -->
                       <button
                         type="button"
                         class="action-icon-btn"
@@ -254,7 +255,6 @@ const verifyOrder = (order) => {
                           <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
                         </svg>
                       </button>
-                      <!-- Tombol Hapus -->
                       <button
                         type="button"
                         class="action-icon-btn delete"
@@ -340,7 +340,7 @@ const verifyOrder = (order) => {
                   <path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <div style="font-size: 12.5px;">
-                  <span class="fw-semibold" style="color: #0F765E;">Pilih file</span>
+                  <span class="fw-semibold" style="color: #00A3FF;">Pilih file</span>
                   <span class="text-secondary"> atau seret ke sini</span>
                 </div>
                 <div class="text-secondary" style="font-size: 11px;">
@@ -350,7 +350,7 @@ const verifyOrder = (order) => {
             </div>
 
             <div class="d-flex align-items-center gap-2 mb-3">
-              <button type="submit" class="btn-himatif flex-grow-1">
+              <button type="submit" class="btn-cyan flex-grow-1">
                 Simpan produk
               </button>
               <button type="button" class="btn-cancel" @click="resetForm">
@@ -426,6 +426,25 @@ const verifyOrder = (order) => {
 </template>
 
 <style scoped>
+.btn-cyan {
+  background-color: #00A3FF;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.btn-cyan:hover {
+  background-color: #008be5;
+  color: #ffffff;
+}
+
 .tab-switcher {
   display: inline-flex;
   background-color: #E8ECEF;
@@ -513,25 +532,10 @@ const verifyOrder = (order) => {
   font-weight: 600;
 }
 
-.pill-success {
-  background-color: #D1FAE5;
-  color: #0F765E;
-}
-
-.pill-warning {
-  background-color: #FEF3C7;
-  color: #B45309;
-}
-
-.pill-danger {
-  background-color: #FEE2E2;
-  color: #B91C1C;
-}
-
-.pill-neutral {
-  background-color: #F3F4F6;
-  color: #4B5563;
-}
+.pill-success { background-color: #D1FAE5; color: #0F765E; }
+.pill-warning { background-color: #FEF3C7; color: #B45309; }
+.pill-danger { background-color: #FEE2E2; color: #B91C1C; }
+.pill-neutral { background-color: #F3F4F6; color: #4B5563; }
 
 .action-icon-btn {
   width: 30px;
@@ -551,10 +555,7 @@ const verifyOrder = (order) => {
   color: #111827;
 }
 
-.action-icon-btn.delete {
-  color: #DC2626;
-}
-
+.action-icon-btn.delete { color: #DC2626; }
 .action-icon-btn.delete:hover {
   background-color: #FEF2F2;
   border-color: #FECACA;
