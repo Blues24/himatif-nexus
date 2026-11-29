@@ -243,7 +243,6 @@ const activities = [
                         </Link>
                     </div>
                 </div>
-                </div>
 
                 <!-- 1. Hero Section dengan Foto Pengurus (Background + Opacity) & Teks HTML di Atasnya -->
                 <div
