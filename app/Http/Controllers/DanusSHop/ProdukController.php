@@ -95,7 +95,8 @@ class ProdukController extends Controller
 
         if ($request->hasFile('gambar_produk')) {
             $data['gambar_produk'] = $request->file('gambar_produk')->store('produk', 'public');
-
+        } else {
+            unset($data['gambar_produk']);
         }
 
         $this->service->update($id, $data);

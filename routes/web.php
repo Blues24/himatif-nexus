@@ -151,16 +151,18 @@ Route::controller(FormatifController::class)->group(function () {
 |--------------------------------------------------------------------------|
 */
 
+Route::get('/inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
+Route::get('/penyewaan', [PenyewaanAlatController::class, 'index'])->name('penyewaan.index');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     // Kegiatan Admin/Auth Writes
     Route::get('/kegiatan/create', [KegiatanController::class, 'create'])->name('kegiatan.create');
     Route::post('/kegiatan', [KegiatanController::class, 'store'])->name('kegiatan.store');
-    Route::get('/kegiatan/{id}/edit', [KegiatanController::class, 'edit'])->name('kegiatan.edit');
-    Route::put('/kegiatan/{id}', [KegiatanController::class, 'update'])->name('kegiatan.update');
-    Route::delete('/kegiatan/{id}', [KegiatanController::class, 'destroy'])->name('kegiatan.destroy');
+    Route::get('/kegiatan/{kegiatan}/edit', [KegiatanController::class, 'edit'])->name('kegiatan.edit');
+    Route::put('/kegiatan/{kegiatan}', [KegiatanController::class, 'update'])->name('kegiatan.update');
+    Route::delete('/kegiatan/{kegiatan}', [KegiatanController::class, 'destroy'])->name('kegiatan.destroy');
 
     // Inventaris CRUD
-    Route::get('/inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
     Route::get('/inventaris/create', [InventarisController::class, 'create'])->name('inventaris.create');
     Route::post('/inventaris', [InventarisController::class, 'store'])->name('inventaris.store');
     Route::get('/inventaris/{inventaris}/edit', [InventarisController::class, 'edit'])->name('inventaris.edit');
@@ -168,7 +170,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/inventaris/{inventaris}', [InventarisController::class, 'destroy'])->name('inventaris.destroy');
 
     // Penyewaan Alat CRUD
-    Route::get('/penyewaan', [PenyewaanAlatController::class, 'index'])->name('penyewaan.index');
     Route::get('/penyewaan/create', [PenyewaanAlatController::class, 'create'])->name('penyewaan.create');
     Route::post('/penyewaan', [PenyewaanAlatController::class, 'store'])->name('penyewaan.store');
     Route::get('/penyewaan/{penyewaan}/edit', [PenyewaanAlatController::class, 'edit'])->name('penyewaan.edit');

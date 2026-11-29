@@ -36,24 +36,23 @@ class PenyewaanAlatController extends Controller
     public function store(PenyewaanAlatStoreRequest $request): RedirectResponse
     {
         $this->authorize('create', PenyewaanAlat::class);
-
         $data = $request->validated();
         $data['user_id'] = $request->user()->user_uuid;
 
         try {
             $this->service->submitRequest($data);
-        } catch (\DomainException $exception) {
-            return back()->with('error', $exception->getMessage());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['jumlah_pinjam' => $e->getMessage()])->withInput();
         }
 
-        return back()
-            ->with('success', 'Permintaan peminjaman berhasil diajukan.');
+        return back()->with('success', 'Permintaan peminjaman berhasil diajukan.');
     }
 
     public function approve(int $id): RedirectResponse
     {
         $penyewaan = $this->service->findOrFail($id);
         $this->authorize('approve', $penyewaan);
+
         try {
             $this->service->handleRequest($id, 'approve');
         } catch (\DomainException $exception) {
@@ -67,6 +66,7 @@ class PenyewaanAlatController extends Controller
     {
         $penyewaan = $this->service->findOrFail($id);
         $this->authorize('approve', $penyewaan);
+
         try {
             $this->service->handleRequest($id, 'reject');
         } catch (\DomainException $exception) {
@@ -80,6 +80,7 @@ class PenyewaanAlatController extends Controller
     {
         $penyewaan = $this->service->findOrFail($id);
         $this->authorize('approve', $penyewaan);
+
         try {
             $this->service->markReturned($id);
         } catch (\DomainException $exception) {

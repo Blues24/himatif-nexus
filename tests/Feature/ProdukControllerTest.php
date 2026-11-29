@@ -4,15 +4,17 @@ namespace Tests\Feature;
 
 use App\Models\Produk;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ProdukControllerTest extends TestCase
 {
     use RefreshDatabase;
-    use RefreshDatabase;    public function test_index_renders_without_authentication(): void
+    use RefreshDatabase;
+
+    public function test_index_renders_without_authentication(): void
     {
         $response = $this->get('/produk');
 
@@ -73,7 +75,7 @@ class ProdukControllerTest extends TestCase
 
     public function test_store_creates_product_and_redirects(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
 
         $response = $this->actingAs($user)->post('/produk', [
             'nama_produk' => 'Kopi Susu',
@@ -102,7 +104,7 @@ class ProdukControllerTest extends TestCase
 
     public function test_store_uploads_image(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         Storage::fake('public');
 
         $file = UploadedFile::fake()->create('image.jpg', 100, 'image/jpeg');
@@ -131,7 +133,7 @@ class ProdukControllerTest extends TestCase
 
     public function test_update_changes_product_attributes(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         $product = Produk::factory()->create(['nama_produk' => 'Original']);
 
         $response = $this->actingAs($user)->patch('/produk/'.$product->produk_id, [
@@ -147,7 +149,7 @@ class ProdukControllerTest extends TestCase
 
     public function test_update_replaces_image(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         Storage::fake('public');
 
         $oldFile = 'produk/old.jpg';
@@ -177,7 +179,7 @@ class ProdukControllerTest extends TestCase
 
     public function test_destroy_removes_product(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         $product = Produk::factory()->create();
 
         $response = $this->actingAs($user)->delete('/produk/'.$product->produk_id);
