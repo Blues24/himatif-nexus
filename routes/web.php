@@ -10,6 +10,7 @@ use App\Http\Controllers\NotificationStreamController;
 use App\Http\Controllers\Portal\InventarisController;
 use App\Http\Controllers\Portal\PenyewaanAlatController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Middleware\EnsureSseAuth;
 use App\Services\FormatifService;
 use App\Services\InventarisService;
 use App\Services\KegiatanService;
