@@ -8,6 +8,7 @@ use App\Http\Requests\InventarisUpdateRequest;
 use App\Models\Inventaris;
 use App\Services\InventarisService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,6 +32,8 @@ class InventarisController extends Controller
 
     public function create(): Response
     {
+        $this->authorize('create', Inventaris::class);
+
         return Inertia::render('Inventory/Create');
     }
 
@@ -38,18 +41,25 @@ class InventarisController extends Controller
     {
         $this->authorize('create', Inventaris::class);
 
-        $this->service->create($request->validated());
+        $data = $request->validated();
 
-        return redirect()->route('inventaris.index')
+        if ($request->hasFile('gambar_barang')) {
+            $data['gambar_barang'] = $request->file('gambar_barang')->store('inventaris', 'public');
+        }
+
+        $this->service->create($data);
+
+        return back()
             ->with('success', 'Inventaris berhasil ditambahkan.');
     }
 
     public function edit(int $id): Response
     {
         $item = $this->service->findOrFail($id);
+        $this->authorize('update', $item);
 
         return Inertia::render('Inventory/Edit', [
-            'item' => $item->only(['inventaris_id', 'nama_barang', 'stok', 'kondisi']),
+            'item' => $item->only(['inventaris_id', 'nama_barang', 'stok', 'kondisi', 'gambar_barang']),
         ]);
     }
 
@@ -58,9 +68,19 @@ class InventarisController extends Controller
         $inventaris = $this->service->findOrFail($id);
         $this->authorize('update', $inventaris);
 
-        $this->service->update($id, $request->validated());
+        $data = $request->validated();
 
-        return redirect()->route('inventaris.edit', $id)
+        if ($request->hasFile('gambar_barang')) {
+            $data['gambar_barang'] = $request->file('gambar_barang')->store('inventaris', 'public');
+        }
+
+        $this->service->update($id, $data);
+
+        if (isset($data['gambar_barang']) && $inventaris->gambar_barang) {
+            Storage::disk('public')->delete($inventaris->gambar_barang);
+        }
+
+        return back()
             ->with('success', 'Inventaris berhasil diperbarui.');
     }
 
@@ -70,6 +90,10 @@ class InventarisController extends Controller
         $this->authorize('delete', $inventaris);
 
         $this->service->delete($id);
+
+        if ($inventaris->gambar_barang) {
+            Storage::disk('public')->delete($inventaris->gambar_barang);
+        }
 
         return back()->with('success', 'Inventaris berhasil dihapus.');
     }

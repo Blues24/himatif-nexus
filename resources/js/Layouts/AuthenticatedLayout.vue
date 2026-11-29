@@ -190,6 +190,19 @@ const showingNavigationDropdown = ref(false);
 
                                         <template #content>
                                             <DropdownLink
+                                                v-if="
+                                                    $page.props.auth.user
+                                                        .is_admin
+                                                "
+                                                :href="
+                                                    route(
+                                                        'admin.dashboard.index',
+                                                    )
+                                                "
+                                            >
+                                                Panel Admin
+                                            </DropdownLink>
+                                            <DropdownLink
                                                 :href="route('profile.edit')"
                                             >
                                                 Profile

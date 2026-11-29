@@ -1,13 +1,21 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DanusSHop\ProdukController;
+use App\Http\Controllers\DanusSHop\TransaksiController;
 use App\Http\Controllers\Infokom\FormatifController;
 use App\Http\Controllers\Infokom\KegiatanController;
 use App\Http\Controllers\NotificationStreamController;
 use App\Http\Controllers\Portal\InventarisController;
 use App\Http\Controllers\Portal\PenyewaanAlatController;
 use App\Http\Controllers\ProfileController;
+use App\Services\FormatifService;
+use App\Services\InventarisService;
+use App\Services\KegiatanService;
+use App\Services\PenyewaanAlatService;
+use App\Services\ProdukService;
+use App\Services\TransaksiService;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -55,19 +63,34 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // Warta & Edukasi Informasi Publik
-Route::get('/informasi', function () {
-    return Inertia::render('Informasi');
+Route::get('/informasi', function (FormatifService $service) {
+    return Inertia::render('Informasi', [
+        'articles' => $service->paginate(
+            fn ($query) => $query->where('status', 'publish')
+        )->withQueryString(),
+    ]);
 })->name('informasi');
 
-Route::get('/informasi/{id}', function (int $id) {
+Route::get('/informasi/{id}', function (int $id, FormatifService $service) {
+    $article = $service->findOrFail($id);
+    abort_unless($article->status === 'publish', 404);
+
     return Inertia::render('InformasiDetail', [
         'id' => $id,
+        'article' => $article,
+        'relatedArticles' => $service->all(fn ($query) => $query
+            ->where('status', 'publish')
+            ->where('formatif_id', '!=', $id)
+            ->latest()
+            ->limit(3)),
     ]);
 })->whereNumber('id')->name('informasi.show');
 
 // Penyewaan Inventaris Publik
-Route::get('/penyewaan-inventaris', function () {
-    return Inertia::render('PenyewaanInventaris');
+Route::get('/penyewaan-inventaris', function (InventarisService $service) {
+    return Inertia::render('PenyewaanInventaris', [
+        'items' => $service->all(),
+    ]);
 })->name('penyewaan-inventaris');
 
 Route::get('/penyewaan-alat', function () {
@@ -94,11 +117,9 @@ Route::controller(ProdukController::class)->group(function () {
 });
 
 // Danus Shop: transaction history (auth required)
-use App\Http\Controllers\DanusSHop\TransaksiController;
-use App\Services\ProdukService;
-
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
+    Route::post('/transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
     Route::get('/transaksi/{id}', [TransaksiController::class, 'show'])->name('transaksi.show');
     Route::post('/transaksi/{id}/confirm', [TransaksiController::class, 'confirm'])->name('transaksi.confirm');
 });
@@ -134,9 +155,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Kegiatan Admin/Auth Writes
     Route::get('/kegiatan/create', [KegiatanController::class, 'create'])->name('kegiatan.create');
     Route::post('/kegiatan', [KegiatanController::class, 'store'])->name('kegiatan.store');
-    Route::get('/kegiatan/{kegiatan}/edit', [KegiatanController::class, 'edit'])->name('kegiatan.edit');
-    Route::put('/kegiatan/{kegiatan}', [KegiatanController::class, 'update'])->name('kegiatan.update');
-    Route::delete('/kegiatan/{kegiatan}', [KegiatanController::class, 'destroy'])->name('kegiatan.destroy');
+    Route::get('/kegiatan/{id}/edit', [KegiatanController::class, 'edit'])->name('kegiatan.edit');
+    Route::put('/kegiatan/{id}', [KegiatanController::class, 'update'])->name('kegiatan.update');
+    Route::delete('/kegiatan/{id}', [KegiatanController::class, 'destroy'])->name('kegiatan.destroy');
 
     // Inventaris CRUD
     Route::get('/inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
@@ -165,36 +186,64 @@ Route::middleware(['auth', 'verified'])->group(function () {
 */
 
 Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
-    Route::get('/dashboard', fn () => Inertia::render('Admin/Dashboard'))->name('dashboard.index');
-    Route::get('/shop', function () {
-        $service = app(ProdukService::class);
+    Route::redirect('/', '/admin/dashboard');
 
-        return Inertia::render('Admin/DanusShop', [
-            'products' => $service->all()->map(fn ($p) => [
-                'id' => $p->produk_id,
-                'code' => substr(strtoupper($p->nama_produk), 0, 2),
-                'name' => $p->nama_produk,
-                'desc' => $p->deskripsi_produk ?? '-',
-                'price' => (float) $p->harga_produk,
-                'stock' => (int) $p->stok_produk,
-            ])->toArray(),
-            'orders' => [],
-        ]);
-    })->name('shop.index');
-    Route::get('/formatif', fn () => Inertia::render('Admin/Formatif'))->name('formatif.index');
-    Route::get('/informasi', fn () => Inertia::render('Admin/Dashboard'))->name('informasi.index');
-    Route::get('/inventaris', fn () => Inertia::render('Admin/Inventaris'))->name('inventaris.index');
-    Route::get('/kegiatan', fn () => Inertia::render('Admin/Kegiatan'))->name('kegiatan.index');
+    // Dashboard (BPH, Infokom, Danus, Manset — tampilan disesuaikan per role di frontend)
+    Route::get('/dashboard', DashboardController::class)->name('dashboard.index');
 
-    Route::resource('hak-akses', UserController::class)
-        ->names([
-            'index' => 'hak-akses.index',
-            'store' => 'hak-akses.store',
-            'update' => 'hak-akses.update',
-            'destroy' => 'hak-akses.destroy',
-        ])
-        ->parameters(['hak-akses' => 'user'])
-        ->only(['index', 'store', 'update', 'destroy']);
+    // Danus & BPH: Penjualan / Danus Shop
+    Route::middleware('admin:BPH,Danus')->group(function () {
+        $renderShop = function (ProdukService $produkService, TransaksiService $transaksiService) {
+            return Inertia::render('Admin/DanusShop', [
+                'products' => $produkService->paginate()->withQueryString(),
+                'orders' => $transaksiService->paginate()->withQueryString(),
+            ]);
+        };
+
+        Route::get('/shop', $renderShop)->name('shop.index');
+        Route::get('/penjualan', $renderShop)->name('penjualan.index');
+        Route::post('/pesanan/{id}/confirm', [TransaksiController::class, 'confirm'])
+            ->name('pesanan.confirm');
+    });
+
+    // Infokom & BPH: Informasi (Formatif) & Kegiatan
+    Route::middleware('admin:BPH,Infokom')->group(function () {
+        Route::get('/formatif', fn (FormatifService $service) => Inertia::render('Admin/Formatif', [
+            'articles' => $service->paginate()->withQueryString(),
+        ]))->name('formatif.index');
+        Route::get('/informasi', fn (FormatifService $service) => Inertia::render('Admin/Formatif', [
+            'articles' => $service->paginate()->withQueryString(),
+        ]))->name('informasi.index');
+        Route::get('/kegiatan', fn (KegiatanService $service) => Inertia::render('Admin/Kegiatan', [
+            'events' => $service->paginate()->withQueryString(),
+        ]))->name('kegiatan.index');
+    });
+
+    // Manset & BPH: Penyewaan & Inventaris
+    Route::middleware('admin:BPH,Manset')->group(function () {
+        $renderInventory = function (InventarisService $inventarisService, PenyewaanAlatService $penyewaanService) {
+            return Inertia::render('Admin/Inventaris', [
+                'inventoryItems' => $inventarisService->paginate()->withQueryString(),
+                'rentals' => $penyewaanService->paginate()->withQueryString(),
+            ]);
+        };
+
+        Route::get('/inventaris', $renderInventory)->name('inventaris.index');
+        Route::get('/penyewaan', $renderInventory)->name('penyewaan.index');
+    });
+
+    // Khusus BPH: Manajemen Hak Akses
+    Route::middleware('admin:BPH')->group(function () {
+        Route::resource('hak-akses', UserController::class)
+            ->names([
+                'index' => 'hak-akses.index',
+                'store' => 'hak-akses.store',
+                'update' => 'hak-akses.update',
+                'destroy' => 'hak-akses.destroy',
+            ])
+            ->parameters(['hak-akses' => 'user'])
+            ->only(['index', 'store', 'update', 'destroy']);
+    });
 });
 
 require __DIR__.'/auth.php';

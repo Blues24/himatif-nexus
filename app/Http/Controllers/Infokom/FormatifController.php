@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Infokom;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\FormatifStoreRequest;
 use App\Http\Requests\FormatifUpdateRequest;
+use App\Models\Formatif;
 use App\Services\FormatifService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,11 +39,15 @@ class FormatifController extends Controller
 
     public function create(): Response
     {
+        $this->authorize('create', Formatif::class);
+
         return Inertia::render('Blog/Create');
     }
 
     public function store(FormatifStoreRequest $request): RedirectResponse
     {
+        $this->authorize('create', Formatif::class);
+
         $data = $request->validated();
 
         if ($request->hasFile('thumbnail_path')) {
@@ -53,13 +58,14 @@ class FormatifController extends Controller
 
         $this->service->create($data);
 
-        return redirect()->route('formatif.index')
+        return back()
             ->with('success', 'Formatif berhasil ditambahkan.');
     }
 
     public function edit(int $id): Response
     {
         $formatif = $this->service->findOrFail($id);
+        $this->authorize('update', $formatif);
 
         return Inertia::render('Blog/Edit', [
             'formatif' => $formatif,
@@ -68,26 +74,36 @@ class FormatifController extends Controller
 
     public function update(FormatifUpdateRequest $request, int $id): RedirectResponse
     {
+        $formatif = $this->service->findOrFail($id);
+        $this->authorize('update', $formatif);
+
         $data = $request->validated();
 
         if ($request->hasFile('thumbnail_path')) {
             $data['thumbnail_path'] = $request->file('thumbnail_path')->store('formatif', 'public');
 
-            $existing = $this->service->findOrFail($id);
-            if ($existing->thumbnail_path && \Storage::disk('public')->exists($existing->thumbnail_path)) {
-                \Storage::disk('public')->delete($existing->thumbnail_path);
-            }
         }
 
         $this->service->update($id, $data);
 
-        return redirect()->route('formatif.edit', $id)
+        if (isset($data['thumbnail_path']) && $formatif->thumbnail_path) {
+            \Storage::disk('public')->delete($formatif->thumbnail_path);
+        }
+
+        return back()
             ->with('success', 'Formatif berhasil diperbarui.');
     }
 
     public function destroy(int $id): RedirectResponse
     {
-        $this->service->delete($id);
+        $formatif = $this->service->findOrFail($id);
+        $this->authorize('delete', $formatif);
+
+        $this->service->delete($formatif->formatif_id);
+
+        if ($formatif->thumbnail_path) {
+            \Storage::disk('public')->delete($formatif->thumbnail_path);
+        }
 
         return back()->with('success', 'Formatif berhasil dihapus.');
     }

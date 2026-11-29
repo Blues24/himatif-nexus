@@ -28,7 +28,7 @@ class InventarisPolicy
      */
     public function create(?User $user): bool
     {
-        return $user !== null && $user->isBph();
+        return $user !== null && ($user->isBph() || $user->hasAnyRole(['Portal', 'Manset']));
     }
 
     /**
@@ -36,7 +36,7 @@ class InventarisPolicy
      */
     public function update(?User $user, Inventaris $inventaris): bool
     {
-        return $user !== null && $user->isBph();
+        return $user !== null && ($user->isBph() || $user->hasAnyRole(['Portal', 'Manset']));
     }
 
     /**
@@ -44,6 +44,6 @@ class InventarisPolicy
      */
     public function delete(?User $user, Inventaris $inventaris): bool
     {
-        return $user !== null && $user->isBph();
+        return $user !== null && ($user->isBph() || $user->hasAnyRole(['Portal', 'Manset']));
     }
 }

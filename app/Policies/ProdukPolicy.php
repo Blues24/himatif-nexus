@@ -28,7 +28,7 @@ class ProdukPolicy
      */
     public function create(?User $user): bool
     {
-        return $user !== null && ($user->isBph() || $user->hasRole('Danus Shop'));
+        return $user !== null && ($user->isBph() || $user->hasAnyRole(['Danus Shop', 'Danus']));
     }
 
     /**
@@ -36,7 +36,7 @@ class ProdukPolicy
      */
     public function update(?User $user, Produk $produk): bool
     {
-        return $user !== null && ($user->isBph() || $user->hasRole('Danus Shop'));
+        return $user !== null && ($user->isBph() || $user->hasAnyRole(['Danus Shop', 'Danus']));
     }
 
     /**
@@ -44,6 +44,6 @@ class ProdukPolicy
      */
     public function delete(?User $user, Produk $produk): bool
     {
-        return $user !== null && ($user->isBph() || $user->hasRole('Danus Shop'));
+        return $user !== null && ($user->isBph() || $user->hasAnyRole(['Danus Shop', 'Danus']));
     }
 }

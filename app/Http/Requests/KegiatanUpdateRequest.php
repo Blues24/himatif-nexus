@@ -10,7 +10,7 @@ class KegiatanUpdateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('update', Kegiatan::find($this->route('id')));
+        return $this->user()?->can('update', Kegiatan::find($this->route('id'))) ?? false;
     }
 
     /** @return array<string, ValidationRule|array<mixed>|string> */
@@ -21,6 +21,7 @@ class KegiatanUpdateRequest extends FormRequest
             'deskripsi_kegiatan' => ['required', 'string'],
             'tanggal_pelaksanaan' => ['required', 'date'],
             'status_kegiatan' => ['required', 'string', 'in:rencana,berjalan,selesai'],
+            'gambar_kegiatan' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Inventaris;
 use App\Models\PenyewaanAlat;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -37,18 +38,17 @@ class PenyewaanAlatService extends BaseService
         $data['status'] = $data['status'] ?? 'pending';
 
         return DB::transaction(function () use ($data) {
-            // Atomic check: fail if there isn't enough stock to reserve.
-            $available = (int) DB::selectOne(
-                'SELECT stok FROM inventaris_alat WHERE inventaris_id = ? FOR UPDATE',
-                [$data['inventaris_alat_id']]
-            )?->stok ?? null;
+            $inventory = Inventaris::query()
+                ->where('inventaris_id', $data['inventaris_alat_id'])
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            if ($available === null) {
-                throw new \DomainException('Alat inventaris tidak ditemukan');
+            if ($inventory->kondisi !== 'baik') {
+                throw new \DomainException('Alat ini belum dapat dipinjam.');
             }
 
-            if ($available < $data['jumlah_pinjam']) {
-                throw new \DomainException('Stok alat tidak mencukupi');
+            if ($inventory->stok < $data['jumlah_pinjam']) {
+                throw new \DomainException('Stok alat tidak mencukupi.');
             }
 
             $record = app($this->model)->create(Arr::only($data, $this->fillableColumns));
@@ -64,26 +64,34 @@ class PenyewaanAlatService extends BaseService
      */
     public function handleRequest(string|int $id, string $action): bool
     {
-        $request = app(PenyewaanAlat::class)->where($this->getKey(), $id)->firstOrFail();
-
         if (! in_array($action, ['approve', 'reject'])) {
             throw new \InvalidArgumentException('Aksi tidak valid.');
         }
 
         $statusMap = ['approve' => 'disetujui', 'reject' => 'ditolak'];
 
-        if ($action === 'approve') {
-            $affected = DB::update(
-                'UPDATE inventaris_alat SET stok = stok - ? WHERE inventaris_id = ? AND stok >= ?',
-                [$request->jumlah_pinjam, $request->inventaris_alat_id, $request->jumlah_pinjam]
-            );
+        return DB::transaction(function () use ($id, $action, $statusMap): bool {
+            $request = PenyewaanAlat::query()->where($this->getKey(), $id)->lockForUpdate()->firstOrFail();
 
-            if ($affected === 0) {
-                throw new \DomainException('Stok tidak mencukupi untuk persetujuan');
+            if ($request->status !== 'pending') {
+                throw new \DomainException('Permintaan ini sudah diproses.');
             }
-        }
 
-        return $request->update(['status' => $statusMap[$action]]);
+            if ($action === 'approve') {
+                $inventory = Inventaris::query()
+                    ->where('inventaris_id', $request->inventaris_alat_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($inventory->stok < $request->jumlah_pinjam) {
+                    throw new \DomainException('Stok tidak mencukupi untuk persetujuan.');
+                }
+
+                $inventory->decrement('stok', $request->jumlah_pinjam);
+            }
+
+            return $request->update(['status' => $statusMap[$action]]);
+        });
     }
 
     /**
@@ -91,14 +99,22 @@ class PenyewaanAlatService extends BaseService
      */
     public function markReturned(string|int $id): bool
     {
-        $request = app(PenyewaanAlat::class)->where($this->getKey(), $id)->firstOrFail();
+        return DB::transaction(function () use ($id): bool {
+            $request = PenyewaanAlat::query()->where($this->getKey(), $id)->lockForUpdate()->firstOrFail();
 
-        DB::update(
-            'UPDATE inventaris_alat SET stok = stok + ? WHERE inventaris_id = ?',
-            [$request->jumlah_pinjam, $request->inventaris_alat_id]
-        );
+            if ($request->status !== 'disetujui') {
+                throw new \DomainException('Hanya peminjaman yang disetujui yang dapat ditandai kembali.');
+            }
 
-        return $request->update(['status' => 'dikembalikan']);
+            $inventory = Inventaris::query()
+                ->where('inventaris_id', $request->inventaris_alat_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $inventory->increment('stok', $request->jumlah_pinjam);
+
+            return $request->update(['status' => 'dikembalikan']);
+        });
     }
 
     /**

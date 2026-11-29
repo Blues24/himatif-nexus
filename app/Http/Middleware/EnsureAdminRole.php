@@ -10,13 +10,18 @@ class EnsureAdminRole
     /**
      * Handle an incoming request.
      *
-     * Roles permitted to access the `/admin/*` panel: BPH and Infokom.
+     * Without parameters, permits any admin division role (BPH, Infokom, Danus, Manset/Portal).
+     * When role arguments are provided, permits BPH plus the specified role(s).
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next, string ...$roles)
     {
-        $user = $request->user();
+        $user = $request->user()?->loadMissing('role');
 
-        if ($user === null || (! $user->isBph() && ! $user->hasRole('Infokom'))) {
+        if ($user === null || ! $user->isAdmin()) {
+            abort(403);
+        }
+
+        if ($roles !== [] && ! $user->isBph() && ! $user->hasAnyRole($roles)) {
             abort(403);
         }
 
