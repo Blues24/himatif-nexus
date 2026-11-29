@@ -157,7 +157,7 @@ const scrollToTop = () => {
                     <ul class="space-y-2.5 text-xs">
                         <li>
                             <Link
-                                :href="route('dashboard')"
+                                :href="route('beranda')"
                                 class="text-slate-400 hover:text-[#F95700] transition inline-block"
                             >
                                 Beranda

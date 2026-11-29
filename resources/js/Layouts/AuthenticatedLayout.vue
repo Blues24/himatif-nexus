@@ -25,7 +25,7 @@ const showingNavigationDropdown = ref(false);
                         <!-- Dua Logo Beriringan (Kiri) -->
                         <div class="flex shrink-0 items-center">
                             <Link
-                                :href="route('dashboard')"
+                                :href="route('beranda')"
                                 class="flex items-center gap-2.5 sm:gap-3"
                             >
                                 <!-- Logo 1 -->
@@ -66,7 +66,7 @@ const showingNavigationDropdown = ref(false);
                         >
                             <!-- 1. Beranda -->
                             <Link
-                                :href="route('dashboard')"
+                                :href="route('beranda')"
                                 class="inline-flex items-center px-1 pt-1 text-sm font-semibold transition"
                                 :class="
                                     route().current('dashboard') ||
@@ -286,7 +286,7 @@ const showingNavigationDropdown = ref(false);
                 >
                     <div class="space-y-1 pb-3 pt-2">
                         <ResponsiveNavLink
-                            :href="route('dashboard')"
+                            :href="route('beranda')"
                             :active="
                                 route().current('dashboard') ||
                                 route().current('beranda')

@@ -270,7 +270,7 @@ const shareToWhatsApp = () => {
                         class="flex items-center gap-2 text-xs sm:text-sm text-slate-500 font-medium"
                     >
                         <Link
-                            :href="route('dashboard')"
+                            :href="route('beranda')"
                             class="hover:text-orange-600 transition"
                             >Beranda</Link
                         >
