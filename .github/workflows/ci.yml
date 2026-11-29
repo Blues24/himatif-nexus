@@ -17,7 +17,7 @@ jobs:
   # LINT & FORMAT
   # ---------------------------------------------------------------
   lint:
-    name: Lint & Format
+    name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -27,10 +27,8 @@ jobs:
           cache: "npm"
       - name: Install dependencies
         run: npm ci
-      - name: Run ESLint
-        run: npm run lint || echo "No lint script defined"
-      - name: Prettier check
-        run: npx prettier --check .
+      - name: Run Oxlint
+        run: npm run lint
 
   # ---------------------------------------------------------------
   # TYPE CHECK (PHP syntax + autoload)
@@ -40,14 +38,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - name: Setup PHP
+        uses: shivam-mathur/setup-php@v2
         with:
-          node-version: "22"
-          cache: "npm"
-      - name: Install dependencies
-        run: npm ci
+          php-version: "8.5"
+          tools: composer:v2
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
       - name: PHP syntax check
-        run: php -l app/**/*.php
+        run: find app -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Composer autoload
         run: composer dump-autoload
 
