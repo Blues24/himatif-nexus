@@ -1,8 +1,14 @@
+import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 
 export default defineConfig({
+    resolve: {
+        alias: {
+            "@": fileURLToPath(new URL("./resources/js", import.meta.url)),
+        },
+    },
     plugins: [
         laravel({
             input: "resources/js/app.js",
@@ -17,4 +23,11 @@ export default defineConfig({
             },
         }),
     ],
+    test: {
+        environment: "happy-dom",
+        include: [
+            "resources/js/**/*.spec.{js,ts}",
+            "tests/Frontend/**/*.spec.{js,ts}",
+        ],
+    },
 });
