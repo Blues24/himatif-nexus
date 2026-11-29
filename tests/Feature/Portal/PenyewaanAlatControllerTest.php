@@ -3,7 +3,6 @@
 namespace Tests\Feature\Portal;
 
 use App\Models\Inventaris;
-use App\Models\PenyewaanAlat;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -61,6 +60,7 @@ class PenyewaanAlatControllerTest extends TestCase
 
         $response = $this->actingAs($user)->post('/penyewaan', [
             'inventaris_alat_id' => $inventaris->inventaris_id,
+            'user_id' => $user->user_uuid,
             'jumlah_pinjam' => 5,
             'tanggal_pinjam' => now()->toDateString(),
             'tanggal_kembali' => now()->addDays(3)->toDateString(),

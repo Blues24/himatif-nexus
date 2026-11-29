@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Formatif extends Model
 {
     use HasFactory;
+
     protected $table = 'formatif';
 
     protected $primaryKey = 'formatif_id';
@@ -27,6 +28,14 @@ class Formatif extends Model
         'thumbnail_path',
         'status',
     ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'text_konten' => 'array',
+        ];
+    }
 
     /** @return BelongsTo<User, self> */
     public function user()

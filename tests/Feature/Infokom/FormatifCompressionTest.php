@@ -94,6 +94,7 @@ class FormatifCompressionTest extends TestCase
             'user_id' => $user->user_uuid,
             'thumbnail_path' => 'formatif/existing-thumb.jpg',
         ]);
+        Bus::fake([CompressImageJob::class]);
         Storage::fake('public');
         Storage::disk('public')->put('formatif/existing-thumb.jpg', 'old-content');
 

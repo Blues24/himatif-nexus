@@ -32,7 +32,11 @@ class PenyewaanAlatController extends Controller
 
     public function store(PenyewaanAlatStoreRequest $request): RedirectResponse
     {
-        $this->service->submitRequest($request->validated());
+        try {
+            $this->service->submitRequest($request->validated());
+        } catch (\DomainException $e) {
+            return back()->withErrors(['jumlah_pinjam' => $e->getMessage()])->withInput();
+        }
 
         return redirect()->route('penyewaan.index')
             ->with('success', 'Permintaan peminjaman berhasil diajukan.');
