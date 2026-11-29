@@ -23,7 +23,15 @@ class FormatifFactory extends Factory
             'judul' => fake()->sentence(),
             'slug' => fake()->slug(),
             'kategori' => fake()->randomElement(['Tutorial', 'Artikel', 'Modul']),
-            'text_konten' => fake()->paragraphs(3, true),
+            'text_konten' => [
+                'content' => [
+                    [
+                        'type' => 'Text',
+                        'props' => ['text' => fake()->paragraphs(3, true)],
+                    ],
+                ],
+                'root' => [],
+            ],
             'status' => 'published',
         ];
     }

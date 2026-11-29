@@ -35,7 +35,7 @@ class InventarisControllerTest extends TestCase
 
     public function test_store_creates_inventaris_and_redirects(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
 
         $response = $this->actingAs($user)->post('/inventaris', [
             'nama_barang' => 'Laptop Asus',
@@ -65,17 +65,17 @@ class InventarisControllerTest extends TestCase
     {
         $item = Inventaris::factory()->create();
 
-        $this->patch('/inventaris/'.$item->inventaris_id, [
+        $this->put('/inventaris/'.$item->inventaris_id, [
             'nama_barang' => 'Updated',
         ])->assertRedirect();
     }
 
     public function test_update_changes_inventaris_attributes(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         $item = Inventaris::factory()->create(['nama_barang' => 'Original', 'stok' => 5]);
 
-        $response = $this->actingAs($user)->patch('/inventaris/'.$item->inventaris_id, [
+        $response = $this->actingAs($user)->put('/inventaris/'.$item->inventaris_id, [
             'nama_barang' => 'Updated',
             'stok' => 10,
             'kondisi' => 'rusak',
@@ -99,7 +99,7 @@ class InventarisControllerTest extends TestCase
 
     public function test_destroy_removes_inventaris(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         $item = Inventaris::factory()->create();
 
         $response = $this->actingAs($user)->delete('/inventaris/'.$item->inventaris_id);

@@ -11,7 +11,7 @@ class FormatifUpdateRequest extends FormRequest
         return [
             'judul' => ['required', 'string', 'max:255'],
             'kategori' => ['required', 'string', 'max:255'],
-            'text_konten' => ['required', 'string'],
+            'text_konten' => ['required'],
             'thumbnail_path' => ['nullable', 'image', 'max:2048'],
             'status' => ['required', 'string', 'in:draft,publish'],
         ];
