@@ -10,10 +10,11 @@ export default defineConfig({
         },
     },
     plugins: [
-        laravel({
-            input: "resources/js/app.js",
-            refresh: true,
-        }),
+        !process.env.VITEST &&
+            laravel({
+                input: "resources/js/app.js",
+                refresh: true,
+            }),
         vue({
             template: {
                 transformAssetUrls: {
@@ -22,7 +23,7 @@ export default defineConfig({
                 },
             },
         }),
-    ],
+    ].filter(Boolean),
     test: {
         environment: "happy-dom",
         include: [

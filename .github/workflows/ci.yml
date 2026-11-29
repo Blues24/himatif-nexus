@@ -130,6 +130,11 @@ jobs:
           tools: composer:v2
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Download build artifacts
+        uses: actions/download-artifact@v6
+        with:
+          name: public-build
+          path: public/build/
       - name: Prepare environment
         run: |
           cp .env.example .env
