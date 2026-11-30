@@ -1,6 +1,6 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
-import { Head, Link } from "@inertiajs/vue3";
+import { Head, Link, useForm } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 
 const props = defineProps({
@@ -23,195 +23,7 @@ const activeCategory = ref("Semua");
 const searchQuery = ref(props.filters?.q || "");
 const sortBy = ref("terpopuler"); // 'terpopuler', 'termurah', 'termahal'
 
-const categories = [
-    "Semua",
-    "Kaos & Pakaian",
-    "Aksesoris & Lanyard",
-    "Stiker & Souvenir",
-    "Jaket & Hoodie",
-];
-
-// Data Master Merchandise HIMATIF (8 Item Placeholder Grid 4 Kolom)
-const masterMerch = [
-    {
-        id: 101,
-        title: "Nama Produk Souvenir & Aksesoris (Placeholder 1)",
-        category: "Stiker & Souvenir",
-        price: 15000,
-        priceFormatted: "Rp 15.000",
-        stock: 50,
-        stockStatus: "Ready Stock",
-        badge: "Placeholder",
-        badgeClass: "bg-[#F95700] text-white",
-        image: null,
-        placeholderIcon: "🔑",
-        placeholderLabel: "DOKUMENTASI MERCH",
-        placeholderSub: "Merchandise Placeholder #1",
-        hasSize: false,
-        desc: "Deskripsi ringkas spesifikasi dan detail produk merchandise souvenir resmi HIMATIF POLINDRA yang akan segera dirilis.",
-        features: [
-            "Material Kualitas Pilihan",
-            "Desain Maskot Resmi HIMATIF",
-            "Stok Tersedia di Sekretariat",
-        ],
-    },
-    {
-        id: 102,
-        title: "Nama Produk Kaos & Apparel (Placeholder 2)",
-        category: "Kaos & Pakaian",
-        price: 85000,
-        priceFormatted: "Rp 85.000",
-        stock: 25,
-        stockStatus: "Ready Stock",
-        badge: "Placeholder",
-        badgeClass: "bg-emerald-600 text-white",
-        image: null,
-        placeholderIcon: "👕",
-        placeholderLabel: "DOKUMENTASI MERCH",
-        placeholderSub: "Merchandise Placeholder #2",
-        hasSize: true,
-        sizes: ["S", "M", "L", "XL", "XXL"],
-        desc: "Deskripsi ringkas bahan kain, pola potongan, sablon grafis, dan varian ukuran pakaian resmi mahasiswa Teknik Informatika.",
-        features: [
-            "100% Cotton Combed Premium",
-            "Pola Regular Fit Unisex",
-            "Tersedia Pilihan Ukuran S - XXL",
-        ],
-    },
-    {
-        id: 103,
-        title: "Nama Produk Lanyard & ID Card (Placeholder 3)",
-        category: "Aksesoris & Lanyard",
-        price: 25000,
-        priceFormatted: "Rp 25.000",
-        stock: 40,
-        stockStatus: "Ready Stock",
-        badge: "Placeholder",
-        badgeClass: "bg-amber-500 text-white",
-        image: null,
-        placeholderIcon: "🪪",
-        placeholderLabel: "DOKUMENTASI MERCH",
-        placeholderSub: "Merchandise Placeholder #3",
-        hasSize: false,
-        desc: "Deskripsi ringkas spesifikasi bahan tali lanyard printing, tipe kait logam, dan kelengkapan card holder identitas kampus.",
-        features: [
-            "Bahan Satin Halus Printing 2 Sisi",
-            "Kait Logam Anti Karat",
-            "Termasuk Card Case Transparan",
-        ],
-    },
-    {
-        id: 104,
-        title: "Nama Produk Jaket & Outerwear (Placeholder 4)",
-        category: "Jaket & Hoodie",
-        price: 175000,
-        priceFormatted: "Rp 175.000",
-        stock: 15,
-        stockStatus: "Pre-Order Buka",
-        badge: "Placeholder",
-        badgeClass: "bg-indigo-600 text-white",
-        image: null,
-        placeholderIcon: "🧥",
-        placeholderLabel: "DOKUMENTASI MERCH",
-        placeholderSub: "Merchandise Placeholder #4",
-        hasSize: true,
-        sizes: ["M", "L", "XL", "XXL"],
-        desc: "Deskripsi ringkas ketebalan bahan kain, resleting, aksen bordir minimalis, dan saku jaket hangat untuk kegiatan mahasiswa.",
-        features: [
-            "Bahan Cotton Fleece Tebal & Hangat",
-            "Resleting Besi YKK Berkualitas",
-            "Pola Nyaman untuk Pria & Wanita",
-        ],
-    },
-    {
-        id: 105,
-        title: "Nama Paket Stiker Laptop Dev (Placeholder 5)",
-        category: "Stiker & Souvenir",
-        price: 15000,
-        priceFormatted: "Rp 15.000",
-        stock: 60,
-        stockStatus: "Ready Stock",
-        badge: "Placeholder",
-        badgeClass: "bg-emerald-600 text-white",
-        image: null,
-        placeholderIcon: "✨",
-        placeholderLabel: "DOKUMENTASI MERCH",
-        placeholderSub: "Merchandise Placeholder #5",
-        hasSize: false,
-        desc: "Deskripsi ringkas bahan stiker vinyl anti air dan anti gores dengan berbagai grafis teknologi dan maskot himpunan.",
-        features: [
-            "Bahan Vinyl Anti Air & Tahan Cuci",
-            "Laminasi Doff Anti Gores",
-            "Die-Cut Rapi Tinggal Tempel",
-        ],
-    },
-    {
-        id: 106,
-        title: "Nama Produk Tas & Tote Bag (Placeholder 6)",
-        category: "Aksesoris & Lanyard",
-        price: 45000,
-        priceFormatted: "Rp 45.000",
-        stock: 20,
-        stockStatus: "Ready Stock",
-        badge: "Placeholder",
-        badgeClass: "bg-slate-900 text-white",
-        image: null,
-        placeholderIcon: "👜",
-        placeholderLabel: "DOKUMENTASI MERCH",
-        placeholderSub: "Merchandise Placeholder #6",
-        hasSize: false,
-        desc: "Deskripsi ringkas material kain kanvas kuat, kapasitas muat laptop kuliah, dan tipe resleting penutup utama tas jinjing.",
-        features: [
-            "Material Kanvas Tebal Berkualitas",
-            "Resleting Penutup Utama Aman",
-            "Muat Laptop Hingga 15 Inci",
-        ],
-    },
-    {
-        id: 107,
-        title: "Nama Produk Botol Minum Tumbler (Placeholder 7)",
-        category: "Stiker & Souvenir",
-        price: 65000,
-        priceFormatted: "Rp 65.000",
-        stock: 15,
-        stockStatus: "Ready Stock",
-        badge: "Placeholder",
-        badgeClass: "bg-[#F95700] text-white",
-        image: null,
-        placeholderIcon: "🥤",
-        placeholderLabel: "DOKUMENTASI MERCH",
-        placeholderSub: "Merchandise Placeholder #7",
-        hasSize: false,
-        desc: "Deskripsi ringkas kapasitas volume botol termos stainless steel, insulasi penahan suhu panas/dingin, dan grafir logo HIMATIF.",
-        features: [
-            "Stainless Steel SUS 304 Food Grade",
-            "Tahan Panas/Dingin hingga 12 Jam",
-            "Kapasitas 500ml Pas di Tas Ransel",
-        ],
-    },
-    {
-        id: 108,
-        title: "Nama Produk Topi & Headwear (Placeholder 8)",
-        category: "Aksesoris & Lanyard",
-        price: 40000,
-        priceFormatted: "Rp 40.000",
-        stock: 20,
-        stockStatus: "Ready Stock",
-        badge: "Placeholder",
-        badgeClass: "bg-slate-900 text-white",
-        image: null,
-        placeholderIcon: "🧢",
-        placeholderLabel: "DOKUMENTASI MERCH",
-        placeholderSub: "Merchandise Placeholder #8",
-        hasSize: false,
-        desc: "Deskripsi ringkas material kain katun twill tebal, aksen bordir timbul inisial himpunan, dan pengatur ukuran lingkar kepala.",
-        features: [
-            "Bahan Katun Twill Tebal Berkualitas",
-            "Bordir Timbul Rapi & Awet",
-            "Gesper Pengatur Logam Belakang",
-        ],
-    },
-];
+const categories = ["Semua", "Produk HIMATIF"];
 
 // Gabungkan Produk DB jika ada dengan Master Merch
 const allProducts = computed(() => {
@@ -219,7 +31,7 @@ const allProducts = computed(() => {
         return props.products.map((p) => ({
             id: p.produk_id,
             title: p.nama_produk,
-            category: "Kaos & Pakaian",
+            category: "Produk HIMATIF",
             price: Number(p.harga_produk),
             priceFormatted: `Rp ${Number(p.harga_produk).toLocaleString("id-ID")}`,
             stock: p.stok_produk,
@@ -234,14 +46,11 @@ const allProducts = computed(() => {
             placeholderLabel: "OFFICIAL MERCH",
             placeholderSub: "Danus HIMATIF",
             hasSize: false,
-            desc: `Produk resmi merchandise HIMATIF POLINDRA dengan stok ${p.stok_produk} unit.`,
-            features: [
-                "Kualitas Terjamin",
-                "Pengambilan Langsung di Sekre HIMATIF",
-            ],
+            desc: p.deskripsi_produk || "Deskripsi belum tersedia.",
+            features: [],
         }));
     }
-    return masterMerch;
+    return [];
 });
 
 // Filter & Sortir Produk
@@ -276,22 +85,21 @@ const filteredProducts = computed(() => {
     return result;
 });
 
-// State Modal Detail & Order WhatsApp
+// State modal dan checkout pesanan
 const selectedProduct = ref(null);
 const isModalOpen = ref(false);
 const orderQuantity = ref(1);
 const selectedSize = ref("L");
-const buyerName = ref("");
-const buyerNim = ref("");
-const buyerNotes = ref("");
+const orderSubmitted = ref(false);
+const orderForm = useForm({ produk_id: null, quantity: 1 });
 
 const openOrderModal = (item) => {
     selectedProduct.value = item;
     orderQuantity.value = 1;
     selectedSize.value = item.sizes?.[1] || "L";
-    buyerName.value = "";
-    buyerNim.value = "";
-    buyerNotes.value = "";
+    orderSubmitted.value = false;
+    orderForm.reset();
+    orderForm.clearErrors();
     isModalOpen.value = true;
 };
 
@@ -300,38 +108,20 @@ const closeModal = () => {
     selectedProduct.value = null;
 };
 
-// Hitung Total Belanja
-const totalPrice = computed(() => {
-    if (!selectedProduct.value) return 0;
-    return selectedProduct.value.price * orderQuantity.value;
-});
+const totalPrice = computed(() => selectedProduct.value ? selectedProduct.value.price * orderQuantity.value : 0);
+const totalPriceFormatted = computed(() => `Rp ${totalPrice.value.toLocaleString("id-ID")}`);
 
-const totalPriceFormatted = computed(() => {
-    return `Rp ${totalPrice.value.toLocaleString("id-ID")}`;
-});
-
-// Kirim Order Langsung ke WhatsApp Danus HIMATIF
-const checkoutWhatsApp = () => {
+const checkout = () => {
     if (!selectedProduct.value) return;
 
-    const noWaAdmin = '6285793720665'; // Nomor WhatsApp Danus HIMATIF
-    const p = selectedProduct.value;
-    const sizeInfo = p.hasSize ? `%0A• Ukuran: *${selectedSize.value}*` : "";
-    const noteInfo = buyerNotes.value
-        ? `%0A• Catatan: _${buyerNotes.value}_`
-        : "";
-    const identitas = buyerName.value
-        ? `%0A• Nama: *${buyerName.value}* (NIM/Kelas: ${buyerNim.value || "-"})`
-        : "";
-
-    const text =
-        `Halo Admin Danus HIMATIF!%0ASaya ingin memesan merchandise resmi berikut:%0A%0A` +
-        `• Produk: *${p.title}*${sizeInfo}%0A` +
-        `• Jumlah: *${orderQuantity.value} Pcs*%0A` +
-        `• Total Harga: *${totalPriceFormatted.value}*${identitas}${noteInfo}%0A%0A` +
-        `Mohon info ketersediaan dan prosedur pembayarannya. Terima kasih!`;
-
-    window.open(`https://wa.me/${noWaAdmin}?text=${text}`, "_blank");
+    orderForm.produk_id = selectedProduct.value.id;
+    orderForm.quantity = orderQuantity.value;
+    orderForm.post(route("transaksi.store"), {
+        preserveScroll: true,
+        onSuccess: () => {
+            orderSubmitted.value = true;
+        },
+    });
 };
 
 // Smooth Scroll ke Katalog Merch
@@ -723,7 +513,7 @@ const scrollToCatalog = () => {
                                     @click="openOrderModal(item)"
                                     class="text-xs font-bold text-slate-900 group-hover:text-[#F95700] transition flex items-center gap-1.5"
                                 >
-                                    <span>Pesan via WhatsApp</span>
+                                    <span>Lihat detail dan pesan</span>
                                 </button>
                                 <span
                                     class="text-slate-400 group-hover:text-[#F95700] group-hover:translate-x-1 transition text-sm"
@@ -1018,48 +808,7 @@ const scrollToCatalog = () => {
                             </div>
                         </div>
 
-                        <!-- Data Pembeli (Opsional) -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            <div class="space-y-1">
-                                <label
-                                    class="block text-[11px] font-bold text-slate-700"
-                                    >Nama Pemesan</label
-                                >
-                                <input
-                                    v-model="buyerName"
-                                    type="text"
-                                    placeholder="Nama lengkap kamu"
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                                />
-                            </div>
-                            <div class="space-y-1">
-                                <label
-                                    class="block text-[11px] font-bold text-slate-700"
-                                    >NIM / Kelas</label
-                                >
-                                <input
-                                    v-model="buyerNim"
-                                    type="text"
-                                    placeholder="Contoh: 2305001 / TI-2B"
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="space-y-1">
-                            <label
-                                class="block text-[11px] font-bold text-slate-700"
-                                >Catatan Pesanan (Opsional)</label
-                            >
-                            <input
-                                v-model="buyerNotes"
-                                type="text"
-                                placeholder="Contoh: Titip di Sekre atau pesan 2 warna berbeda"
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                            />
-                        </div>
-
-                        <!-- Ringkasan Total & Tombol Checkout WA -->
+                        <!-- Ringkasan total pesanan -->
                         <div
                             class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
@@ -1075,12 +824,21 @@ const scrollToCatalog = () => {
 
                             <button
                                 type="button"
-                                @click="checkoutWhatsApp"
+                                v-if="$page.props.auth && $page.props.auth.user"
+                                @click="checkout"
                                 class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/25 transition transform active:scale-95"
+                                :disabled="orderForm.processing || orderSubmitted || selectedProduct.stock < 1"
                             >
-                                <span>💬 Pesan Sekarang via WhatsApp</span>
+                                <span>{{ orderSubmitted ? 'Pesanan tercatat' : orderForm.processing ? 'Mencatat pesanan…' : 'Pesan Sekarang' }}</span>
                             </button>
+                            <Link
+                                v-else
+                                :href="route('login')"
+                                class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm transition"
+                            >Masuk untuk memesan</Link>
                         </div>
+                        <p v-if="orderForm.errors.quantity || orderForm.errors.produk_id" class="text-sm text-red-600" role="alert">{{ orderForm.errors.quantity || orderForm.errors.produk_id }}</p>
+                        <p v-if="orderSubmitted" class="text-sm font-semibold text-emerald-700" role="status">Pesananmu tercatat. Danus akan mengonfirmasinya.</p>
                     </div>
                 </div>
             </div>

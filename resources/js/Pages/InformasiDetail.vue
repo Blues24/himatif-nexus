@@ -5,10 +5,32 @@ import { computed, ref } from "vue";
 
 const props = defineProps({
     id: {
-        type: Number,
+        type: [Number, String],
         default: 1,
     },
+    article: {
+        type: Object,
+        default: null,
+    },
+    relatedArticles: {
+        type: Array,
+        default: () => [],
+    },
 });
+
+const contentText = (content) => {
+    if (typeof content !== 'string') return JSON.stringify(content ?? '');
+    try {
+        const decoded = JSON.parse(content);
+        return typeof decoded === 'string' ? decoded : JSON.stringify(decoded);
+    } catch {
+        return content;
+    }
+};
+
+const formatDate = (date) => date
+    ? new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+    : 'DD Bulan YYYY';
 
 // Master Data Koleksi Warta & Informasi
 const allArticles = [
@@ -132,12 +154,47 @@ const allArticles = [
 
 // Temukan artikel sesuai ID props (fallback ke artikel pertama)
 const currentArticle = computed(() => {
+    if (props.article) {
+        const text = contentText(props.article.text_konten);
+        const paras = text.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
+        return {
+            id: props.article.formatif_id || props.id,
+            title: props.article.judul,
+            desc: text.slice(0, 160) + '...',
+            category: props.article.kategori || "Formatif",
+            badgeText: props.article.kategori || "Formatif",
+            badgeClass: "bg-[#F95700] text-white font-bold",
+            date: formatDate(props.article.created_at),
+            author: "Divisi Humas HIMATIF",
+            authorRole: "Subdivisi Informasi dan Komunikasi",
+            readTime: "3 Menit Baca",
+            image: props.article.thumbnail_path ? `/storage/${props.article.thumbnail_path}` : null,
+            placeholderIcon: "⚡",
+            placeholderLabel: "DOKUMENTASI WARTA",
+            placeholderSub: props.article.kategori || "Formatif",
+            tags: [props.article.kategori || "Formatif", "POLINDRA", "HIMATIF"],
+            paragraphs: paras.length ? paras : [text],
+            keyPoints: [
+                "Pemahaman konsep fundamental dan metodologi terkini",
+                "Best practices dan strategi implementasi sistem",
+                "Referensi materi pembelajaran dan dokumentasi lanjutan",
+            ],
+        };
+    }
     const found = allArticles.find((item) => item.id === Number(props.id));
     return found || allArticles[0];
 });
 
 // Artikel Lainnya (Terkait)
 const relatedArticles = computed(() => {
+    if (props.relatedArticles && props.relatedArticles.length > 0) {
+        return props.relatedArticles.map((rel) => ({
+            id: rel.formatif_id,
+            title: rel.judul,
+            category: rel.kategori || "Formatif",
+            date: formatDate(rel.created_at),
+        }));
+    }
     return allArticles
         .filter((item) => item.id !== currentArticle.value.id)
         .slice(0, 3);

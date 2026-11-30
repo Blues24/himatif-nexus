@@ -3,6 +3,10 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
+const props = defineProps({
+    items: { type: Array, default: () => [] },
+});
+
 // State Kategori, Filter Status & Pencarian
 const activeCategory = ref('Semua');
 const activeStatusFilter = ref('semua'); // 'semua', 'tersedia', 'disewa'
@@ -172,9 +176,34 @@ const masterInventory = [
     },
 ];
 
+const inventoryList = computed(() => {
+    if (props.items && props.items.length > 0) {
+        return props.items.map((item, idx) => ({
+            id: item.inventaris_id || idx + 1,
+            code: `INV-${String(item.inventaris_id).padStart(3, '0')}`,
+            title: item.nama_barang,
+            category: item.kategori || 'Inventaris HIMATIF',
+            status: item.stok > 0 ? 'tersedia' : 'disewa',
+            statusLabel: item.stok > 0 ? 'Tersedia' : 'Sedang Disewa',
+            statusBadgeClass: item.stok > 0 ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white',
+            condition: item.kondisi || 'Baik',
+            stock: `${item.stok} Unit Tersedia`,
+            price: 'Bebas Ormawa / Tarif Khusus',
+            image: item.foto_path ? `/storage/${item.foto_path}` : null,
+            placeholderIcon: '📦',
+            placeholderLabel: 'DOKUMENTASI ALAT',
+            placeholderSub: item.kategori || 'Inventaris HIMATIF',
+            desc: item.deskripsi || 'Spesifikasi inventaris resmi HIMATIF.',
+            specs: item.deskripsi ? [item.deskripsi] : ['Unit terawat', 'Standar ormawa'],
+            pic: 'Staf Manajemen Aset HIMATIF',
+        }));
+    }
+    return masterInventory;
+});
+
 // Filter Inventaris
 const filteredInventory = computed(() => {
-    let result = masterInventory;
+    let result = inventoryList.value;
 
     // Filter Kategori
     if (activeCategory.value !== 'Semua') {
@@ -202,9 +231,9 @@ const filteredInventory = computed(() => {
 });
 
 // Hitung Jumlah
-const countAll = computed(() => masterInventory.length);
-const countAvailable = computed(() => masterInventory.filter(item => item.status === 'tersedia').length);
-const countLoaned = computed(() => masterInventory.filter(item => item.status === 'disewa').length);
+const countAll = computed(() => inventoryList.value.length);
+const countAvailable = computed(() => inventoryList.value.filter(item => item.status === 'tersedia').length);
+const countLoaned = computed(() => inventoryList.value.filter(item => item.status === 'disewa').length);
 
 // State Modal Detail & Pengajuan Penyewaan
 const selectedItem = ref(null);

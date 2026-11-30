@@ -12,7 +12,7 @@ class PenyewaanAlatPolicy
      */
     public function viewAny(?User $user): bool
     {
-        return $user !== null;
+        return $user !== null && ($user->isBph() || $user->hasAnyRole(['Portal', 'Manset']));
     }
 
     /**
@@ -25,7 +25,7 @@ class PenyewaanAlatPolicy
         }
 
         return $user->isBph()
-            || $user->hasRole('Portal')
+            || $user->hasAnyRole(['Portal', 'Manset'])
             || $penyewaan->user_id === $user->user_uuid;
     }
 
@@ -34,7 +34,7 @@ class PenyewaanAlatPolicy
      */
     public function create(?User $user): bool
     {
-        return $user !== null && ($user->isBph() || $user->hasRole('Portal'));
+        return $user !== null;
     }
 
     /**
@@ -42,6 +42,6 @@ class PenyewaanAlatPolicy
      */
     public function approve(?User $user, PenyewaanAlat $penyewaan): bool
     {
-        return $user !== null && ($user->isBph() || $user->hasRole('Portal'));
+        return $user !== null && ($user->isBph() || $user->hasAnyRole(['Portal', 'Manset']));
     }
 }

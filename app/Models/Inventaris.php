@@ -25,6 +25,7 @@ class Inventaris extends Model
         'nama_barang',
         'stok',
         'kondisi',
+        'gambar_barang',
     ];
 
     /** @return HasMany<PenyewaanAlat,self> */

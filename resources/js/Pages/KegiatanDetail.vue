@@ -170,28 +170,28 @@ const currentKegiatan = computed(() => {
             id: props.kegiatan.kegiatan_id,
             title: props.kegiatan.nama_kegiatan,
             category: props.kegiatan.kategori || "Kegiatan HIMATIF",
-            status: props.kegiatan.status || "akan_datang",
+            status: props.kegiatan.status_kegiatan === "selesai" ? "selesai" : "akan_datang",
             statusLabel:
-                props.kegiatan.status === "selesai"
+                props.kegiatan.status_kegiatan === "selesai"
                     ? "Selesai Terlaksana"
                     : "Akan Datang",
             statusBadgeClass:
-                props.kegiatan.status === "selesai"
+                props.kegiatan.status_kegiatan === "selesai"
                     ? "bg-emerald-600 text-white"
                     : "bg-[#F95700] text-white",
-            date: props.kegiatan.tanggal || "DD Bulan YYYY",
+            date: props.kegiatan.tanggal_pelaksanaan || "Tanggal belum ditentukan",
             time: props.kegiatan.waktu || "08:00 - Selesai WIB",
             location: props.kegiatan.lokasi || "Kampus POLINDRA",
-            image: props.kegiatan.foto || null,
+            image: props.kegiatan.gambar_kegiatan ? `/storage/${props.kegiatan.gambar_kegiatan}` : null,
             placeholderIcon: "📋",
             placeholderLabel:
-                props.kegiatan.status === "selesai"
+                props.kegiatan.status_kegiatan === "selesai"
                     ? "DOKUMENTASI ARSIP"
                     : "POSTER KEGIATAN",
             placeholderSub: props.kegiatan.nama_kegiatan,
             target: props.kegiatan.sasaran || "Mahasiswa Teknik Informatika",
             desc:
-                props.kegiatan.deskripsi ||
+                props.kegiatan.deskripsi_kegiatan ||
                 "Deskripsi kegiatan belum tersedia.",
             pic: props.kegiatan.pic || "Panitia HIMATIF",
             organizer: "Pengurus HIMATIF POLINDRA",
@@ -211,7 +211,7 @@ const currentKegiatan = computed(() => {
                 "E-Sertifikat dan dokumentasi resmi kegiatan",
             ],
             actionText:
-                props.kegiatan.status === "selesai"
+                props.kegiatan.status_kegiatan === "selesai"
                     ? "Lihat Detail"
                     : "Daftar Kegiatan",
         };

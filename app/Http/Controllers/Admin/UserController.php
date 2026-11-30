@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\UserUpdateRequest;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -38,7 +39,7 @@ class UserController extends Controller
     /**
      * Store a newly created user.
      */
-    public function store(UserStoreRequest $request): JsonResponse
+    public function store(UserStoreRequest $request): RedirectResponse
     {
         $data = $request->validated();
 
@@ -50,16 +51,13 @@ class UserController extends Controller
             'password' => Hash::make($data['password']),
         ]);
 
-        return response()->json([
-            'message' => 'Pengguna berhasil dibuat.',
-            'user' => $user->load('role'),
-        ], 201);
+        return back()->with('success', 'Pengguna berhasil dibuat.');
     }
 
     /**
      * Update the specified user.
      */
-    public function update(UserUpdateRequest $request, User $user): JsonResponse
+    public function update(UserUpdateRequest $request, User $user): RedirectResponse
     {
         $data = $request->validated();
 
@@ -70,29 +68,24 @@ class UserController extends Controller
             ...($data['password'] ? ['password' => Hash::make($data['password'])] : []),
         ]);
 
-        return response()->json([
-            'message' => 'Pengguna berhasil diperbarui.',
-            'user' => $user->load('role'),
-        ]);
+        return back()->with('success', 'Pengguna berhasil diperbarui.');
     }
 
     /**
      * Remove the specified user.
      */
-    public function destroy(User $user): JsonResponse
+    public function destroy(User $user): RedirectResponse
     {
         // Prevent deleting self
         if ($user->user_uuid === auth()->id()) {
-            return response()->json([
-                'message' => 'Tidak dapat menghapus akun sendiri.',
-            ], 422);
+            return back()->withErrors([
+                'user' => 'Akun yang sedang digunakan tidak dapat dihapus.',
+            ]);
         }
 
         $user->delete();
 
-        return response()->json([
-            'message' => 'Pengguna berhasil dihapus.',
-        ]);
+        return back()->with('success', 'Pengguna berhasil dihapus.');
     }
 
     /**

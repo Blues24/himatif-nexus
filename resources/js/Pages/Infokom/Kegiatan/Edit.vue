@@ -1,5 +1,5 @@
 <script setup>
-import { router, Link } from "@inertiajs/vue3";
+import { router, Link, useForm } from "@inertiajs/vue3";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import InputError from "@/Components/InputError.vue";
 import InputLabel from "@/Components/InputLabel.vue";
@@ -13,20 +13,16 @@ const props = defineProps({
     },
 });
 
-const form = router.form(
-    "put",
-    route("kegiatan.update", props.kegiatan.kegiatan_id),
-    {
-        _method: "put",
-        nama_kegiatan: props.kegiatan.nama_kegiatan,
-        deskripsi_kegiatan: props.kegiatan.deskripsi_kegiatan,
-        tanggal_pelaksanaan: props.kegiatan.tanggal_pelaksanaan,
-        status_kegiatan: props.kegiatan.status_kegiatan,
-    },
-);
+const form = useForm({
+    nama_kegiatan: props.kegiatan.nama_kegiatan,
+    deskripsi_kegiatan: props.kegiatan.deskripsi_kegiatan,
+    tanggal_pelaksanaan: String(props.kegiatan.tanggal_pelaksanaan).slice(0, 10),
+    status_kegiatan: props.kegiatan.status_kegiatan,
+    gambar_kegiatan: null,
+});
 
 function submit() {
-    form.submit({
+    form.transform((data) => ({ ...data, _method: "put" })).post(route("kegiatan.update", props.kegiatan.kegiatan_id), {
         onError: () => null,
         onSuccess: () => router.visit(route("kegiatan.index")),
     });
@@ -58,6 +54,13 @@ function submit() {
                             :message="form.errors.nama_kegiatan"
                             class="mt-2"
                         />
+                    </div>
+
+                    <div>
+                        <InputLabel for="gambar_kegiatan" value="Foto kegiatan" />
+                        <img v-if="kegiatan.gambar_kegiatan" :src="`/storage/${kegiatan.gambar_kegiatan}`" :alt="`Foto ${kegiatan.nama_kegiatan}`" class="mb-3 h-32 w-full rounded-lg object-cover" />
+                        <input id="gambar_kegiatan" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm text-slate-700" @input="form.gambar_kegiatan = $event.target.files[0] || null" />
+                        <InputError class="mt-2" :message="form.errors.gambar_kegiatan" />
                     </div>
 
                     <div>

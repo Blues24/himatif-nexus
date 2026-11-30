@@ -23,7 +23,7 @@ class ProdukCompressionTest extends TestCase
 
     public function test_store_dispatches_compression_job_on_gambar_produk_upload(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         Storage::fake('public');
 
         $file = UploadedFile::fake()->image('product.jpg', 1200, 900);
@@ -46,7 +46,7 @@ class ProdukCompressionTest extends TestCase
 
     public function test_store_without_image_no_job_dispatched(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
 
         $response = $this->actingAs($user)->post('/produk', [
             'nama_produk' => 'Digital Product',
@@ -61,7 +61,7 @@ class ProdukCompressionTest extends TestCase
 
     public function test_update_replaces_product_image_and_dispatches_job(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         $produk = Produk::factory()->create([
             'gambar_produk' => null,
         ]);
@@ -69,7 +69,7 @@ class ProdukCompressionTest extends TestCase
 
         $newFile = UploadedFile::fake()->image('new-product.jpg', 800, 600);
 
-        $response = $this->actingAs($user)->put('/produk/'.$produk->produk_id, [
+        $response = $this->actingAs($user)->patch('/produk/'.$produk->produk_id, [
             'nama_produk' => 'Updated Product',
             'deskripsi_produk' => 'New description.',
             'harga_produk' => 85000,
@@ -87,14 +87,15 @@ class ProdukCompressionTest extends TestCase
 
     public function test_update_without_new_image_keeps_existing(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         $produk = Produk::factory()->create([
             'gambar_produk' => 'produk/old-product.jpg',
         ]);
+        Bus::fake([CompressImageJob::class]);
         Storage::fake('public');
         Storage::disk('public')->put('produk/old-product.jpg', 'old-pixel-data');
 
-        $response = $this->actingAs($user)->put('/produk/'.$produk->produk_id, [
+        $response = $this->actingAs($user)->patch('/produk/'.$produk->produk_id, [
             'nama_produk' => 'Same Name',
             'deskripsi_produk' => 'No change.',
             'harga_produk' => 75000,

@@ -10,18 +10,19 @@ class EnsureAdminRole
     /**
      * Handle an incoming request.
      *
-     * Roles permitted to access the `/admin/*` panel: BPH and Infokom.
+     * Without parameters, permits any admin division role (BPH, Infokom, Danus, Manset/Portal).
+     * When role arguments are provided, permits BPH plus the specified role(s).
      */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next, string ...$roles)
     {
-        $user = $request->user();
+        $user = $request->user()?->loadMissing('role');
 
-        if ($user === null) {
-            return redirect()->guest(route('login'));
+        if ($user === null || ! $user->isAdmin()) {
+            abort(403);
         }
 
-        if (! $user->isBph() && ! $user->hasRole('Infokom')) {
-            abort(403, 'Akses ditolak. Halaman admin hanya dapat diakses oleh akun pengurus BPH atau Infokom.');
+        if ($roles !== [] && ! $user->isBph() && ! $user->hasAnyRole($roles)) {
+            abort(403);
         }
 
         return $next($request);

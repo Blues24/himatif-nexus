@@ -15,6 +15,7 @@ class InventarisService extends BaseService
         'nama_barang',
         'stok',
         'kondisi',
+        'gambar_barang',
     ];
 
     /**

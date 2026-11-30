@@ -3,6 +3,10 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link } from "@inertiajs/vue3";
 import { computed, ref, onMounted, onUnmounted } from "vue";
 
+const props = defineProps({
+    articles: { type: Object, default: () => ({ data: [], links: [], total: 0 }) },
+});
+
 // State Kategori & Pencarian
 const activeCategory = ref("Semua");
 const searchQuery = ref("");
@@ -167,9 +171,47 @@ const allArticles = [
     },
 ];
 
+const contentText = (content) => {
+    if (typeof content !== 'string') return JSON.stringify(content ?? '');
+    try {
+        const decoded = JSON.parse(content);
+        return typeof decoded === 'string' ? decoded : JSON.stringify(decoded);
+    } catch {
+        return content;
+    }
+};
+
+const formatDate = (date) => date
+    ? new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+    : 'DD Bulan YYYY';
+
+const articleList = computed(() => {
+    if (props.articles?.data && props.articles.data.length > 0) {
+        return props.articles.data.map((item) => ({
+            id: item.formatif_id,
+            title: item.judul,
+            desc: contentText(item.text_konten).replace(/\s+/g, ' ').slice(0, 160) + '...',
+            category: item.kategori || 'Formatif',
+            badgeText: item.kategori || 'Formatif',
+            badgeClass: 'bg-white/95 text-slate-800 font-bold',
+            date: formatDate(item.created_at),
+            author: 'Divisi Infokom',
+            readTime: '3 Menit Baca',
+            image: item.thumbnail_path ? `/storage/${item.thumbnail_path}` : null,
+            placeholderIcon: '⚡',
+            placeholderLabel: 'DOKUMENTASI WARTA',
+            placeholderSub: item.kategori || 'Formatif',
+            actionText: 'Lihat Selengkapnya...',
+            actionClass: 'text-[#F95700] hover:text-orange-700',
+            tags: [item.kategori || 'Formatif', 'HIMATIF'],
+        }));
+    }
+    return allArticles;
+});
+
 // Filter data berdasarkan kategori aktif dan kata kunci pencarian
 const filteredArticles = computed(() => {
-    let result = allArticles;
+    let result = articleList.value;
 
     if (activeCategory.value !== "Semua") {
         result = result.filter(

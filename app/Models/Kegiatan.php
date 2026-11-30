@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Kegiatan extends Model
 {
     use HasFactory;
+
     protected $table = 'kegiatan';
 
     protected $primaryKey = 'kegiatan_id';
@@ -16,14 +17,13 @@ class Kegiatan extends Model
 
     protected $keyType = 'int';
 
-
-
     /** @var array<string> */
     protected $fillable = [
         'nama_kegiatan',
         'deskripsi_kegiatan',
         'tanggal_pelaksanaan',
         'status_kegiatan',
+        'gambar_kegiatan',
     ];
 
     protected function casts(): array

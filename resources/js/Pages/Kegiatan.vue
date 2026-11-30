@@ -1,598 +1,79 @@
 <script setup>
-import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
-import { Head, Link } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { computed, ref } from 'vue';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head, Link } from '@inertiajs/vue3';
 
 const props = defineProps({
-    kegiatans: {
-        type: Array,
-        default: () => [],
-    },
-    upcoming: {
-        type: Array,
-        default: () => [],
-    },
-    filters: {
-        type: Object,
-        default: () => ({ status: null }),
-    },
+    kegiatans: { type: Object, default: () => ({ data: [], links: [] }) },
+    upcoming: { type: Array, default: () => [] },
 });
 
-// State Filter Status & Pencarian
-const activeStatusFilter = ref("semua"); // 'semua', 'akan_datang', 'selesai'
-const searchQuery = ref("");
-const currentPage = ref(1);
+const search = ref('');
+const statusFilter = ref('semua');
 
-// Data Master Program Kerja HIMATIF (Akan Datang & Selesai Terlaksana)
-const masterActivities = [
-    // 1. Program Kerja Akan Datang (Upcoming - Placeholder)
-    {
-        id: 1,
-        title: "Nama Program Kerja Mendatang (Placeholder)",
-        category: "Seminar & Edukasi",
-        status: "akan_datang",
-        statusLabel: "Akan Datang",
-        statusBadgeClass: "bg-amber-500 text-white",
-        date: "DD Bulan YYYY",
-        time: "08:00 - Selesai WIB",
-        location: "Lokasi Pelaksanaan Kegiatan",
-        image: null,
-        placeholderIcon: "💡",
-        placeholderLabel: "Poster Agenda",
-        placeholderSub: "Agenda Placeholder #1",
-        target: "Sasaran Peserta Kegiatan",
-        desc: "Deskripsi lengkap mengenai agenda, tujuan pelaksanaan, materi utama, dan target luaran program kerja yang akan diselenggarakan oleh HIMATIF POLINDRA.",
-        pic: "Panitia Penyelenggara (Kontak PIC)",
-        actionText: "Daftar Kegiatan",
-    },
+const rows = computed(() => (props.kegiatans.data || []).filter((activity) => {
+    const matchesSearch = `${activity.nama_kegiatan} ${activity.deskripsi_kegiatan}`
+        .toLowerCase()
+        .includes(search.value.toLowerCase());
+    const matchesStatus = statusFilter.value === 'semua'
+        || (statusFilter.value === 'akan_datang' && ['rencana', 'berjalan'].includes(activity.status_kegiatan))
+        || (statusFilter.value === 'selesai' && activity.status_kegiatan === 'selesai');
+    return matchesSearch && matchesStatus;
+}));
 
-    // 2. Program Kerja yang Sudah Terlaksana (Selesai Terlaksana - Placeholder)
-    {
-        id: 3,
-        title: "Nama Program Kerja Terlaksana (Placeholder 1)",
-        category: "Kaderisasi & Pengenalan",
-        status: "selesai",
-        statusLabel: "Selesai Terlaksana",
-        statusBadgeClass: "bg-emerald-600 text-white",
-        date: "DD Bulan YYYY",
-        time: "08:00 - Selesai WIB",
-        location: "Lokasi Pelaksanaan Kegiatan",
-        image: null,
-        placeholderIcon: "🎓",
-        placeholderLabel: "Dokumentasi Arsip",
-        placeholderSub: "Arsip Placeholder #2",
-        target: "Sasaran Peserta Kegiatan",
-        desc: "Deskripsi arsip dokumentasi pelaksanaan program kerja yang telah berhasil diselenggarakan dengan sukses oleh pengurus himpunan.",
-        pic: "Panitia Penyelenggara HIMATIF",
-        actionText: "Lihat Detail",
-    },
-    {
-        id: 4,
-        title: "Nama Program Kerja Terlaksana (Placeholder 2)",
-        category: "Edukasi & Media",
-        status: "selesai",
-        statusLabel: "Selesai Terlaksana",
-        statusBadgeClass: "bg-emerald-600 text-white",
-        date: "DD Bulan YYYY",
-        time: "08:00 - Selesai WIB",
-        location: "Lokasi Pelaksanaan Kegiatan",
-        image: null,
-        placeholderIcon: "🎙️",
-        placeholderLabel: "Dokumentasi Arsip",
-        placeholderSub: "Arsip Placeholder #3",
-        target: "Sasaran Peserta Kegiatan",
-        desc: "Deskripsi arsip dokumentasi pelaksanaan program kerja yang telah berhasil diselenggarakan dengan sukses oleh pengurus himpunan.",
-        pic: "Panitia Penyelenggara HIMATIF",
-        actionText: "Lihat Detail",
-    },
-    {
-        id: 5,
-        title: "Nama Program Kerja Terlaksana (Placeholder 3)",
-        category: "Kaderisasi & Organisasi",
-        status: "selesai",
-        statusLabel: "Selesai Terlaksana",
-        statusBadgeClass: "bg-emerald-600 text-white",
-        date: "DD Bulan YYYY",
-        time: "08:00 - Selesai WIB",
-        location: "Lokasi Pelaksanaan Kegiatan",
-        image: null,
-        placeholderIcon: "👥",
-        placeholderLabel: "Dokumentasi Arsip",
-        placeholderSub: "Arsip Placeholder #4",
-        target: "Sasaran Peserta Kegiatan",
-        desc: "Deskripsi arsip dokumentasi pelaksanaan program kerja yang telah berhasil diselenggarakan dengan sukses oleh pengurus himpunan.",
-        pic: "Panitia Penyelenggara HIMATIF",
-        actionText: "Lihat Detail",
-    },
-];
+const formatDate = (date) => date
+    ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+    : 'Tanggal belum ditentukan';
 
-// Computed Filtered Activities
-const filteredActivities = computed(() => {
-    let result = masterActivities;
-
-    // Filter berdasarkan status
-    if (activeStatusFilter.value !== "semua") {
-        result = result.filter(
-            (item) => item.status === activeStatusFilter.value,
-        );
-    }
-
-    // Filter pencarian
-    if (searchQuery.value.trim() !== "") {
-        const q = searchQuery.value.toLowerCase();
-        result = result.filter(
-            (item) =>
-                item.title.toLowerCase().includes(q) ||
-                item.desc.toLowerCase().includes(q) ||
-                item.location.toLowerCase().includes(q) ||
-                item.category.toLowerCase().includes(q),
-        );
-    }
-
-    return result;
-});
-
-// Hitung jumlah proker per status
-const countAll = computed(() => masterActivities.length);
-const countUpcoming = computed(
-    () =>
-        masterActivities.filter((item) => item.status === "akan_datang").length,
-);
-const countCompleted = computed(
-    () => masterActivities.filter((item) => item.status === "selesai").length,
-);
-
-// Fungsi Download Kalender .ics
-const downloadCalendarICS = () => {
-    const icsContent = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//HIMATIF POLINDRA//Kalender Kegiatan 2026//ID",
-        "CALSCALE:GREGORIAN",
-        "METHOD:PUBLISH",
-        "BEGIN:VEVENT",
-        "UID:seminar-teknologi-2026@himatif.polindra.ac.id",
-        "DTSTAMP:20261109T000000Z",
-        "DTSTART:20261215T013000Z",
-        "DTEND:20261215T060000Z",
-        "SUMMARY:Seminar Teknologi Nasional HIMATIF 2026",
-        "DESCRIPTION:Seminar tren Artificial Intelligence dan masa depan software engineering.",
-        "LOCATION:Auditorium Utama POLINDRA",
-        "STATUS:CONFIRMED",
-        "END:VEVENT",
-        "END:VCALENDAR",
-    ].join("\r\n");
-
-    const blob = new Blob([icsContent], {
-        type: "text/calendar;charset=utf-8",
-    });
-    const link = document.createElement("a");
-    link.href = window.URL.createObjectURL(blob);
-    link.setAttribute("download", "Jadwal-Kegiatan-HIMATIF-2026.ics");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-};
+const statusLabel = (status) => ({ rencana: 'Akan datang', berjalan: 'Berlangsung', selesai: 'Selesai' }[status] || status);
+const statusClass = (status) => ({ rencana: 'bg-amber-100 text-amber-800', berjalan: 'bg-emerald-100 text-emerald-800', selesai: 'bg-slate-100 text-slate-700' }[status] || 'bg-slate-100 text-slate-700');
 </script>
 
 <template>
-    <Head title="Kalender Kegiatan & Program Kerja - HIMATIF POLINDRA" />
+    <Head title="Kegiatan HIMATIF" />
 
     <AuthenticatedLayout>
-        <div
-            class="bg-gradient-to-b from-white via-slate-50 to-slate-100 min-h-screen pb-20"
-        >
-            <!-- Container Utama -->
-            <div
-                class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-10 sm:space-y-12"
-            >
-                <!-- 1. Featured Dark Banner (Sesuai Persis dengan Mockup Referensi) -->
-                <div
-                    class="relative overflow-hidden rounded-3xl sm:rounded-[36px] p-6 sm:p-10 lg:p-12 text-white shadow-2xl shadow-slate-900/40 border border-slate-800"
-                    style="background-color: #13151d"
-                >
-                    <div
-                        class="flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12"
-                    >
-                        <!-- Kolom Kiri: Teks & Tombol Aksi -->
-                        <div class="flex-1 w-full space-y-5 text-left">
-                            <!-- Pill Badge Kalender -->
-                            <div
-                                class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 shadow-inner"
-                            >
-                                <span class="text-xs">🗓</span>
-                                <span
-                                    class="text-[11px] sm:text-xs font-black text-orange-400 tracking-wider uppercase"
-                                >
-                                    KALENDER KEGIATAN & PROGRAM KERJA HIMATIF
-                                    2026
-                                </span>
-                            </div>
+        <main class="min-h-screen bg-slate-50 pb-16">
+            <div class="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+                <header class="space-y-2">
+                    <p class="text-sm font-semibold text-emerald-800">Agenda HIMATIF</p>
+                    <h1 class="text-3xl font-bold tracking-tight text-slate-900">Kegiatan</h1>
+                    <p class="max-w-2xl text-slate-600">Lihat agenda yang dikelola pengurus Infokom.</p>
+                </header>
 
-                            <!-- Judul Besar -->
-                            <h1
-                                class="text-3xl sm:text-4xl lg:text-[42px] font-black text-white tracking-tight leading-[1.18]"
-                            >
-                                Agenda & Kegiatan Mahasiswa Teknik
-                                Informatika<br class="hidden sm:inline" />
-                            </h1>
+                <section class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row">
+                    <label class="flex-1"><span class="sr-only">Cari kegiatan</span><input v-model="search" type="search" placeholder="Cari kegiatan" class="w-full rounded-lg border-slate-300 text-sm focus:border-emerald-700 focus:ring-emerald-700" /></label>
+                    <label><span class="sr-only">Filter status</span><select v-model="statusFilter" class="w-full rounded-lg border-slate-300 text-sm focus:border-emerald-700 focus:ring-emerald-700 sm:w-48"><option value="semua">Semua kegiatan</option><option value="akan_datang">Akan datang</option><option value="selesai">Selesai</option></select></label>
+                </section>
 
-                            <!-- Deskripsi Singkat -->
-                            <p
-                                class="text-xs sm:text-sm text-slate-300 font-normal leading-relaxed max-w-xl"
-                            >
-                                Ikuti berbagai rangkaian program kerja, agenda
-                                seminar teknologi, pelatihan praktis, hingga
-                                forum diskusi yang diselenggarakan oleh HIMATIF
-                                POLINDRA.
-                            </p>
-
-                            <!-- Tombol CTA & Status Terdekat -->
-                            <div class="flex flex-wrap items-center gap-3 pt-2">
-                                <a
-                                    href="#daftar-proker"
-                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#F95700] hover:bg-orange-600 shadow-md shadow-orange-500/20 transition transform active:scale-95 select-none"
-                                >
-                                    <span>Lihat Kegiatan Terdekat</span>
-                                </a>
-
-                                <div
-                                    class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-xs sm:text-sm text-slate-200 font-medium"
-                                >
-                                    <span
-                                        class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"
-                                    ></span>
-                                    <span
-                                        >Terdekat:
-                                        <strong
-                                            >Agenda Mendatang (Segera
-                                            Diumumkan)</strong
-                                        ></span
-                                    >
-                                </div>
-                            </div>
+                <section v-if="rows.length" class="grid gap-4 md:grid-cols-2">
+                    <article v-for="activity in rows" :key="activity.kegiatan_id" class="flex min-h-52 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+                        <img v-if="activity.gambar_kegiatan" :src="`/storage/${activity.gambar_kegiatan}`" :alt="`Foto ${activity.nama_kegiatan}`" class="h-48 w-full object-cover" />
+                        <div class="flex flex-1 flex-col p-5">
+                        <div class="flex items-start justify-between gap-4">
+                            <h2 class="text-lg font-semibold text-slate-900">{{ activity.nama_kegiatan }}</h2>
+                            <span class="shrink-0 rounded-md px-2.5 py-1 text-xs font-semibold" :class="statusClass(activity.status_kegiatan)">{{ statusLabel(activity.status_kegiatan) }}</span>
                         </div>
-
-                        <!-- Kolom Kanan: Card Sorotan Bulan Ini (Sesuai Mockup) -->
-                        <div class="w-full lg:w-[380px] shrink-0">
-                            <div
-                                class="bg-[#212430]/90 backdrop-blur-md border border-slate-700/60 rounded-2xl p-5 sm:p-6 shadow-xl text-left space-y-3"
-                            >
-                                <div>
-                                    <span
-                                        class="text-[11px] font-black tracking-widest text-[#F95700] uppercase block"
-                                    >
-                                        SOROTAN KEGIATAN TERDEKAT
-                                    </span>
-                                    <h3
-                                        class="text-lg font-black text-white mt-0.5"
-                                    >
-                                        AGENDA KEGIATAN HIMATIF 2026
-                                    </h3>
-                                </div>
-
-                                <!-- Baris Sorotan -->
-                                <div
-                                    class="divide-y divide-white/10 text-xs sm:text-[13px] pt-1"
-                                >
-                                    <div
-                                        class="py-2.5 flex items-center justify-between text-slate-200"
-                                    >
-                                        <span class="font-medium"
-                                            >Jadwal Acara</span
-                                        >
-                                        <span class="font-bold text-orange-400"
-                                            >Segera Diumumkan</span
-                                        >
-                                    </div>
-                                    <div
-                                        class="py-2.5 flex items-center justify-between text-slate-200"
-                                    >
-                                        <span class="font-medium">Lokasi</span>
-                                        <span class="font-bold text-slate-300"
-                                            >Kampus POLINDRA</span
-                                        >
-                                    </div>
-                                    <div
-                                        class="py-2.5 flex items-center justify-between text-slate-200"
-                                    >
-                                        <span class="font-medium"
-                                            >Status Pendaftaran</span
-                                        >
-                                        <span
-                                            class="inline-flex items-center gap-1.5 font-bold text-emerald-400"
-                                        >
-                                            <span
-                                                class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"
-                                            ></span>
-                                            Segera Dibuka
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <!-- Tombol Simpan Jadwal ke Kalender -->
-                                <button
-                                    type="button"
-                                    @click="downloadCalendarICS"
-                                    class="w-full mt-3 py-2.5 px-4 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs rounded-xl text-center block transition shadow-sm active:scale-95"
-                                >
-                                    + Simpan Jadwal ke Kalender (.ics)
-                                </button>
-                            </div>
+                        <p class="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{{ activity.deskripsi_kegiatan }}</p>
+                        <div class="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5 text-sm text-slate-500">
+                            <time :datetime="String(activity.tanggal_pelaksanaan).slice(0, 10)">{{ formatDate(activity.tanggal_pelaksanaan) }}</time>
+                            <Link :href="route('kegiatan.show', activity.kegiatan_id)" class="font-semibold text-emerald-800 hover:text-emerald-950">Lihat detail</Link>
                         </div>
-                    </div>
+                        </div>
+                    </article>
+                </section>
+                <div v-else class="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+                    <h2 class="font-semibold text-slate-900">Belum ada kegiatan yang cocok</h2>
+                    <p class="mt-1 text-sm text-slate-600">Ubah pencarian atau filter status.</p>
                 </div>
 
-                <!-- 2. Section Program Kerja: Telah Terlaksana & Akan Dilaksanakan -->
-                <div id="daftar-proker" class="space-y-6 pt-2">
-                    <!-- Header Section & Search Bar -->
-                    <div
-                        class="flex flex-col md:flex-row md:items-end justify-between gap-4"
-                    >
-                        <div>
-                            <span
-                                class="text-xs font-black tracking-widest text-[#F95700] uppercase block mb-1"
-                            >
-                                PROGRAM KERJA & AGENDA HIMATIF
-                            </span>
-                            <h2
-                                class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight"
-                            >
-                                Rangkaian Kegiatan Organisasi
-                            </h2>
-                            <p
-                                class="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl"
-                            >
-                                Pantau jadwal agenda yang akan datang serta
-                                arsip kegiatan yang telah sukses
-                                diselenggarakan.
-                            </p>
-                        </div>
-
-                        <!-- Kotak Pencarian -->
-                        <div class="w-full md:w-80 relative">
-                            <input
-                                v-model="searchQuery"
-                                type="text"
-                                placeholder="Cari kegiatan atau lokasi..."
-                                class="w-full pl-10 pr-4 py-2.5 rounded-full border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 shadow-xs transition"
-                            />
-                            <svg
-                                class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke="currentColor"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-                                />
-                            </svg>
-                        </div>
-                    </div>
-
-                    <!-- Filter Status Utama: Semua, Akan Datang, Selesai Terlaksana -->
-                    <div
-                        class="flex flex-wrap items-center gap-2 p-1.5 bg-slate-100/90 rounded-2xl w-fit border border-slate-200/80"
-                    >
-                        <button
-                            type="button"
-                            @click="activeStatusFilter = 'semua'"
-                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200"
-                            :class="
-                                activeStatusFilter === 'semua'
-                                    ? 'bg-white text-slate-900 shadow-sm'
-                                    : 'text-slate-600 hover:text-slate-900'
-                            "
-                        >
-                            Semua Kegiatan ({{ countAll }})
-                        </button>
-                        <button
-                            type="button"
-                            @click="activeStatusFilter = 'akan_datang'"
-                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5"
-                            :class="
-                                activeStatusFilter === 'akan_datang'
-                                    ? 'bg-[#F95700] text-white shadow-sm'
-                                    : 'text-slate-600 hover:text-slate-900'
-                            "
-                        >
-                            <span
-                                class="w-2 h-2 rounded-full bg-amber-300"
-                            ></span>
-                            <span>Akan Datang ({{ countUpcoming }})</span>
-                        </button>
-                        <button
-                            type="button"
-                            @click="activeStatusFilter = 'selesai'"
-                            class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 flex items-center gap-1.5"
-                            :class="
-                                activeStatusFilter === 'selesai'
-                                    ? 'bg-slate-900 text-white shadow-sm'
-                                    : 'text-slate-600 hover:text-slate-900'
-                            "
-                        >
-                            <span
-                                >✓ Selesai Terlaksana ({{
-                                    countCompleted
-                                }})</span
-                            >
-                        </button>
-                    </div>
-
-                    <!-- 3. Grid Kartu Program Kerja (Ukuran Presisi Selaras dengan Halaman Informasi) -->
-                    <div
-                        v-if="filteredActivities.length > 0"
-                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6"
-                    >
-                        <Link
-                            v-for="item in filteredActivities"
-                            :key="item.id"
-                            :href="route('kegiatan.show', item.id)"
-                            class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer"
-                        >
-                            <div>
-                                <!-- Thumbnail Gambar dengan Badge Status & Kategori -->
-                                <div class="p-3 pb-0">
-                                    <div
-                                        class="relative overflow-hidden rounded-xl aspect-[16/10] bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center"
-                                    >
-                                        <img
-                                            v-if="item.image"
-                                            :src="item.image"
-                                            :alt="item.title"
-                                            class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                                            loading="lazy"
-                                        />
-                                        <!-- Placeholder Elegan Jika Foto Belum Ada -->
-                                        <div
-                                            v-else
-                                            class="flex flex-col items-center justify-center text-center p-4 text-slate-300"
-                                        >
-                                            <span class="text-3xl mb-1">{{
-                                                item.placeholderIcon || "📋"
-                                            }}</span>
-                                            <span
-                                                class="text-[11px] font-black tracking-wider uppercase text-slate-200"
-                                                >{{
-                                                    item.placeholderLabel ||
-                                                    "Dokumentasi Arsip"
-                                                }}</span
-                                            >
-                                            <span
-                                                class="text-[10px] text-slate-400 mt-0.5 truncate max-w-[190px]"
-                                                >{{
-                                                    item.placeholderSub ||
-                                                    item.title
-                                                }}</span
-                                            >
-                                        </div>
-                                        <!-- Badge Status di Atas Kiri -->
-                                        <div class="absolute top-2.5 left-2.5">
-                                            <span
-                                                class="inline-block px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider shadow-sm"
-                                                :class="
-                                                    item.status ===
-                                                    'akan_datang'
-                                                        ? 'bg-[#F95700] text-white'
-                                                        : 'bg-emerald-600 text-white'
-                                                "
-                                            >
-                                                {{ item.statusLabel }}
-                                            </span>
-                                        </div>
-
-                                        <!-- Badge Kategori di Atas Kanan -->
-                                        <div class="absolute top-2.5 right-2.5">
-                                            <span
-                                                class="inline-block px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-900/80 backdrop-blur-xs text-white border border-white/20"
-                                            >
-                                                {{ item.category }}
-                                            </span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Konten Teks -->
-                                <div class="p-4 sm:p-5 space-y-2">
-                                    <!-- Tanggal & Lokasi -->
-                                    <div
-                                        class="space-y-0.5 text-[11px] font-semibold text-slate-500"
-                                    >
-                                        <div
-                                            class="flex items-center gap-1.5 text-orange-600"
-                                        >
-                                            <span>📅</span>
-                                            <span>{{ item.date }}</span>
-                                        </div>
-                                        <div
-                                            class="flex items-center gap-1.5 text-slate-500 truncate"
-                                            :title="item.location"
-                                        >
-                                            <span>📍</span>
-                                            <span class="truncate">{{
-                                                item.location
-                                            }}</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- Judul Kegiatan -->
-                                    <h3
-                                        class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#F95700] transition line-clamp-2 leading-snug"
-                                    >
-                                        {{ item.title }}
-                                    </h3>
-
-                                    <!-- Deskripsi Singkat -->
-                                    <p
-                                        class="text-xs text-slate-500 line-clamp-2 leading-relaxed"
-                                    >
-                                        {{ item.desc }}
-                                    </p>
-
-                                    <!-- Sasaran Target -->
-                                    <div class="pt-0.5">
-                                        <span
-                                            class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 inline-block truncate max-w-full"
-                                        >
-                                            🎯 {{ item.target }}
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Footer Aksi Kartu -->
-                            <div
-                                class="px-4 sm:px-5 pb-4 sm:pb-5 pt-1 flex items-center justify-between border-t border-slate-100"
-                            >
-                                <span
-                                    class="text-xs font-bold text-slate-900 group-hover:text-[#F95700] transition"
-                                >
-                                    {{
-                                        item.status === "akan_datang"
-                                            ? item.actionText
-                                            : "Lihat Detail"
-                                    }}
-                                </span>
-                                <span
-                                    class="text-slate-400 group-hover:text-[#F95700] group-hover:translate-x-1 transition text-sm"
-                                >
-                                    →
-                                </span>
-                            </div>
-                        </Link>
-                    </div>
-
-                    <!-- State Kosong jika Tidak Ada Kegiatan -->
-                    <div
-                        v-else
-                        class="text-center py-16 bg-white rounded-3xl border border-slate-200/80 p-8"
-                    >
-                        <div class="text-4xl mb-3">📋</div>
-                        <h3 class="text-lg font-bold text-slate-800">
-                            Tidak ada program kerja yang sesuai
-                        </h3>
-                        <p
-                            class="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto"
-                        >
-                            Coba ubah status filter atau gunakan kata kunci
-                            pencarian yang berbeda.
-                        </p>
-                        <button
-                            type="button"
-                            @click="
-                                activeStatusFilter = 'semua';
-                                searchQuery = '';
-                            "
-                            class="mt-4 px-4 py-2 rounded-xl bg-orange-500 text-white font-bold text-xs hover:bg-orange-600 transition"
-                        >
-                            Reset Semua Filter
-                        </button>
-                    </div>
-                </div>
+                <nav v-if="kegiatans.links?.length > 3" class="flex flex-wrap justify-center gap-2" aria-label="Halaman kegiatan">
+                    <template v-for="(link, index) in kegiatans.links" :key="index">
+                        <Link v-if="link.url" :href="link.url" class="rounded-md border px-3 py-2 text-sm" :class="link.active ? 'border-emerald-800 bg-emerald-800 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'" v-html="link.label" />
+                        <span v-else class="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-400" v-html="link.label" />
+                    </template>
+                </nav>
             </div>
-        </div>
+        </main>
     </AuthenticatedLayout>
 </template>

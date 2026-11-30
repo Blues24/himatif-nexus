@@ -10,7 +10,7 @@ class KegiatanStoreRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->can('create', Kegiatan::class);
+        return $this->user()?->can('create', Kegiatan::class) ?? false;
     }
 
     /** @return array<string, ValidationRule|array<mixed>|string> */
@@ -21,6 +21,7 @@ class KegiatanStoreRequest extends FormRequest
             'deskripsi_kegiatan' => ['required', 'string'],
             'tanggal_pelaksanaan' => ['required', 'date'],
             'status_kegiatan' => ['required', 'string', 'in:rencana,berjalan,selesai'],
+            'gambar_kegiatan' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
