@@ -77,8 +77,61 @@ class User extends Authenticatable
         return $this->role?->nama_role === $roleName;
     }
 
+    /**
+     * Normalize database role names into canonical frontend/route slugs.
+     */
+    public function normalizedRole(): ?string
+    {
+        $name = strtolower(trim((string) $this->role?->nama_role));
+
+        return match ($name) {
+            'bph', 'admin' => 'bph',
+            'infokom' => 'infokom',
+            'danus', 'danus shop' => 'danus',
+            'manset', 'portal' => 'manset',
+            default => null,
+        };
+    }
+
+    /**
+     * Check whether the user holds any of the given role names or aliases.
+     *
+     * @param  array<int, string>  $roles
+     */
+    public function hasAnyRole(array $roles): bool
+    {
+        $current = $this->normalizedRole();
+        if ($current === null) {
+            return false;
+        }
+
+        $aliasMap = [
+            'bph' => 'bph',
+            'admin' => 'bph',
+            'infokom' => 'infokom',
+            'danus' => 'danus',
+            'danus shop' => 'danus',
+            'manset' => 'manset',
+            'portal' => 'manset',
+        ];
+
+        foreach ($roles as $role) {
+            $target = $aliasMap[strtolower(trim($role))] ?? strtolower(trim($role));
+            if ($current === $target) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function isBph(): bool
     {
-        return $this->hasRole('BPH');
+        return $this->normalizedRole() === 'bph';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->normalizedRole() !== null;
     }
 }

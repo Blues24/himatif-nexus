@@ -20,6 +20,13 @@ class ShopDetail extends Model
         'harga_satuan',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'harga_satuan' => 'decimal:2',
+        ];
+    }
+
     /** @return BelongsTo<Transaksi, self> */
     public function transaksi()
     {

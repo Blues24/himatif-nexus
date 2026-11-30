@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from "@inertiajs/vue3";
+import { Link, usePage } from "@inertiajs/vue3";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 
 interface Product {
@@ -15,6 +15,9 @@ interface Product {
 defineProps<{
     product: Product;
 }>();
+
+const page = usePage();
+const canEditProducts = ["bph", "danus"].includes(page.props.auth?.user?.role_slug);
 </script>
 
 <template>
@@ -86,7 +89,7 @@ defineProps<{
                                 </p>
                             </div>
 
-                            <div class="mt-6 flex gap-3">
+                            <div v-if="canEditProducts" class="mt-6 flex gap-3">
                                 <Link
                                     :href="
                                         route('produk.edit', product.produk_id)

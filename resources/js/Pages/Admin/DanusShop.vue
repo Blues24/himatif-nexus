@@ -1,184 +1,116 @@
 <script setup>
-import { ref, computed } from "vue";
-import { Head } from "@inertiajs/vue3";
+import { computed, ref } from "vue";
+import { Head, router, useForm } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
 
-// Props from backend
 const props = defineProps({
-    products: { type: Array, default: () => [] },
-    orders: { type: Array, default: () => [] },
+    products: { type: Object, default: () => ({ data: [] }) },
+    orders: { type: Object, default: () => ({ data: [] }) },
 });
 
-// Tab aktif: 'produk' atau 'pesanan'
 const activeTab = ref("produk");
-
-// Filter & Pencarian
 const searchQuery = ref("");
 const statusFilter = ref("Semua status");
+const isEditing = ref(false);
+const form = useForm({
+    id: null,
+    name: "",
+    price: "",
+    stock: "",
+    desc: "",
+    imageName: "",
+    gambar_produk: null,
+});
 
-// Data Produk — gunakan prop jika ada, fallback ke dummy
-const products = ref(props.products.length ? props.products : [
-  { id: 1, code: 'KS', name: 'Kaos HIMATIF', desc: 'Katun combed 30s', price: 85000, stock: 42 },
-  { id: 2, code: 'HD', name: 'Hoodie HIMATIF', desc: 'Fleece tebal', price: 185000, stock: 6 },
-  { id: 3, code: 'TB', name: 'Tote bag', desc: 'Kanvas', price: 45000, stock: 18 },
-  { id: 4, code: 'ST', name: 'Paket stiker', desc: 'Isi 5 lembar', price: 15000, stock: 60 },
-  { id: 5, code: 'LY', name: 'Lanyard HIMATIF', desc: 'Sablon dua sisi', price: 20000, stock: 0 },
-  { id: 6, code: 'GC', name: 'Gantungan kunci', desc: 'Akrilik', price: 12000, stock: 35 }
-]);
+const products = computed(() => (props.products.data || []).map((product) => {
+    const initials = product.nama_produk.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("");
 
-// Data Pesanan Masuk
-const incomingOrders = ref(
-    props.orders.length
-        ? props.orders
-        : [
-              {
-                  id: "ORD-0142",
-                  buyer: "Dimas Pratama",
-                  nim: "2403012",
-                  item: "Kaos HIMATIF x2",
-                  total: 170000,
-                  status: "Menunggu verifikasi",
-              },
-              {
-                  id: "ORD-0141",
-                  buyer: "Nabila Putri",
-                  nim: "2403045",
-                  item: "Hoodie HIMATIF x1",
-                  total: 185000,
-                  status: "Menunggu verifikasi",
-              },
-              {
-                  id: "ORD-0140",
-                  buyer: "Rizky Fauzan",
-                  nim: "2303019",
-                  item: "Paket stiker x1",
-                  total: 15000,
-                  status: "Terverifikasi",
-              },
-              {
-                  id: "ORD-0139",
-                  buyer: "Siti Aisyah",
-                  nim: "2503008",
-                  item: "Tote bag x1",
-                  total: 45000,
-                  status: "Sudah diambil",
-              },
-          ],
-);
+    return {
+        id: product.produk_id,
+        code: initials.toUpperCase(),
+        name: product.nama_produk,
+        desc: product.deskripsi_produk || "Belum ada deskripsi",
+        price: Number(product.harga_produk),
+        stock: Number(product.stok_produk),
+    };
+}));
 
-// Penentu status otomatis berdasarkan jumlah stok
+const incomingOrders = computed(() => (props.orders.data || []).map((order) => ({
+    id: order.transaksi_id,
+    buyer: order.user?.nama || "Pengguna",
+    nim: order.user?.email || "—",
+    item: (order.produk || []).map((product) => `${product.nama_produk} × ${product.pivot?.quantity || 1}`).join(", ") || "Detail produk tidak tersedia",
+    total: order.total_bayar,
+    status: order.status_transaksi === "menunggu" ? "Menunggu verifikasi" : "Sudah diambil",
+})));
+
 const getProductStatus = (stock) => {
     if (stock <= 0) return { label: "Habis", type: "danger" };
     if (stock <= 10) return { label: "Stok menipis", type: "warning" };
     return { label: "Tersedia", type: "success" };
 };
 
-// Format Rupiah (contoh: Rp85.000)
-const formatRupiah = (angka) => {
-    return "Rp" + Number(angka).toLocaleString("id-ID");
-};
+const formatRupiah = (amount) => `Rp${Number(amount || 0).toLocaleString("id-ID")}`;
 
-// Filter produk berdasarkan input cari & dropdown status
-const filteredProducts = computed(() => {
-    return products.value.filter((item) => {
-        const matchName =
-            item.name.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-            item.desc.toLowerCase().includes(searchQuery.value.toLowerCase());
-        const statusLabel = getProductStatus(item.stock).label;
-        const matchStatus =
-            statusFilter.value === "Semua status" ||
-            statusLabel === statusFilter.value;
-        return matchName && matchStatus;
-    });
-});
+const filteredProducts = computed(() => products.value.filter((product) => {
+    const query = searchQuery.value.toLowerCase();
+    const matchesSearch = `${product.name} ${product.desc}`.toLowerCase().includes(query);
+    const matchesStatus = statusFilter.value === "Semua status"
+        || getProductStatus(product.stock).label === statusFilter.value;
 
-// State Form Tambah / Edit Produk di panel kanan
-const isEditing = ref(false);
-const form = ref({
-    id: null,
-    name: "",
-    price: 85000,
-    stock: 0,
-    desc: "",
-    imageName: "",
-});
+    return matchesSearch && matchesStatus;
+}));
 
 const resetForm = () => {
     isEditing.value = false;
-    form.value = {
-        id: null,
-        name: "",
-        price: 85000,
-        stock: 0,
-        desc: "",
-        imageName: "",
-    };
+    form.transform((data) => data);
+    form.clearErrors();
+    form.reset();
 };
 
 const editProduct = (product) => {
     isEditing.value = true;
-    form.value = {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        stock: product.stock,
-        desc: product.desc,
-        imageName: "",
-    };
+    form.clearErrors();
+    form.id = product.id;
+    form.name = product.name;
+    form.price = product.price;
+    form.stock = product.stock;
+    form.desc = product.desc === "Belum ada deskripsi" ? "" : product.desc;
+    form.imageName = "";
+    form.gambar_produk = null;
 };
 
 const saveProduct = () => {
-    if (!form.value.name.trim()) return;
+    if (!form.name.trim()) return;
 
-    const words = form.value.name.trim().split(" ");
-    const code =
-        words.length > 1
-            ? (words[0][0] + words[1][0]).toUpperCase()
-            : form.value.name.substring(0, 2).toUpperCase();
+    const url = isEditing.value ? `/produk/${form.id}` : "/produk";
+    const options = { preserveScroll: true, onSuccess: resetForm };
 
-    if (isEditing.value && form.value.id !== null) {
-        const idx = products.value.findIndex((p) => p.id === form.value.id);
-        if (idx !== -1) {
-            products.value[idx] = {
-                ...products.value[idx],
-                code,
-                name: form.value.name,
-                price: Number(form.value.price),
-                stock: Number(form.value.stock),
-                desc: form.value.desc || "-",
-            };
-        }
-    } else {
-        products.value.unshift({
-            id: Date.now(),
-            code,
-            name: form.value.name,
-            price: Number(form.value.price),
-            stock: Number(form.value.stock),
-            desc: form.value.desc || "-",
-        });
-    }
-
-    resetForm();
+    form.transform((data) => ({
+        nama_produk: data.name,
+        deskripsi_produk: data.desc,
+        harga_produk: data.price,
+        stok_produk: data.stock,
+        gambar_produk: data.gambar_produk,
+        ...(isEditing.value ? { _method: "patch" } : {}),
+    })).post(url, options);
 };
 
 const deleteProduct = (id) => {
-    products.value = products.value.filter((p) => p.id !== id);
-    if (form.value.id === id) resetForm();
-};
-
-const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-        form.value.imageName = file.name;
+    if (window.confirm("Hapus produk ini?")) {
+        router.delete(`/produk/${id}`, { preserveScroll: true });
     }
 };
 
+const handleFileChange = (event) => {
+    const file = event.target.files?.[0];
+    form.gambar_produk = file || null;
+    form.imageName = file?.name || "";
+};
+
 const verifyOrder = (order) => {
-    if (order.status === "Menunggu verifikasi") {
-        order.status = "Terverifikasi";
-    } else if (order.status === "Terverifikasi") {
-        order.status = "Sudah diambil";
+    if (order.status === "Menunggu verifikasi" && window.confirm(`Konfirmasi pesanan ${order.id}?`)) {
+        router.post(`/transaksi/${order.id}/confirm`, {}, { preserveScroll: true });
     }
 };
 </script>
@@ -517,9 +449,9 @@ const verifyOrder = (order) => {
                                             order.status ===
                                             'Menunggu verifikasi',
                                         'pill-success':
-                                            order.status === 'Terverifikasi',
-                                        'pill-neutral':
                                             order.status === 'Sudah diambil',
+                                        'pill-neutral':
+                                            order.status !== 'Menunggu verifikasi' && order.status !== 'Sudah diambil',
                                     }"
                                 >
                                     {{ order.status }}
@@ -527,15 +459,13 @@ const verifyOrder = (order) => {
                             </td>
                             <td class="text-end">
                                 <button
-                                    v-if="order.status !== 'Sudah diambil'"
+                                    v-if="order.status === 'Menunggu verifikasi'"
                                     class="btn-himatif py-1 px-3"
                                     style="font-size: 12px"
                                     @click="verifyOrder(order)"
                                 >
                                     {{
-                                        order.status === "Menunggu verifikasi"
-                                            ? "Verifikasi WA"
-                                            : "Tandai Diambil"
+                                        "Konfirmasi"
                                     }}
                                 </button>
                                 <span

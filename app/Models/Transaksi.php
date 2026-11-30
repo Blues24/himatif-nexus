@@ -43,7 +43,6 @@ class Transaksi extends Model
     public function produk()
     {
         return $this->belongsToMany(Produk::class, 'shop_details', 'transaksi_id', 'produk_id')
-            ->withPivot('quantity', 'harga_satuan')
-            ->withTimestamps();
+            ->withPivot('quantity', 'harga_satuan');
     }
 }

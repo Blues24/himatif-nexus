@@ -1,5 +1,5 @@
 <script setup>
-import { useForm } from "@inertiajs/vue3";
+import { Link, useForm } from "@inertiajs/vue3";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 
 const form = useForm({
@@ -7,6 +7,7 @@ const form = useForm({
     deskripsi_kegiatan: "",
     tanggal_pelaksanaan: "",
     status_kegiatan: "rencana",
+    gambar_kegiatan: null,
 });
 
 function submit() {
@@ -44,6 +45,12 @@ function submit() {
                         >
                             {{ form.errors.nama_kegiatan }}
                         </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700" for="gambar_kegiatan">Foto kegiatan</label>
+                        <input id="gambar_kegiatan" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm text-slate-700" @input="form.gambar_kegiatan = $event.target.files[0] || null" />
+                        <p v-if="form.errors.gambar_kegiatan" class="mt-1 text-xs text-red-700">{{ form.errors.gambar_kegiatan }}</p>
                     </div>
 
                     <div>

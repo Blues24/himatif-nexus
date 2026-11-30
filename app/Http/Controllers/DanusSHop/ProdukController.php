@@ -41,7 +41,10 @@ class ProdukController extends Controller
 
         return Inertia::render('Shop/Show', [
             'product' => [
-                'produk_id' => $product->produk_id,
+                ...$product->only([
+                    'produk_id', 'nama_produk', 'deskripsi_produk',
+                    'harga_produk', 'stok_produk', 'gambar_produk',
+                ]),
                 'harga_formatted' => CurrencyHelper::format($product->harga_produk),
             ],
         ]);
@@ -49,6 +52,8 @@ class ProdukController extends Controller
 
     public function create(): Response
     {
+        $this->authorize('create', Produk::class);
+
         return Inertia::render('Shop/Create');
     }
 
@@ -64,13 +69,14 @@ class ProdukController extends Controller
 
         $this->service->create($data);
 
-        return redirect()->route('produk.index')
+        return back()
             ->with('success', 'Produk berhasil ditambahkan.');
     }
 
     public function edit(int $id): Response
     {
         $product = $this->service->findOrFail($id);
+        $this->authorize('update', $product);
 
         return Inertia::render('Shop/Edit', [
             'product' => $product->only([
@@ -89,15 +95,17 @@ class ProdukController extends Controller
 
         if ($request->hasFile('gambar_produk')) {
             $data['gambar_produk'] = $request->file('gambar_produk')->store('produk', 'public');
-
-            if ($produk->gambar_produk && \Storage::disk('public')->exists($produk->gambar_produk)) {
-                \Storage::disk('public')->delete($produk->gambar_produk);
-            }
+        } else {
+            unset($data['gambar_produk']);
         }
 
         $this->service->update($id, $data);
 
-        return redirect()->route('produk.edit', $id)
+        if (isset($data['gambar_produk']) && $produk->gambar_produk) {
+            \Storage::disk('public')->delete($produk->gambar_produk);
+        }
+
+        return back()
             ->with('success', 'Produk berhasil diperbarui.');
     }
 
@@ -107,6 +115,10 @@ class ProdukController extends Controller
         $this->authorize('delete', $produk);
 
         $this->service->delete($id);
+
+        if ($produk->gambar_produk) {
+            \Storage::disk('public')->delete($produk->gambar_produk);
+        }
 
         return back()->with('success', 'Produk berhasil dihapus.');
     }

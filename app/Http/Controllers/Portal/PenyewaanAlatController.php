@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PenyewaanAlatStoreRequest;
+use App\Models\PenyewaanAlat;
 use App\Services\PenyewaanAlatService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -20,6 +21,8 @@ class PenyewaanAlatController extends Controller
 
     public function index(): Response
     {
+        $this->authorize('viewAny', PenyewaanAlat::class);
+
         return Inertia::render('Inventory/Loans', [
             'loans' => fn () => $this->service->paginate()->items(),
         ]);
@@ -32,33 +35,57 @@ class PenyewaanAlatController extends Controller
 
     public function store(PenyewaanAlatStoreRequest $request): RedirectResponse
     {
+        $this->authorize('create', PenyewaanAlat::class);
+        $data = $request->validated();
+        $data['user_id'] = $request->user()->user_uuid;
+
         try {
-            $this->service->submitRequest($request->validated());
+            $this->service->submitRequest($data);
         } catch (\DomainException $e) {
             return back()->withErrors(['jumlah_pinjam' => $e->getMessage()])->withInput();
         }
 
-        return redirect()->route('penyewaan.index')
-            ->with('success', 'Permintaan peminjaman berhasil diajukan.');
+        return back()->with('success', 'Permintaan peminjaman berhasil diajukan.');
     }
 
     public function approve(int $id): RedirectResponse
     {
-        $this->service->handleRequest($id, 'approve');
+        $penyewaan = $this->service->findOrFail($id);
+        $this->authorize('approve', $penyewaan);
+
+        try {
+            $this->service->handleRequest($id, 'approve');
+        } catch (\DomainException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
 
         return back()->with('success', 'Peminjaman disetujui.');
     }
 
     public function reject(int $id): RedirectResponse
     {
-        $this->service->handleRequest($id, 'reject');
+        $penyewaan = $this->service->findOrFail($id);
+        $this->authorize('approve', $penyewaan);
+
+        try {
+            $this->service->handleRequest($id, 'reject');
+        } catch (\DomainException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
 
         return back()->with('success', 'Peminjaman ditolak.');
     }
 
     public function markReturned(int $id): RedirectResponse
     {
-        $this->service->markReturned($id);
+        $penyewaan = $this->service->findOrFail($id);
+        $this->authorize('approve', $penyewaan);
+
+        try {
+            $this->service->markReturned($id);
+        } catch (\DomainException $exception) {
+            return back()->with('error', $exception->getMessage());
+        }
 
         return back()->with('success', 'Alat berhasil dikembalikan.');
     }

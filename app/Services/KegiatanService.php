@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\Kegiatan;
 use App\Models\User;
-use App\Models\Role;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class KegiatanService extends BaseService
 {
@@ -16,6 +16,7 @@ class KegiatanService extends BaseService
         'deskripsi_kegiatan',
         'tanggal_pelaksanaan',
         'status_kegiatan',
+        'gambar_kegiatan',
     ];
 
     protected array $withRelations = [];
@@ -26,7 +27,7 @@ class KegiatanService extends BaseService
     /**
      * Filter kegain by status enum (rencana, berjalan, selesai).
      */
-    public function byStatus(string $status): \Illuminate\Pagination\LengthAwarePaginator
+    public function byStatus(string $status): LengthAwarePaginator
     {
         return $this->paginate(
             fn (\Illuminate\Database\Eloquent\Builder|Kegiatan $q) => $q->where('status_kegiatan', $status)
@@ -36,7 +37,7 @@ class KegiatanService extends BaseService
     /**
      * Search kegain by name or description.
      */
-    public function search(string $keyword): \Illuminate\Pagination\LengthAwarePaginator
+    public function search(string $keyword): LengthAwarePaginator
     {
         return $this->paginate(
             fn (\Illuminate\Database\Eloquent\Builder|Kegiatan $q) => $q->where('nama_kegiatan', 'like', "%{$keyword}%")
@@ -82,8 +83,8 @@ class KegiatanService extends BaseService
 
         $notification = [
             'type' => 'kegiatan',
-            'title' => 'Kegiatan Baru: ' . ($record->nama_kegiatan ?? ''),
-            'message' => 'Kegiatan "' . ($record->nama_kegiatan ?? '') . '" telah ditambahkan.',
+            'title' => 'Kegiatan Baru: '.($record->nama_kegiatan ?? ''),
+            'message' => 'Kegiatan "'.($record->nama_kegiatan ?? '').'" telah ditambahkan.',
             'data' => [
                 'kegiatan_id' => $record->kegiatan_id,
                 'status' => $record->status_kegiatan,

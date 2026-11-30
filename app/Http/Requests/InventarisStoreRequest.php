@@ -19,6 +19,7 @@ class InventarisStoreRequest extends FormRequest
             'nama_barang' => ['required', 'string', 'max:255'],
             'stok' => ['required', 'integer', 'min:0'],
             'kondisi' => ['required', 'string', 'in:baik,rusak,hilang'],
+            'gambar_barang' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 

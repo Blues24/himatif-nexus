@@ -1,9 +1,13 @@
 <script setup>
+import { ref } from 'vue';
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../../css/admin-custom.css";
 import Sidebar from "@/Components/Admin/Sidebar.vue";
-import { Head } from "@inertiajs/vue3";
+import { Head, usePage } from "@inertiajs/vue3";
+
+const mobileMenuOpen = ref(false);
+const page = usePage();
 
 defineProps({
     title: {
@@ -22,16 +26,32 @@ defineProps({
         <Head :title="title" />
 
         <div class="admin-wrapper">
-            <!-- Sidebar Kiri -->
-            <Sidebar />
+            <button
+                v-if="mobileMenuOpen"
+                type="button"
+                class="admin-sidebar-backdrop"
+                aria-label="Tutup menu navigasi"
+                @click="mobileMenuOpen = false"
+            />
+            <Sidebar :mobile-open="mobileMenuOpen" @close="mobileMenuOpen = false" />
 
             <!-- Area Konten Utama Kanan -->
             <main class="admin-main">
                 <!-- Topbar Header Dinamis -->
                 <header
-                    class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4"
+                    class="admin-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4"
                 >
                     <div>
+                        <button
+                            type="button"
+                            class="admin-menu-toggle"
+                            aria-controls="admin-sidebar"
+                            :aria-expanded="mobileMenuOpen"
+                            @click="mobileMenuOpen = !mobileMenuOpen"
+                        >
+                            <span aria-hidden="true">☰</span>
+                            <span>Menu</span>
+                        </button>
                         <slot name="header">
                             <h1
                                 class="fw-bold mb-1"
@@ -54,6 +74,13 @@ defineProps({
                         <slot name="actions" />
                     </div>
                 </header>
+
+                <div v-if="page.props.flash?.success" class="admin-flash success" role="status">
+                    {{ page.props.flash.success }}
+                </div>
+                <div v-if="page.props.flash?.error" class="admin-flash error" role="alert">
+                    {{ page.props.flash.error }}
+                </div>
 
                 <!-- Isi Konten Halaman -->
                 <slot />

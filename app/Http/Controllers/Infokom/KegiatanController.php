@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Infokom;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\KegiatanStoreRequest;
 use App\Http\Requests\KegiatanUpdateRequest;
+use App\Models\Kegiatan;
 use App\Services\KegiatanService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,8 +23,8 @@ class KegiatanController extends Controller
 
         return Inertia::render('Kegiatan', [
             'kegiatans' => fn () => filled($status)
-                ? $this->service->byStatus($status)->items()
-                : $this->service->paginate()->items(),
+                ? $this->service->byStatus($status)->withQueryString()
+                : $this->service->paginate()->withQueryString(),
             'upcoming' => fn () => $this->service->upcoming(),
             'filters' => ['status' => $status],
         ]);
@@ -46,20 +48,29 @@ class KegiatanController extends Controller
 
     public function create(): Response
     {
+        $this->authorize('create', Kegiatan::class);
+
         return Inertia::render('Infokom/Kegiatan/Create');
     }
 
     public function store(KegiatanStoreRequest $request): RedirectResponse
     {
-        $this->service->create($request->validated());
+        $data = $request->validated();
 
-        return redirect()->route('kegiatan.index')
+        if ($request->hasFile('gambar_kegiatan')) {
+            $data['gambar_kegiatan'] = $request->file('gambar_kegiatan')->store('kegiatan', 'public');
+        }
+
+        $this->service->create($data);
+
+        return back()
             ->with('success', 'Kegiatan berhasil ditambahkan.');
     }
 
     public function edit(int $id): Response
     {
         $kegiatan = $this->service->findOrFail($id);
+        $this->authorize('update', $kegiatan);
 
         return Inertia::render('Infokom/Kegiatan/Edit', [
             'kegiatan' => $kegiatan->only([
@@ -68,23 +79,44 @@ class KegiatanController extends Controller
                 'deskripsi_kegiatan',
                 'tanggal_pelaksanaan',
                 'status_kegiatan',
+                'gambar_kegiatan',
             ]),
         ]);
     }
 
     public function update(KegiatanUpdateRequest $request, int $id): RedirectResponse
     {
-        $this->service->update($id, $request->validated());
+        $kegiatan = $this->service->findOrFail($id);
+        $this->authorize('update', $kegiatan);
 
-        return redirect()->route('kegiatan.index')
+        $data = $request->validated();
+
+        if ($request->hasFile('gambar_kegiatan')) {
+            $data['gambar_kegiatan'] = $request->file('gambar_kegiatan')->store('kegiatan', 'public');
+        }
+
+        $this->service->update($id, $data);
+
+        if (isset($data['gambar_kegiatan']) && $kegiatan->gambar_kegiatan) {
+            Storage::disk('public')->delete($kegiatan->gambar_kegiatan);
+        }
+
+        return back()
             ->with('success', 'Kegiatan berhasil diperbarui.');
     }
 
     public function destroy(int $id): RedirectResponse
     {
+        $kegiatan = $this->service->findOrFail($id);
+        $this->authorize('delete', $kegiatan);
+
         $this->service->delete($id);
 
-        return redirect()->route('kegiatan.index')
+        if ($kegiatan->gambar_kegiatan) {
+            Storage::disk('public')->delete($kegiatan->gambar_kegiatan);
+        }
+
+        return back()
             ->with('success', 'Kegiatan berhasil dihapus.');
     }
 }
