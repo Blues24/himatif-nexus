@@ -65,7 +65,7 @@ class UserController extends Controller
             'role_id' => $data['role_id'],
             'nama' => $data['nama'],
             'email' => $data['email'],
-            ...($data['password'] ? ['password' => Hash::make($data['password'])] : []),
+            ...(! empty($data['password']) ? ['password' => Hash::make($data['password'])] : []),
         ]);
 
         return back()->with('success', 'Pengguna berhasil diperbarui.');

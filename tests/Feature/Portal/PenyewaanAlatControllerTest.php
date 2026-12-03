@@ -23,7 +23,7 @@ class PenyewaanAlatControllerTest extends TestCase
     {
         $inventaris = Inventaris::factory()->baik()->create();
 
-        $this->post('/penyewaan', [
+        $this->from(route('penyewaan.index'))->post('/penyewaan', [
             'inventaris_alat_id' => $inventaris->inventaris_id,
             'jumlah_pinjam' => 2,
             'tanggal_pinjam' => now()->toDateString(),
@@ -36,7 +36,7 @@ class PenyewaanAlatControllerTest extends TestCase
         $user = User::factory()->create();
         $inventaris = Inventaris::factory()->baik()->create(['stok' => 10]);
 
-        $response = $this->actingAs($user)->post('/penyewaan', [
+        $response = $this->actingAs($user)->from(route('penyewaan.index'))->post('/penyewaan', [
             'inventaris_alat_id' => $inventaris->inventaris_id,
             'user_id' => $user->user_uuid,
             'jumlah_pinjam' => 2,
@@ -58,7 +58,7 @@ class PenyewaanAlatControllerTest extends TestCase
         $user = User::factory()->create();
         $inventaris = Inventaris::factory()->create(['stok' => 1]);
 
-        $response = $this->actingAs($user)->post('/penyewaan', [
+        $response = $this->actingAs($user)->from(route('penyewaan.index'))->post('/penyewaan', [
             'inventaris_alat_id' => $inventaris->inventaris_id,
             'user_id' => $user->user_uuid,
             'jumlah_pinjam' => 5,

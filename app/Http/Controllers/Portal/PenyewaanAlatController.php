@@ -21,8 +21,6 @@ class PenyewaanAlatController extends Controller
 
     public function index(): Response
     {
-        $this->authorize('viewAny', PenyewaanAlat::class);
-
         return Inertia::render('Inventory/Loans', [
             'loans' => fn () => $this->service->paginate()->items(),
         ]);

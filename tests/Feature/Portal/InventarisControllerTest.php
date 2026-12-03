@@ -26,7 +26,7 @@ class InventarisControllerTest extends TestCase
 
     public function test_unauthenticated_user_cannot_create_inventaris(): void
     {
-        $this->post('/inventaris', [
+        $this->from(route('inventaris.index'))->post('/inventaris', [
             'nama_barang' => 'Test Item',
             'stok' => 10,
             'kondisi' => 'baik',
@@ -37,7 +37,7 @@ class InventarisControllerTest extends TestCase
     {
         $user = User::factory()->bph()->create();
 
-        $response = $this->actingAs($user)->post('/inventaris', [
+        $response = $this->actingAs($user)->from(route('inventaris.index'))->post('/inventaris', [
             'nama_barang' => 'Laptop Asus',
             'stok' => 5,
             'kondisi' => 'baik',
@@ -52,7 +52,7 @@ class InventarisControllerTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->post('/inventaris', [
+        $response = $this->actingAs($user)->from(route('inventaris.index'))->post('/inventaris', [
             'nama_barang' => '',
             'stok' => 0,
             'kondisi' => 'invalid',
@@ -65,7 +65,7 @@ class InventarisControllerTest extends TestCase
     {
         $item = Inventaris::factory()->create();
 
-        $this->put('/inventaris/'.$item->inventaris_id, [
+        $this->from(route('inventaris.edit', $item->inventaris_id))->put('/inventaris/'.$item->inventaris_id, [
             'nama_barang' => 'Updated',
         ])->assertRedirect();
     }
@@ -75,7 +75,7 @@ class InventarisControllerTest extends TestCase
         $user = User::factory()->bph()->create();
         $item = Inventaris::factory()->create(['nama_barang' => 'Original', 'stok' => 5]);
 
-        $response = $this->actingAs($user)->put('/inventaris/'.$item->inventaris_id, [
+        $response = $this->actingAs($user)->from(route('inventaris.edit', $item->inventaris_id))->put('/inventaris/'.$item->inventaris_id, [
             'nama_barang' => 'Updated',
             'stok' => 10,
             'kondisi' => 'rusak',

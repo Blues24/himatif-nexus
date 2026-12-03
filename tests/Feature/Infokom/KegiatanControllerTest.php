@@ -37,10 +37,23 @@ class KegiatanControllerTest extends TestCase
             'status_kegiatan' => 'rencana',
         ];
 
-        $response = $this->actingAs($user)->post('/kegiatan', $data);
+        $response = $this->actingAs($user)->from(route('kegiatan.index'))->post('/kegiatan', $data);
 
         $response->assertRedirect(route('kegiatan.index'));
         $this->assertDatabaseHas('kegiatan', ['nama_kegiatan' => 'Lomba Coding HMIF']);
+    }
+
+    public function test_non_admin_user_cannot_create_kegiatan(): void
+    {
+        $user = User::factory()->create();
+        $data = [
+            'nama_kegiatan' => 'Unauthorized Event',
+            'deskripsi_kegiatan' => 'Should be forbidden.',
+            'tanggal_pelaksanaan' => now()->addDays(7)->toDateString(),
+            'status_kegiatan' => 'rencana',
+        ];
+
+        $this->actingAs($user)->post('/kegiatan', $data)->assertForbidden();
     }
 
     public function test_update_modifies_kegiatan(): void
@@ -54,7 +67,7 @@ class KegiatanControllerTest extends TestCase
             'status_kegiatan' => 'berjalan',
         ];
 
-        $response = $this->actingAs($user)->put('/kegiatan/'.$kegiatan->kegiatan_id, $data);
+        $response = $this->actingAs($user)->from(route('kegiatan.index'))->put('/kegiatan/'.$kegiatan->kegiatan_id, $data);
 
         $response->assertRedirect(route('kegiatan.index'));
         $this->assertDatabaseHas('kegiatan', [
@@ -68,7 +81,7 @@ class KegiatanControllerTest extends TestCase
         $user = User::factory()->bph()->create();
         $kegiatan = Kegiatan::factory()->create();
 
-        $response = $this->actingAs($user)->delete('/kegiatan/'.$kegiatan->kegiatan_id);
+        $response = $this->actingAs($user)->from(route('kegiatan.index'))->delete('/kegiatan/'.$kegiatan->kegiatan_id);
 
         $response->assertRedirect(route('kegiatan.index'));
         $this->assertDatabaseMissing('kegiatan', ['kegiatan_id' => $kegiatan->kegiatan_id]);

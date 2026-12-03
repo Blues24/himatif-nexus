@@ -24,7 +24,7 @@ class PenyewaanAlatServiceTest extends TestCase
     public function test_submit_request_reserves_when_stock_available(): void
     {
         $user = User::factory()->create();
-        $item = Inventaris::factory()->create(['stok' => 10]);
+        $item = Inventaris::factory()->baik()->create(['stok' => 10]);
 
         $request = $this->service->submitRequest([
             'inventaris_alat_id' => $item->inventaris_id,
@@ -43,7 +43,7 @@ class PenyewaanAlatServiceTest extends TestCase
     public function test_submit_request_throws_when_stock_insufficient(): void
     {
         $user = User::factory()->create();
-        $item = Inventaris::factory()->create(['stok' => 2]);
+        $item = Inventaris::factory()->baik()->create(['stok' => 2]);
 
         $this->expectException(\DomainException::class);
         $this->expectExceptionMessage('Stok alat tidak mencukupi');
