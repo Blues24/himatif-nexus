@@ -55,10 +55,14 @@ class KegiatanController extends Controller
 
     public function store(KegiatanStoreRequest $request): RedirectResponse
     {
+        $this->authorize('create', Kegiatan::class);
+
         $data = $request->validated();
 
         if ($request->hasFile('gambar_kegiatan')) {
             $data['gambar_kegiatan'] = $request->file('gambar_kegiatan')->store('kegiatan', 'public');
+        } else {
+            unset($data['gambar_kegiatan']);
         }
 
         $this->service->create($data);
@@ -93,6 +97,8 @@ class KegiatanController extends Controller
 
         if ($request->hasFile('gambar_kegiatan')) {
             $data['gambar_kegiatan'] = $request->file('gambar_kegiatan')->store('kegiatan', 'public');
+        } else {
+            unset($data['gambar_kegiatan']);
         }
 
         $this->service->update($id, $data);

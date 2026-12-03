@@ -72,6 +72,8 @@ class InventarisController extends Controller
 
         if ($request->hasFile('gambar_barang')) {
             $data['gambar_barang'] = $request->file('gambar_barang')->store('inventaris', 'public');
+        } else {
+            unset($data['gambar_barang']);
         }
 
         $this->service->update($id, $data);

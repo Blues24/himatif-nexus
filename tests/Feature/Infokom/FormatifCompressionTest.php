@@ -23,7 +23,7 @@ class FormatifCompressionTest extends TestCase
 
     public function test_store_dispatches_compression_job_on_thumbnail_upload(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         Storage::fake('public');
 
         $file = UploadedFile::fake()->image('thumbnail.jpg', 800, 600);
@@ -46,7 +46,7 @@ class FormatifCompressionTest extends TestCase
 
     public function test_store_without_thumbnail_does_not_dispatch_job(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
 
         $this->actingAs($user)->post('/formatif', [
             'judul' => 'Article No Image',

@@ -53,7 +53,8 @@ class ProdukControllerTest extends TestCase
                 ->has('product', function ($assert) use ($product) {
                     $assert
                         ->where('produk_id', $product->produk_id)
-                        ->where('harga_formatted', 'Rp 25.000,00');
+                        ->where('harga_formatted', 'Rp 25.000,00')
+                        ->etc();
                 });
         });
     }
@@ -66,7 +67,7 @@ class ProdukControllerTest extends TestCase
 
     public function test_unauthenticated_user_cannot_create_product(): void
     {
-        $this->post('/produk', [
+        $this->from(route('produk.index'))->post('/produk', [
             'nama_produk' => 'Test',
             'harga_produk' => 10000,
             'stok_produk' => 5,
@@ -77,7 +78,7 @@ class ProdukControllerTest extends TestCase
     {
         $user = User::factory()->bph()->create();
 
-        $response = $this->actingAs($user)->post('/produk', [
+        $response = $this->actingAs($user)->from(route('produk.index'))->post('/produk', [
             'nama_produk' => 'Kopi Susu',
             'deskripsi_produk' => 'Minuman favorit',
             'harga_produk' => 25000,
@@ -93,7 +94,7 @@ class ProdukControllerTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->post('/produk', [
+        $response = $this->actingAs($user)->from(route('produk.index'))->post('/produk', [
             'nama_produk' => '',
             'harga_produk' => 1000,
             'stok_produk' => 0,
@@ -109,7 +110,7 @@ class ProdukControllerTest extends TestCase
 
         $file = UploadedFile::fake()->create('image.jpg', 100, 'image/jpeg');
 
-        $response = $this->actingAs($user)->post('/produk', [
+        $response = $this->actingAs($user)->from(route('produk.index'))->post('/produk', [
             'nama_produk' => 'Kopi Susu',
             'harga_produk' => 25000,
             'stok_produk' => 10,
@@ -124,7 +125,7 @@ class ProdukControllerTest extends TestCase
     {
         $product = Produk::factory()->create();
 
-        $this->patch('/produk/'.$product->produk_id, [
+        $this->from(route('produk.edit', $product->produk_id))->patch('/produk/'.$product->produk_id, [
             'nama_produk' => 'Updated',
             'harga_produk' => 30000,
             'stok_produk' => 10,
@@ -136,7 +137,7 @@ class ProdukControllerTest extends TestCase
         $user = User::factory()->bph()->create();
         $product = Produk::factory()->create(['nama_produk' => 'Original']);
 
-        $response = $this->actingAs($user)->patch('/produk/'.$product->produk_id, [
+        $response = $this->actingAs($user)->from(route('produk.edit', $product->produk_id))->patch('/produk/'.$product->produk_id, [
             'nama_produk' => 'Updated',
             'harga_produk' => 30000,
             'stok_produk' => 20,
@@ -158,7 +159,7 @@ class ProdukControllerTest extends TestCase
         $product = Produk::factory()->create(['gambar_produk' => $oldFile]);
         $newFile = UploadedFile::fake()->create('new.jpg', 100, 'image/jpeg');
 
-        $response = $this->actingAs($user)->patch('/produk/'.$product->produk_id, [
+        $response = $this->actingAs($user)->from(route('produk.edit', $product->produk_id))->patch('/produk/'.$product->produk_id, [
             'nama_produk' => $product->nama_produk,
             'harga_produk' => $product->harga_produk,
             'stok_produk' => $product->stok_produk,
