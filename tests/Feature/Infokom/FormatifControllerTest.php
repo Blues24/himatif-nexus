@@ -72,9 +72,9 @@ class FormatifControllerTest extends TestCase
 
     public function test_store_creates_formatif_and_redirects(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
 
-        $response = $this->actingAs($user)->post('/formatif', [
+        $response = $this->actingAs($user)->from(route('formatif.index'))->post('/formatif', [
             'judul' => 'Belajar Laravel 13',
             'slug' => 'belajar-laravel-13',
             'kategori' => 'Tutorial',
@@ -103,12 +103,12 @@ class FormatifControllerTest extends TestCase
 
     public function test_store_uploads_thumbnail(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->bph()->create();
         Storage::fake('public');
 
         $file = UploadedFile::fake()->create('thumb.jpg', 150, 'image/jpeg');
 
-        $response = $this->actingAs($user)->post('/formatif', [
+        $response = $this->actingAs($user)->from(route('formatif.index'))->post('/formatif', [
             'judul' => 'Formatif With Thumbnail',
             'slug' => 'formatif-with-thumbnail',
             'kategori' => 'Artikel',
@@ -126,7 +126,7 @@ class FormatifControllerTest extends TestCase
         $user = User::factory()->create();
         $formatif = Formatif::factory()->create(['user_id' => $user->user_uuid, 'judul' => 'Old Title']);
 
-        $response = $this->actingAs($user)->patch('/formatif/'.$formatif->formatif_id, [
+        $response = $this->actingAs($user)->from(route('formatif.edit', $formatif->formatif_id))->patch('/formatif/'.$formatif->formatif_id, [
             'judul' => 'Updated Title',
             'slug' => 'updated-title',
             'kategori' => 'Artikel',

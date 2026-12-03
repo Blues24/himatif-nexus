@@ -28,7 +28,7 @@ class ProdukCompressionTest extends TestCase
 
         $file = UploadedFile::fake()->image('product.jpg', 1200, 900);
 
-        $response = $this->actingAs($user)->post('/produk', [
+        $response = $this->actingAs($user)->from(route('produk.index'))->post('/produk', [
             'nama_produk' => 'Kaos HIMATIF',
             'deskripsi_produk' => 'Kaos official HIMATIF 2025.',
             'harga_produk' => 75000,
@@ -48,7 +48,7 @@ class ProdukCompressionTest extends TestCase
     {
         $user = User::factory()->bph()->create();
 
-        $response = $this->actingAs($user)->post('/produk', [
+        $response = $this->actingAs($user)->from(route('produk.index'))->post('/produk', [
             'nama_produk' => 'Digital Product',
             'deskripsi_produk' => 'E-book tutorial.',
             'harga_produk' => 25000,
@@ -69,7 +69,7 @@ class ProdukCompressionTest extends TestCase
 
         $newFile = UploadedFile::fake()->image('new-product.jpg', 800, 600);
 
-        $response = $this->actingAs($user)->patch('/produk/'.$produk->produk_id, [
+        $response = $this->actingAs($user)->from(route('produk.edit', $produk->produk_id))->patch('/produk/'.$produk->produk_id, [
             'nama_produk' => 'Updated Product',
             'deskripsi_produk' => 'New description.',
             'harga_produk' => 85000,
@@ -95,7 +95,7 @@ class ProdukCompressionTest extends TestCase
         Storage::fake('public');
         Storage::disk('public')->put('produk/old-product.jpg', 'old-pixel-data');
 
-        $response = $this->actingAs($user)->patch('/produk/'.$produk->produk_id, [
+        $response = $this->actingAs($user)->from(route('produk.edit', $produk->produk_id))->patch('/produk/'.$produk->produk_id, [
             'nama_produk' => 'Same Name',
             'deskripsi_produk' => 'No change.',
             'harga_produk' => 75000,

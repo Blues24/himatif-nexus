@@ -81,7 +81,8 @@ class FormatifController extends Controller
 
         if ($request->hasFile('thumbnail_path')) {
             $data['thumbnail_path'] = $request->file('thumbnail_path')->store('formatif', 'public');
-
+        } else {
+            unset($data['thumbnail_path']);
         }
 
         $this->service->update($id, $data);
