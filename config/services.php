@@ -39,4 +39,8 @@ return [
         'whatsapp' => env('DANUS_WHATSAPP_NUMBER', '6283834587181'),
     ],
 
+    'manset' => [
+        'whatsapp' => env('MANSET_WHATSAPP_NUMBER', env('DANUS_WHATSAPP_NUMBER', '6283834587181')),
+    ],
+
 ];

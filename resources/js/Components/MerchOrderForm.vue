@@ -1,6 +1,7 @@
 <script setup>
 import { Link, useForm, usePage } from "@inertiajs/vue3";
 import { computed, ref, watch } from "vue";
+import { normalizeWhatsappNumber } from "@/utils/whatsapp";
 
 const props = defineProps({
     product: {
@@ -21,14 +22,9 @@ const emit = defineEmits(["submitted"]);
 
 const page = usePage();
 const authUser = computed(() => page.props.auth?.user || null);
-const danusWhatsapp = computed(() => {
-    const raw = String(page.props.danus?.whatsapp || "6283834587181").replace(/\D/g, "");
-    if (raw.startsWith("0")) {
-        return `62${raw.slice(1)}`;
-    }
-
-    return raw || "6283834587181";
-});
+const danusWhatsapp = computed(() =>
+    normalizeWhatsappNumber(page.props.danus?.whatsapp, "6283834587181"),
+);
 
 const selectedId = ref(
     props.product?.id ?? props.products?.[0]?.id ?? null,

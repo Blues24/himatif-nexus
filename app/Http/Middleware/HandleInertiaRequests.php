@@ -48,6 +48,9 @@ class HandleInertiaRequests extends Middleware
             'danus' => [
                 'whatsapp' => (string) config('services.danus.whatsapp', '6283834587181'),
             ],
+            'manset' => [
+                'whatsapp' => (string) config('services.manset.whatsapp', '6283834587181'),
+            ],
         ];
     }
 }

@@ -36,8 +36,8 @@ class PenyewaanAlatServiceTest extends TestCase
 
         $this->assertInstanceOf(PenyewaanAlat::class, $request);
         $this->assertSame('pending', $request->status);
-        // Stock not deducted yet on submit
-        $this->assertSame(10, (int) $item->fresh()->stok);
+        // Stock is deducted immediately on submit
+        $this->assertSame(7, (int) $item->fresh()->stok);
     }
 
     public function test_submit_request_throws_when_stock_insufficient(): void
@@ -56,10 +56,10 @@ class PenyewaanAlatServiceTest extends TestCase
         ]);
     }
 
-    public function test_handle_request_approve_deducts_stock(): void
+    public function test_handle_request_approve_keeps_reserved_stock(): void
     {
         $user = User::factory()->create();
-        $item = Inventaris::factory()->create(['stok' => 10]);
+        $item = Inventaris::factory()->create(['stok' => 6]);
         $rental = PenyewaanAlat::factory()->create([
             'inventaris_alat_id' => $item->inventaris_id,
             'user_id' => $user->user_uuid,
@@ -72,6 +72,24 @@ class PenyewaanAlatServiceTest extends TestCase
         $this->assertTrue($result);
         $this->assertSame('disetujui', $rental->fresh()->status);
         $this->assertSame(6, (int) $item->fresh()->stok);
+    }
+
+    public function test_handle_request_reject_restores_stock(): void
+    {
+        $user = User::factory()->create();
+        $item = Inventaris::factory()->create(['stok' => 6]);
+        $rental = PenyewaanAlat::factory()->create([
+            'inventaris_alat_id' => $item->inventaris_id,
+            'user_id' => $user->user_uuid,
+            'jumlah_pinjam' => 4,
+            'status' => 'pending',
+        ]);
+
+        $result = $this->service->handleRequest($rental->id, 'reject');
+
+        $this->assertTrue($result);
+        $this->assertSame('ditolak', $rental->fresh()->status);
+        $this->assertSame(10, (int) $item->fresh()->stok);
     }
 
     public function test_mark_returned_restores_stock(): void

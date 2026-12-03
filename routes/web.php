@@ -94,6 +94,20 @@ Route::get('/penyewaan-inventaris', function (InventarisService $service) {
     ]);
 })->name('penyewaan-inventaris');
 
+Route::get('/penyewaan-inventaris/{id}', function (int $id, InventarisService $service) {
+    $item = $service->findOrFail($id);
+
+    return Inertia::render('Inventory/Show', [
+        'item' => $item->only([
+            'inventaris_id',
+            'nama_barang',
+            'stok',
+            'kondisi',
+            'gambar_barang',
+        ]),
+    ]);
+})->whereNumber('id')->name('penyewaan-inventaris.show');
+
 Route::get('/penyewaan-alat', function () {
     return redirect()->route('penyewaan-inventaris');
 });
@@ -155,6 +169,7 @@ Route::controller(FormatifController::class)->group(function () {
 
 Route::get('/inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
 Route::get('/penyewaan', [PenyewaanAlatController::class, 'index'])->name('penyewaan.index');
+Route::post('/penyewaan', [PenyewaanAlatController::class, 'store'])->name('penyewaan.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Kegiatan Admin/Auth Writes
@@ -173,7 +188,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Penyewaan Alat CRUD
     Route::get('/penyewaan/create', [PenyewaanAlatController::class, 'create'])->name('penyewaan.create');
-    Route::post('/penyewaan', [PenyewaanAlatController::class, 'store'])->name('penyewaan.store');
     Route::get('/penyewaan/{penyewaan}/edit', [PenyewaanAlatController::class, 'edit'])->name('penyewaan.edit');
     Route::put('/penyewaan/{penyewaan}', [PenyewaanAlatController::class, 'update'])->name('penyewaan.update');
     Route::delete('/penyewaan/{penyewaan}', [PenyewaanAlatController::class, 'destroy'])->name('penyewaan.destroy');

@@ -15,6 +15,10 @@ class PenyewaanAlatService extends BaseService
     protected array $fillableColumns = [
         'inventaris_alat_id',
         'user_id',
+        'nama_peminjam',
+        'nim_organisasi',
+        'no_whatsapp',
+        'keperluan',
         'jumlah_pinjam',
         'tanggal_pinjam',
         'tanggal_kembali',
@@ -30,8 +34,7 @@ class PenyewaanAlatService extends BaseService
     protected array $withRelations = ['inventarisAlat', 'user'];
 
     /**
-     * Create a rental request after verifying stock availability atomically.
-     * No stock is deducted yet — that happens on approval.
+     * Create a rental request after verifying and deducting stock atomically.
      */
     public function submitRequest(array $data): object
     {
@@ -51,6 +54,8 @@ class PenyewaanAlatService extends BaseService
                 throw new \DomainException('Stok alat tidak mencukupi.');
             }
 
+            $inventory->decrement('stok', $data['jumlah_pinjam']);
+
             $record = app($this->model)->create(Arr::only($data, $this->fillableColumns));
 
             $this->afterCreate($record, $data);
@@ -60,7 +65,7 @@ class PenyewaanAlatService extends BaseService
     }
 
     /**
-     * Approve or reject a rental request. Approval deducts stock atomically.
+     * Approve or reject a rental request. Rejecting restores the stock reserved at submission.
      */
     public function handleRequest(string|int $id, string $action): bool
     {
@@ -77,17 +82,13 @@ class PenyewaanAlatService extends BaseService
                 throw new \DomainException('Permintaan ini sudah diproses.');
             }
 
-            if ($action === 'approve') {
+            if ($action === 'reject') {
                 $inventory = Inventaris::query()
                     ->where('inventaris_id', $request->inventaris_alat_id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                if ($inventory->stok < $request->jumlah_pinjam) {
-                    throw new \DomainException('Stok tidak mencukupi untuk persetujuan.');
-                }
-
-                $inventory->decrement('stok', $request->jumlah_pinjam);
+                $inventory->increment('stok', $request->jumlah_pinjam);
             }
 
             return $request->update(['status' => $statusMap[$action]]);
@@ -148,7 +149,7 @@ class PenyewaanAlatService extends BaseService
             ->get()
             ->map(fn (PenyewaanAlat $p) => [
                 'id' => $p->id,
-                'nama_penyewa' => $p->user?->nama ?? 'Unknown',
+                'nama_penyewa' => $p->nama_peminjam ?: ($p->user?->nama ?? 'Unknown'),
                 'nama_alat' => $p->inventarisAlat?->nama_barang ?? 'Unknown',
                 'tanggal_mulai' => $p->tanggal_pinjam?->format('Y-m-d'),
                 'tanggal_selesai' => $p->tanggal_kembali?->format('Y-m-d'),

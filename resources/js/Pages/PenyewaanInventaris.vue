@@ -1,214 +1,71 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import { resolveStorageUrl } from '@/utils/storageUrl';
 
 const props = defineProps({
     items: { type: Array, default: () => [] },
 });
 
-// State Kategori, Filter Status & Pencarian
-const activeCategory = ref('Semua');
+const page = usePage();
+const canManageInventory = computed(() =>
+    ['bph', 'manset'].includes(page.props.auth?.user?.role_slug),
+);
+
+const brokenImages = ref({});
+const markImageBroken = (id) => {
+    brokenImages.value = { ...brokenImages.value, [id]: true };
+};
+
+// State Filter Status, Kondisi & Pencarian
 const activeStatusFilter = ref('semua'); // 'semua', 'tersedia', 'disewa'
 const searchQuery = ref('');
 
-const categories = [
-    'Semua',
-    'Audio & Visual',
-    'Perlengkapan Event',
-    'Kabel & Kelistrikan',
-    'Dekorasi & Logistik',
-];
-
-// Data Master Inventaris HIMATIF (8 Item Placeholder Grid 4 Kolom)
-const masterInventory = [
-    {
-        id: 1,
-        code: 'INV-AV-001',
-        title: 'Nama Peralatan Audio Visual (Placeholder 1)',
-        category: 'Audio & Visual',
-        status: 'tersedia',
-        statusLabel: 'Tersedia',
-        statusBadgeClass: 'bg-emerald-600 text-white',
-        condition: 'Sangat Baik (100%)',
-        stock: '3 Unit Tersedia',
-        price: 'Bebas Ormawa / Tarif Khusus',
-        image: null,
-        placeholderIcon: '🔊',
-        placeholderLabel: 'DOKUMENTASI ALAT',
-        placeholderSub: 'Inventaris Audio Visual',
-        desc: 'Deskripsi spesifikasi teknis, kelengkapan kabel konektor, daya output, dan panduan pengoperasian unit audio visual inventaris HIMATIF.',
-        specs: ['1x Unit Utama', '2x Kabel Power AC', '1x Hardcase Pelindung'],
-        pic: 'Staf Manajemen Aset HIMATIF (0812-3456-7890)',
-    },
-    {
-        id: 2,
-        code: 'INV-EV-002',
-        title: 'Nama Perlengkapan Event & Acara (Placeholder 2)',
-        category: 'Perlengkapan Event',
-        status: 'tersedia',
-        statusLabel: 'Tersedia',
-        statusBadgeClass: 'bg-emerald-600 text-white',
-        condition: 'Baik (95%)',
-        stock: '2 Unit Tersedia',
-        price: 'Bebas Ormawa / Tarif Khusus',
-        image: null,
-        placeholderIcon: '📽️',
-        placeholderLabel: 'DOKUMENTASI ALAT',
-        placeholderSub: 'Inventaris Perlengkapan',
-        desc: 'Deskripsi spesifikasi teknis, kelengkapan unit display atau proyektor presentasi, port HDMI, dan panduan penggunaan.',
-        specs: ['1x Unit Display / Proyektor', '1x Kabel HDMI 10m', '1x Tripod Standar'],
-        pic: 'Staf Manajemen Aset HIMATIF (0812-3456-7890)',
-    },
-    {
-        id: 3,
-        code: 'INV-EL-003',
-        title: 'Nama Kabel & Instalasi Kelistrikan (Placeholder 3)',
-        category: 'Kabel & Kelistrikan',
-        status: 'tersedia',
-        statusLabel: 'Tersedia',
-        statusBadgeClass: 'bg-emerald-600 text-white',
-        condition: 'Baik (100%)',
-        stock: '5 Unit Tersedia',
-        price: 'Bebas Ormawa / Fasilitas Kampus',
-        image: null,
-        placeholderIcon: '🔌',
-        placeholderLabel: 'DOKUMENTASI ALAT',
-        placeholderSub: 'Inventaris Kelistrikan',
-        desc: 'Deskripsi spesifikasi rol kabel tembaga kualitas tinggi dengan proteksi arus beban lebih untuk kebutuhan pasokan daya acara kepanitiaan.',
-        specs: ['Panjang Kabel 25 Meter', '4 Lubang Stop Kontak', 'Pengaman Arus (Fuse)'],
-        pic: 'Staf Manajemen Aset HIMATIF (0812-3456-7890)',
-    },
-    {
-        id: 4,
-        code: 'INV-AV-004',
-        title: 'Nama Perangkat Multimedia & Kamera (Placeholder 4)',
-        category: 'Audio & Visual',
-        status: 'disewa',
-        statusLabel: 'Sedang Disewa',
-        statusBadgeClass: 'bg-amber-500 text-white',
-        condition: 'Baik (Terawat)',
-        stock: '1 Unit (Reservasi)',
-        price: 'Khusus Dokumentasi Ormawa',
-        image: null,
-        placeholderIcon: '📷',
-        placeholderLabel: 'DOKUMENTASI ALAT',
-        placeholderSub: 'Inventaris Multimedia',
-        desc: 'Deskripsi spesifikasi kamera dokumentasi resolusi tinggi dan aksesoris memori untuk kebutuhan peliputan kegiatan kemahasiswaan.',
-        specs: ['1x Body Kamera', '1x Lensa Standar', '2x Baterai & Charger Pack'],
-        pic: 'Staf Manajemen Aset HIMATIF (0812-3456-7890)',
-    },
-    {
-        id: 5,
-        code: 'INV-LG-005',
-        title: 'Nama Perlengkapan Panggung & Logistik (Placeholder 5)',
-        category: 'Dekorasi & Logistik',
-        status: 'tersedia',
-        statusLabel: 'Tersedia',
-        statusBadgeClass: 'bg-emerald-600 text-white',
-        condition: 'Baik (90%)',
-        stock: '4 Unit Tersedia',
-        price: 'Bebas Ormawa / Tarif Khusus',
-        image: null,
-        placeholderIcon: '🎪',
-        placeholderLabel: 'DOKUMENTASI ALAT',
-        placeholderSub: 'Inventaris Logistik',
-        desc: 'Deskripsi perlengkapan tenda lipat, partisi pameran, atau backdrop portabel yang kokoh untuk penunjang stand kegiatan mahasiswa.',
-        specs: ['Rangka Baja Ringan', 'Kain Parasut Tahan Cuaca', 'Tas Jinjing Logistik'],
-        pic: 'Staf Manajemen Aset HIMATIF (0812-3456-7890)',
-    },
-    {
-        id: 6,
-        code: 'INV-AV-006',
-        title: 'Nama Perangkat Presentasi & Komputasi (Placeholder 6)',
-        category: 'Audio & Visual',
-        status: 'tersedia',
-        statusLabel: 'Tersedia',
-        statusBadgeClass: 'bg-emerald-600 text-white',
-        condition: 'Sangat Baik (100%)',
-        stock: '2 Unit Tersedia',
-        price: 'Bebas Ormawa / Fasilitas Kampus',
-        image: null,
-        placeholderIcon: '💻',
-        placeholderLabel: 'DOKUMENTASI ALAT',
-        placeholderSub: 'Inventaris Komputasi',
-        desc: 'Deskripsi unit pointer wireless, switch hub LAN, serta adaptor multi-display untuk menunjang kelancaran seminar dan presentasi.',
-        specs: ['1x Wireless Presenter Laser', '1x USB Dongle Receiver', '1x Pouch Pelindung'],
-        pic: 'Staf Manajemen Aset HIMATIF (0812-3456-7890)',
-    },
-    {
-        id: 7,
-        code: 'INV-EV-007',
-        title: 'Nama Alat Komunikasi HT (Placeholder 7)',
-        category: 'Perlengkapan Event',
-        status: 'tersedia',
-        statusLabel: 'Tersedia',
-        statusBadgeClass: 'bg-emerald-600 text-white',
-        condition: 'Baik (95%)',
-        stock: '6 Unit Tersedia',
-        price: 'Bebas Ormawa / Tarif Khusus',
-        image: null,
-        placeholderIcon: '📻',
-        placeholderLabel: 'DOKUMENTASI ALAT',
-        placeholderSub: 'Inventaris Komunikasi',
-        desc: 'Deskripsi handy talkie dual band jangkauan luas untuk koordinasi cepat antar seksi panitia acara di lapangan atau auditorium.',
-        specs: ['Frekuensi VHF/UHF Dual Band', 'Headset Earpiece PTT', 'Desktop Charger Dock'],
-        pic: 'Staf Manajemen Aset HIMATIF (0812-3456-7890)',
-    },
-    {
-        id: 8,
-        code: 'INV-LG-008',
-        title: 'Nama Perlengkapan Dekorasi Display (Placeholder 8)',
-        category: 'Dekorasi & Logistik',
-        status: 'tersedia',
-        statusLabel: 'Tersedia',
-        statusBadgeClass: 'bg-emerald-600 text-white',
-        condition: 'Sangat Baik (100%)',
-        stock: '2 Unit Tersedia',
-        price: 'Bebas Ormawa / Fasilitas Kampus',
-        image: null,
-        placeholderIcon: '📦',
-        placeholderLabel: 'DOKUMENTASI ALAT',
-        placeholderSub: 'Inventaris Display',
-        desc: 'Deskripsi standing banner display, tiang antrean pembatas, atau display signage informasi kegiatan ormawa.',
-        specs: ['Tinggi Dapat Diatur (Adjustable)', 'Material Aluminium Anodize', 'Mudah Dibongkar Pasang'],
-        pic: 'Staf Manajemen Aset HIMATIF (0812-3456-7890)',
-    },
-];
+const conditionLabel = (kondisi) => ({
+    baik: 'Baik',
+    rusak: 'Rusak',
+    hilang: 'Hilang',
+}[kondisi] || kondisi || 'Baik');
 
 const inventoryList = computed(() => {
-    if (props.items && props.items.length > 0) {
-        return props.items.map((item, idx) => ({
-            id: item.inventaris_id || idx + 1,
+    if (!props.items || props.items.length === 0) {
+        return [];
+    }
+
+    return props.items.map((item) => {
+        const stockCount = Number(item.stok ?? 0);
+        const isGood = (item.kondisi || 'baik') === 'baik';
+        const isAvailable = isGood && stockCount > 0;
+
+        return {
+            id: item.inventaris_id,
             code: `INV-${String(item.inventaris_id).padStart(3, '0')}`,
             title: item.nama_barang,
-            category: item.kategori || 'Inventaris HIMATIF',
-            status: item.stok > 0 ? 'tersedia' : 'disewa',
-            statusLabel: item.stok > 0 ? 'Tersedia' : 'Sedang Disewa',
-            statusBadgeClass: item.stok > 0 ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white',
-            condition: item.kondisi || 'Baik',
-            stock: `${item.stok} Unit Tersedia`,
+            category: 'Inventaris HIMATIF',
+            status: isAvailable ? 'tersedia' : 'disewa',
+            statusLabel: !isGood ? conditionLabel(item.kondisi) : isAvailable ? 'Tersedia' : 'Sedang Disewa',
+            statusBadgeClass: !isGood
+                ? 'bg-red-600 text-white'
+                : isAvailable
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-amber-500 text-white',
+            condition: conditionLabel(item.kondisi),
+            stockCount,
+            stock: `${stockCount} Unit Tersedia`,
             price: 'Bebas Ormawa / Tarif Khusus',
-            image: item.foto_path ? `/storage/${item.foto_path}` : null,
+            image: resolveStorageUrl(item.gambar_barang),
             placeholderIcon: '📦',
             placeholderLabel: 'DOKUMENTASI ALAT',
-            placeholderSub: item.kategori || 'Inventaris HIMATIF',
-            desc: item.deskripsi || 'Spesifikasi inventaris resmi HIMATIF.',
-            specs: item.deskripsi ? [item.deskripsi] : ['Unit terawat', 'Standar ormawa'],
-            pic: 'Staf Manajemen Aset HIMATIF',
-        }));
-    }
-    return masterInventory;
+            placeholderSub: 'Inventaris HIMATIF',
+            desc: `Kondisi ${conditionLabel(item.kondisi).toLowerCase()} · Pengambilan di Sekretariat HIMATIF.`,
+        };
+    });
 });
 
 // Filter Inventaris
 const filteredInventory = computed(() => {
     let result = inventoryList.value;
-
-    // Filter Kategori
-    if (activeCategory.value !== 'Semua') {
-        result = result.filter(item => item.category === activeCategory.value);
-    }
 
     // Filter Status Ketersediaan
     if (activeStatusFilter.value !== 'semua') {
@@ -222,8 +79,7 @@ const filteredInventory = computed(() => {
             item =>
                 item.title.toLowerCase().includes(q) ||
                 item.code.toLowerCase().includes(q) ||
-                item.desc.toLowerCase().includes(q) ||
-                item.category.toLowerCase().includes(q)
+                item.condition.toLowerCase().includes(q)
         );
     }
 
@@ -234,49 +90,6 @@ const filteredInventory = computed(() => {
 const countAll = computed(() => inventoryList.value.length);
 const countAvailable = computed(() => inventoryList.value.filter(item => item.status === 'tersedia').length);
 const countLoaned = computed(() => inventoryList.value.filter(item => item.status === 'disewa').length);
-
-// State Modal Detail & Pengajuan Penyewaan
-const selectedItem = ref(null);
-const isModalOpen = ref(false);
-const showSuccessNotification = ref(false);
-
-const rentalForm = ref({
-    namaPenyewa: '',
-    nim: '',
-    organisasi: '',
-    keperluan: '',
-    tanggalSewa: '',
-    tanggalKembali: '',
-    telepon: '',
-});
-
-const openDetailModal = (item) => {
-    selectedItem.value = item;
-    isModalOpen.value = true;
-    showSuccessNotification.value = false;
-};
-
-const closeModal = () => {
-    isModalOpen.value = false;
-    selectedItem.value = null;
-    showSuccessNotification.value = false;
-};
-
-const submitRental = () => {
-    // Simulasi Pengajuan Sukses (Placeholder)
-    showSuccessNotification.value = true;
-    setTimeout(() => {
-        rentalForm.value = {
-            namaPenyewa: '',
-            nim: '',
-            organisasi: '',
-            keperluan: '',
-            tanggalSewa: '',
-            tanggalKembali: '',
-            telepon: '',
-        };
-    }, 1500);
-};
 
 // Smooth Scroll ke Katalog Alat
 const scrollToCatalog = () => {
@@ -343,6 +156,14 @@ const scrollToCatalog = () => {
                                     <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
                                     <span>Status Layanan: <strong>Buka untuk Pengajuan</strong></span>
                                 </div>
+
+                                <Link
+                                    v-if="canManageInventory"
+                                    :href="route('inventaris.create')"
+                                    class="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs sm:text-sm text-orange-400 font-bold transition"
+                                >
+                                    <span>+ Tambah Alat</span>
+                                </Link>
                             </div>
                         </div>
 
@@ -417,24 +238,9 @@ const scrollToCatalog = () => {
                         </div>
                     </div>
 
-                    <!-- Filter Kategori & Status Ketersediaan -->
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <!-- Kategori Pills -->
-                        <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none select-none">
-                            <button
-                                v-for="cat in categories"
-                                :key="cat"
-                                type="button"
-                                @click="activeCategory = cat"
-                                class="shrink-0 px-4 py-2 rounded-full text-xs font-bold transition-all duration-200"
-                                :class="activeCategory === cat ? 'bg-slate-900 text-white shadow-sm' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80'"
-                            >
-                                {{ cat }}
-                            </button>
-                        </div>
-
-                        <!-- Filter Status Pills: Semua, Tersedia, Disewa -->
-                        <div class="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-2xl w-fit border border-slate-200/80 self-start sm:self-auto">
+                    <!-- Filter Status Ketersediaan -->
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-1.5 p-1 bg-slate-100/90 rounded-2xl w-fit border border-slate-200/80">
                             <button
                                 type="button"
                                 @click="activeStatusFilter = 'semua'"
@@ -464,21 +270,23 @@ const scrollToCatalog = () => {
 
                     <!-- 3. Grid Kartu Inventaris (4 Kolom Sesuai Desain Konsisten) -->
                     <div v-if="filteredInventory.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                        <div
+                        <Link
                             v-for="item in filteredInventory"
                             :key="item.id"
-                            class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
+                            :href="route('penyewaan-inventaris.show', item.id)"
+                            class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group focus:outline-none focus:ring-2 focus:ring-[#F95700]"
                         >
                             <div>
-                                <!-- Thumbnail Gambar Placeholder dengan Badge Status & Kategori -->
+                                <!-- Thumbnail Gambar / Placeholder dengan Badge Status & Kategori -->
                                 <div class="p-3 pb-0">
                                     <div class="relative overflow-hidden rounded-xl aspect-[16/10] bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center">
                                         <img
-                                            v-if="item.image"
+                                            v-if="item.image && !brokenImages[item.id]"
                                             :src="item.image"
                                             :alt="item.title"
                                             class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                                             loading="lazy"
+                                            @error="markImageBroken(item.id)"
                                         />
                                         <!-- Placeholder Gambar Elegan -->
                                         <div v-else class="flex flex-col items-center justify-center text-center p-4 text-slate-300">
@@ -518,7 +326,7 @@ const scrollToCatalog = () => {
                                         </span>
                                     </div>
 
-                                    <!-- Judul Alat (Placeholder) -->
+                                    <!-- Judul Alat -->
                                     <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#F95700] transition line-clamp-2 leading-snug">
                                         {{ item.title }}
                                     </h3>
@@ -537,19 +345,15 @@ const scrollToCatalog = () => {
                             </div>
 
                             <!-- Footer Kartu -->
-                            <div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-1 flex items-center justify-between border-t border-slate-100">
-                                <button
-                                    type="button"
-                                    @click="openDetailModal(item)"
-                                    class="text-xs font-bold text-slate-900 group-hover:text-[#F95700] transition"
-                                >
-                                    {{ item.status === 'tersedia' ? 'Ajukan Penyewaan' : 'Cek Detail Alat' }}
-                                </button>
+                            <div class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 flex items-center justify-between border-t border-slate-100">
+                                <span class="text-xs font-bold text-slate-900 group-hover:text-[#F95700] transition">
+                                    {{ item.status === 'tersedia' ? 'Ajukan Penyewaan' : 'Lihat Detail Alat' }}
+                                </span>
                                 <span class="text-slate-400 group-hover:text-[#F95700] group-hover:translate-x-1 transition text-sm">
                                     →
                                 </span>
                             </div>
-                        </div>
+                        </Link>
                     </div>
 
                     <!-- State Kosong jika Tidak Ada Alat yang Cocok -->
@@ -557,11 +361,11 @@ const scrollToCatalog = () => {
                         <div class="text-4xl mb-3">🔍</div>
                         <h3 class="text-lg font-bold text-slate-800">Tidak ada peralatan yang sesuai</h3>
                         <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto">
-                            Coba ubah filter kategori, status ketersediaan, atau gunakan kata kunci pencarian yang lain.
+                            Coba ubah filter status ketersediaan atau gunakan kata kunci pencarian yang lain.
                         </p>
                         <button
                             type="button"
-                            @click="activeCategory = 'Semua'; activeStatusFilter = 'semua'; searchQuery = ''"
+                            @click="activeStatusFilter = 'semua'; searchQuery = ''"
                             class="mt-4 px-4 py-2 rounded-xl bg-orange-500 text-white font-bold text-xs hover:bg-orange-600 transition"
                         >
                             Reset Filter
@@ -613,171 +417,6 @@ const scrollToCatalog = () => {
                     </div>
                 </div>
 
-            </div>
-        </div>
-
-        <!-- MODAL DETAIL & FORMULIR PENYEWAAN ALAT -->
-        <div
-            v-if="isModalOpen && selectedItem"
-            class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
-            @click.self="closeModal"
-        >
-            <div class="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl border border-slate-200 transform transition-all animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
-                <!-- Header Gambar / Placeholder Modal -->
-                <div class="relative aspect-[16/9] w-full bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center shrink-0">
-                    <div class="flex flex-col items-center justify-center text-center p-6 text-slate-300">
-                        <span class="text-5xl mb-2">{{ selectedItem.placeholderIcon || '📦' }}</span>
-                        <span class="text-sm font-black tracking-wider uppercase text-white">{{ selectedItem.placeholderLabel || 'DOKUMENTASI ALAT' }}</span>
-                        <span class="text-xs text-slate-400 mt-1 max-w-sm">{{ selectedItem.placeholderSub || selectedItem.code }}</span>
-                    </div>
-
-                    <!-- Tombol Tutup -->
-                    <button
-                        type="button"
-                        @click="closeModal"
-                        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center transition shadow-lg text-sm"
-                    >
-                        ✕
-                    </button>
-
-                    <!-- Status Badge -->
-                    <div class="absolute bottom-4 left-4">
-                        <span
-                            class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider text-white shadow-md"
-                            :class="selectedItem.statusBadgeClass"
-                        >
-                            {{ selectedItem.statusLabel }}
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Konten Modal (Scrollable) -->
-                <div class="p-6 sm:p-8 space-y-5 text-left overflow-y-auto">
-                    <!-- Judul & Kode -->
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold font-mono px-2 py-0.5 rounded-md bg-orange-100 text-orange-700">
-                                {{ selectedItem.code }}
-                            </span>
-                            <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">
-                                {{ selectedItem.category }}
-                            </span>
-                        </div>
-                        <h3 class="text-xl sm:text-2xl font-black text-slate-900 mt-1 leading-snug">
-                            {{ selectedItem.title }}
-                        </h3>
-                    </div>
-
-                    <!-- Deskripsi & Kelengkapan -->
-                    <div class="space-y-3">
-                        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                            {{ selectedItem.desc }}
-                        </p>
-
-                        <!-- Kelengkapan Unit -->
-                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
-                            <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wide">
-                                📋 Kelengkapan Paket Unit:
-                            </h4>
-                            <ul class="text-xs text-slate-600 space-y-1 list-disc list-inside">
-                                <li v-for="(spec, idx) in selectedItem.specs" :key="idx">{{ spec }}</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <!-- Notifikasi Pengajuan Sukses -->
-                    <div
-                        v-if="showSuccessNotification"
-                        class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs sm:text-sm space-y-1"
-                    >
-                        <div class="font-bold flex items-center gap-1.5">
-                            <span>✓</span>
-                            <span>Pengajuan Penyewaan Berhasil Dikirim!</span>
-                        </div>
-                        <p class="text-emerald-700 text-xs">
-                            Formulir pengajuan penyewaan alat (demo placeholder) telah berhasil dicatat. Silakan hubungi Staf Manajemen Aset untuk konfirmasi pengambilan unit.
-                        </p>
-                    </div>
-
-                    <!-- Formulir Pengajuan Cepat Penyewaan -->
-                    <form @submit.prevent="submitRental" class="space-y-3 pt-2 border-t border-slate-200">
-                        <h4 class="text-xs font-black text-slate-800 uppercase tracking-wider">
-                            Formulir Pengajuan Penyewaan (Demo)
-                        </h4>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div class="space-y-1">
-                                <label class="block text-[11px] font-bold text-slate-700">Nama Penyewa / PIC*</label>
-                                <input
-                                    v-model="rentalForm.namaPenyewa"
-                                    type="text"
-                                    required
-                                    placeholder="Contoh: Ahmad Fauzi"
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                                />
-                            </div>
-                            <div class="space-y-1">
-                                <label class="block text-[11px] font-bold text-slate-700">Organisasi / Kelas*</label>
-                                <input
-                                    v-model="rentalForm.organisasi"
-                                    type="text"
-                                    required
-                                    placeholder="Contoh: Panitia IT Cast / TI-2A"
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div class="space-y-1">
-                                <label class="block text-[11px] font-bold text-slate-700">Tanggal Sewa*</label>
-                                <input
-                                    v-model="rentalForm.tanggalSewa"
-                                    type="date"
-                                    required
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                                />
-                            </div>
-                            <div class="space-y-1">
-                                <label class="block text-[11px] font-bold text-slate-700">Tanggal Kembali*</label>
-                                <input
-                                    v-model="rentalForm.tanggalKembali"
-                                    type="date"
-                                    required
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                                />
-                            </div>
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="block text-[11px] font-bold text-slate-700">Keperluan Penggunaan*</label>
-                            <input
-                                v-model="rentalForm.keperluan"
-                                type="text"
-                                required
-                                placeholder="Contoh: Kebutuhan sound system acara seminar"
-                                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-                            />
-                        </div>
-
-                        <!-- Tombol Aksi Modal -->
-                        <div class="pt-3 flex items-center justify-end gap-2">
-                            <button
-                                type="button"
-                                @click="closeModal"
-                                class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 font-bold text-xs transition"
-                            >
-                                Tutup
-                            </button>
-                            <button
-                                type="submit"
-                                class="px-5 py-2.5 rounded-xl bg-[#F95700] hover:bg-orange-600 text-white font-bold text-xs shadow-md shadow-orange-500/20 transition active:scale-95"
-                            >
-                                Kirim Pengajuan Sewa
-                            </button>
-                        </div>
-                    </form>
-                </div>
             </div>
         </div>
 

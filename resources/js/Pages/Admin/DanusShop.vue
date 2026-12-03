@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { Head, router, useForm } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
+import { normalizeWhatsappNumber } from "@/utils/whatsapp";
 
 const props = defineProps({
     products: { type: Object, default: () => ({ data: [] }) },
@@ -43,8 +44,7 @@ const markImageBroken = (id) => {
 };
 
 const incomingOrders = computed(() => (props.orders.data || []).map((order) => {
-    const rawWa = String(order.no_whatsapp || "").replace(/\D/g, "");
-    const normalizedWa = rawWa.startsWith("0") ? `62${rawWa.slice(1)}` : rawWa;
+    const normalizedWa = normalizeWhatsappNumber(order.no_whatsapp);
 
     return {
         id: order.transaksi_id,
