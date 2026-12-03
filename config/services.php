@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'danus' => [
+        'whatsapp' => env('DANUS_WHATSAPP_NUMBER', '6283834587181'),
+    ],
+
 ];

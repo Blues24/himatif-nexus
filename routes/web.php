@@ -117,10 +117,11 @@ Route::controller(ProdukController::class)->group(function () {
     Route::get('/produk/{id}', 'show')->whereNumber('id')->name('produk.show');
 });
 
-// Danus Shop: transaction history (auth required)
+// Danus Shop: public order submission; transaction history requires auth
+Route::post('/transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
-    Route::post('/transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
     Route::get('/transaksi/{id}', [TransaksiController::class, 'show'])->name('transaksi.show');
     Route::post('/transaksi/{id}/confirm', [TransaksiController::class, 'confirm'])->name('transaksi.confirm');
 });

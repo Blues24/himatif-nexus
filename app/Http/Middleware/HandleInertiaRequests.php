@@ -45,6 +45,9 @@ class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
             ],
+            'danus' => [
+                'whatsapp' => (string) config('services.danus.whatsapp', '6283834587181'),
+            ],
         ];
     }
 }

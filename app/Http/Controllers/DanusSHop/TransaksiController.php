@@ -43,10 +43,17 @@ class TransaksiController extends Controller
         $data = $request->validated();
 
         try {
+            $userId = $request->user()?->getAuthIdentifier();
             $this->service->placeOrder(
-                (string) $request->user()->getAuthIdentifier(),
+                $userId !== null ? (string) $userId : null,
                 (int) $data['produk_id'],
                 (int) $data['quantity'],
+                [
+                    'nama_pemesan' => $data['nama_pemesan'],
+                    'nim_kelas' => $data['nim_kelas'],
+                    'no_whatsapp' => $data['no_whatsapp'],
+                    'catatan' => $data['catatan'] ?? null,
+                ],
             );
         } catch (\DomainException $exception) {
             return back()->withErrors(['quantity' => $exception->getMessage()]);
