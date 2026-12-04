@@ -62,7 +62,7 @@ class ImageOptimizer
      * Swap a compressed output into the final storage location, overwriting the original.
      * The original file is deleted first; if swap fails the job marks itself failed.
      *
-     * @return array{oldSize:int, newSize:int} size info for logging
+     * @return array{path:string, size:int} size info for logging
      *
      * @throws \RuntimeException when swap cannot complete
      */
