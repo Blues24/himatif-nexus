@@ -24,9 +24,10 @@ class User extends Authenticatable
         'user_uuid',
         'role_id',
         'nama',
-        'name',
+        'username',
         'email',
         'password',
+        'name',
     ];
 
     /** @var array<string> */

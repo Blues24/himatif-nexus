@@ -30,6 +30,19 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
+    public function test_users_can_authenticate_using_username(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->post('/login', [
+            'email' => $user->username,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();
@@ -37,6 +50,34 @@ class AuthenticationTest extends TestCase
         $this->post('/login', [
             'email' => $user->email,
             'password' => 'wrong-password',
+        ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_users_can_not_authenticate_with_invalid_username(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post('/login', [
+            'email' => 'invalid-username',
+            'password' => 'wrong-password',
+        ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_users_can_not_authenticate_with_unregistered_username_but_valid_password(): void
+    {
+        User::factory()->create([
+            'email' => 'user@example.com',
+            'username' => 'registereduser',
+            'password' => 'password',
+        ]);
+
+        $this->post('/login', [
+            'email' => 'unregistereduser',
+            'password' => 'password',
         ]);
 
         $this->assertGuest();

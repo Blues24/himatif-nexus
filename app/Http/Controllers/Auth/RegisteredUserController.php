@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -37,11 +38,15 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
+        $role = Role::where('nama_role', $request->role)->firstOrCreate(['nama_role' => $request->role]);
+
         $user = User::create([
-            'user_uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'user_uuid' => (string) Str::uuid(),
             'name' => $request->name,
+            'username' => Str::slug($request->name, ''),
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            'role_id' => $role->id,
         ]);
 
         event(new Registered($user));
