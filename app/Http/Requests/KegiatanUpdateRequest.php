@@ -20,6 +20,10 @@ class KegiatanUpdateRequest extends FormRequest
             'nama_kegiatan' => ['required', 'string', 'max:255'],
             'deskripsi_kegiatan' => ['required', 'string'],
             'tanggal_pelaksanaan' => ['required', 'date'],
+            'waktu_pelaksanaan' => ['nullable', 'string', 'max:100'],
+            'lokasi_kegiatan' => ['nullable', 'string', 'max:255'],
+            'target_sasaran' => ['nullable', 'string', 'max:255'],
+            'tautan_pendaftaran' => ['nullable', 'url', 'max:2048'],
             'status_kegiatan' => ['required', 'string', 'in:rencana,berjalan,selesai'],
             'gambar_kegiatan' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];

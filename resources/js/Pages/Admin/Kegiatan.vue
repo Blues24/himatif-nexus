@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
+import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
 
 const props = defineProps({
     events: { type: Object, default: () => ({ data: [], links: [] }) },
@@ -11,10 +12,16 @@ const props = defineProps({
 const search = ref('');
 const statusFilter = ref('semua');
 const editingId = ref(null);
+const showEventForm = ref(false);
+const imagePreview = ref(null);
 const form = useForm({
     nama_kegiatan: '',
     deskripsi_kegiatan: '',
     tanggal_pelaksanaan: '',
+    waktu_pelaksanaan: '',
+    lokasi_kegiatan: '',
+    target_sasaran: '',
+    tautan_pendaftaran: '',
     status_kegiatan: 'rencana',
     gambar_kegiatan: null,
 });
@@ -32,20 +39,39 @@ const formatDate = (date) => date
 
 const resetForm = () => {
     editingId.value = null;
+    showEventForm.value = false;
+    imagePreview.value = null;
     form.transform((data) => data);
     form.clearErrors();
     form.reset();
 };
 
+const openNewEventForm = () => {
+    resetForm();
+    showEventForm.value = true;
+};
+
 const editEvent = (event) => {
     editingId.value = event.kegiatan_id;
+    showEventForm.value = true;
     form.clearErrors();
     form.nama_kegiatan = event.nama_kegiatan;
     form.deskripsi_kegiatan = event.deskripsi_kegiatan;
     form.tanggal_pelaksanaan = String(event.tanggal_pelaksanaan).slice(0, 10);
+    form.waktu_pelaksanaan = event.waktu_pelaksanaan || '';
+    form.lokasi_kegiatan = event.lokasi_kegiatan || '';
+    form.target_sasaran = event.target_sasaran || '';
+    form.tautan_pendaftaran = event.tautan_pendaftaran || '';
     form.status_kegiatan = event.status_kegiatan;
     form.gambar_kegiatan = null;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    imagePreview.value = event.gambar_kegiatan ? `/storage/${event.gambar_kegiatan}` : null;
+    document.querySelector('.admin-main')?.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+const handleImageChange = (event) => {
+    const file = event.target.files?.[0] || null;
+    form.gambar_kegiatan = file;
+    imagePreview.value = file ? URL.createObjectURL(file) : null;
 };
 
 const saveEvent = () => {
@@ -82,10 +108,10 @@ const statusClass = (status) => ({
 
     <AdminLayout title="Kegiatan" subtitle="Atur agenda yang akan dilihat pengguna di halaman kegiatan.">
         <template #actions>
-            <button class="admin-button primary" type="button" @click="resetForm">Tambah kegiatan</button>
+            <button class="admin-button primary" type="button" :aria-expanded="showEventForm" @click="showEventForm ? resetForm() : openNewEventForm()">{{ showEventForm ? 'Tutup formulir' : 'Tambah kegiatan' }}</button>
         </template>
 
-        <div class="admin-grid">
+        <div class="admin-grid" :class="{ 'form-closed': !showEventForm }">
             <section class="admin-panel">
                 <div class="admin-panel-heading">
                     <div><h2>Daftar kegiatan</h2><p>{{ events.total ?? rows.length }} kegiatan tersimpan</p></div>
@@ -116,13 +142,21 @@ const statusClass = (status) => ({
                 <Pagination :links="events.links || []" />
             </section>
 
-            <aside class="admin-panel admin-form-panel">
-                <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit kegiatan' : 'Kegiatan baru' }}</h2><p>Nama, tanggal, deskripsi, dan status tampil di halaman publik.</p></div></div>
+            <AdminFormTransition>
+            <aside v-if="showEventForm" class="admin-panel admin-form-panel">
+                <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit kegiatan' : 'Kegiatan baru' }}</h2><p>Nama, tanggal, deskripsi, dan status tampil di halaman publik.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir kegiatan" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveEvent">
                     <label>Nama kegiatan<input v-model="form.nama_kegiatan" required maxlength="255" /><small v-if="form.errors.nama_kegiatan" class="field-error">{{ form.errors.nama_kegiatan }}</small></label>
                     <label>Deskripsi<textarea v-model="form.deskripsi_kegiatan" rows="4" required /><small v-if="form.errors.deskripsi_kegiatan" class="field-error">{{ form.errors.deskripsi_kegiatan }}</small></label>
                     <label>Tanggal pelaksanaan<input v-model="form.tanggal_pelaksanaan" type="date" required /><small v-if="form.errors.tanggal_pelaksanaan" class="field-error">{{ form.errors.tanggal_pelaksanaan }}</small></label>
-                    <label>Foto kegiatan<input type="file" accept="image/jpeg,image/png,image/webp" @input="form.gambar_kegiatan = $event.target.files[0] || null" /><small v-if="form.errors.gambar_kegiatan" class="field-error">{{ form.errors.gambar_kegiatan }}</small><small>JPG, PNG, atau WebP; maksimal 2 MB.</small></label>
+                    <div class="form-two-columns">
+                        <label>Waktu pelaksanaan<input v-model="form.waktu_pelaksanaan" type="text" maxlength="100" placeholder="08:00 - Selesai WIB" /><small v-if="form.errors.waktu_pelaksanaan" class="field-error">{{ form.errors.waktu_pelaksanaan }}</small></label>
+                        <label>Target sasaran<input v-model="form.target_sasaran" type="text" maxlength="255" placeholder="Mahasiswa Teknik Informatika" /><small v-if="form.errors.target_sasaran" class="field-error">{{ form.errors.target_sasaran }}</small></label>
+                    </div>
+                    <label>Lokasi kegiatan<input v-model="form.lokasi_kegiatan" type="text" maxlength="255" placeholder="Kampus POLINDRA" /><small v-if="form.errors.lokasi_kegiatan" class="field-error">{{ form.errors.lokasi_kegiatan }}</small></label>
+                    <label>Link pendaftaran / formulir<input v-model="form.tautan_pendaftaran" type="url" maxlength="2048" placeholder="https://forms.gle/..." /><small v-if="form.errors.tautan_pendaftaran" class="field-error">{{ form.errors.tautan_pendaftaran }}</small><small>Opsional. Tempel link Google Form atau halaman pendaftaran.</small></label>
+                    <label>Foto kegiatan<input type="file" accept="image/jpeg,image/png,image/webp" @change="handleImageChange" /><small v-if="form.errors.gambar_kegiatan" class="field-error">{{ form.errors.gambar_kegiatan }}</small><small>JPG, PNG, atau WebP; maksimal 2 MB.</small></label>
+                    <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau foto kegiatan" class="admin-upload-preview" />
                     <label>Status<select v-model="form.status_kegiatan" required><option value="rencana">Rencana</option><option value="berjalan">Berjalan</option><option value="selesai">Selesai</option></select><small v-if="form.errors.status_kegiatan" class="field-error">{{ form.errors.status_kegiatan }}</small></label>
                     <div class="admin-form-actions">
                         <button class="admin-button primary" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : editingId ? 'Simpan perubahan' : 'Simpan kegiatan' }}</button>
@@ -130,6 +164,7 @@ const statusClass = (status) => ({
                     </div>
                 </form>
             </aside>
+            </AdminFormTransition>
         </div>
     </AdminLayout>
 </template>

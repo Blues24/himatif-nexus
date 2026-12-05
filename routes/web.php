@@ -70,11 +70,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // Warta & Edukasi Informasi Publik
-Route::get('/informasi', function (FormatifService $service) {
+Route::get('/informasi', function (FormatifService $service, KegiatanService $kegiatanService) {
     return Inertia::render('Informasi', [
         'articles' => $service->paginate(
             fn ($query) => $query->where('status', 'publish')
         )->withQueryString(),
+        'latestEvent' => $kegiatanService->featured(),
     ]);
 })->name('informasi');
 
@@ -205,6 +206,9 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
             return Inertia::render('Admin/DanusShop', [
                 'products' => $produkService->paginate()->withQueryString(),
                 'orders' => $transaksiService->paginate()->withQueryString(),
+                'pendingOrdersCount' => $transaksiService->count(
+                    fn ($query) => $query->where('status_transaksi', 'menunggu')
+                ),
             ]);
         };
 
@@ -216,11 +220,13 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
 
     // Infokom & BPH: Informasi (Formatif) & Kegiatan
     Route::middleware('admin:BPH,Infokom')->group(function () {
-        Route::get('/formatif', fn (FormatifService $service) => Inertia::render('Admin/Formatif', [
+        Route::get('/formatif', fn (FormatifService $service, KegiatanService $kegiatanService) => Inertia::render('Admin/Formatif', [
             'articles' => $service->paginate()->withQueryString(),
+            'latestEvent' => $kegiatanService->featured(),
         ]))->name('formatif.index');
-        Route::get('/informasi', fn (FormatifService $service) => Inertia::render('Admin/Formatif', [
+        Route::get('/informasi', fn (FormatifService $service, KegiatanService $kegiatanService) => Inertia::render('Admin/Formatif', [
             'articles' => $service->paginate()->withQueryString(),
+            'latestEvent' => $kegiatanService->featured(),
         ]))->name('informasi.index');
         Route::get('/kegiatan', fn (KegiatanService $service) => Inertia::render('Admin/Kegiatan', [
             'events' => $service->paginate()->withQueryString(),

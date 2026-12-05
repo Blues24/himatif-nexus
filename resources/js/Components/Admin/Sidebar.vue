@@ -1,9 +1,9 @@
 <script setup>
 import { computed } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { useAdminRole } from '@/Components/Admin/useAdminRole';
 
-const { page, userRole, canPreviewOtherRoles, withRoleQuery } = useAdminRole();
+const { page, userRole, withRoleQuery } = useAdminRole();
 const props = defineProps({ mobileOpen: { type: Boolean, default: false } });
 const emit = defineEmits(['close']);
 
@@ -108,11 +108,6 @@ const currentPath = computed(() => page.url.split('?')[0]);
 const isMenuActive = (paths) =>
   paths.some((path) => currentPath.value.startsWith(path));
 
-const switchPreviewRole = (event) => {
-  const selected = event.target.value;
-  const targetPath = selected === 'bph' ? '/admin/dashboard' : `/admin/dashboard?role=${selected}`;
-  router.visit(targetPath);
-};
 </script>
 
 <template>
@@ -190,25 +185,11 @@ const switchPreviewRole = (event) => {
               <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
               <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
             </svg>
-            <span>Hak Akses</span>
+            <span>Kelola Akun</span>
           </div>
         </Link>
       </div>
 
-      <!-- Pratinjau Role (Hanya muncul untuk BPH) -->
-      <div v-if="canPreviewOtherRoles" class="px-2 mt-4">
-        <label class="sidebar-section-label px-0 d-block">PRATINJAU ROLE</label>
-        <select
-          :value="userRole"
-          class="role-preview-select"
-          @change="switchPreviewRole"
-        >
-          <option value="bph">BPH (All Fitur)</option>
-          <option value="infokom">Infokom (Kegiatan &amp; Info)</option>
-          <option value="danus">Danus (Penjualan)</option>
-          <option value="manset">Manset (Penyewaan)</option>
-        </select>
-      </div>
     </div>
 
     <div>
@@ -228,7 +209,7 @@ const switchPreviewRole = (event) => {
       <!-- Footer Profil User -->
       <div class="sidebar-footer d-flex align-items-center justify-content-between pt-3 px-2">
         <div class="d-flex align-items-center gap-2">
-          <div class="avatar-circle d-flex align-items-center justify-content-center fw-bold text-white">
+          <div class="avatar-circle d-flex align-items-center justify-content-center fw-bold">
             {{ userInitials }}
           </div>
           <div>
@@ -294,26 +275,9 @@ const switchPreviewRole = (event) => {
 }
 
 .sidebar-link.active {
-  background-color: #0F765E;
-  color: #FFFFFF;
+  background-color: #FE6504;
+  color: #052f3b;
   font-weight: 600;
-}
-
-.role-preview-select {
-  width: 100%;
-  background-color: #192A36;
-  color: #E2E8F0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-  padding: 7px 10px;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.role-preview-select:focus {
-  outline: none;
-  border-color: #0F765E;
 }
 
 .sidebar-footer {
@@ -324,7 +288,8 @@ const switchPreviewRole = (event) => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background-color: #243442;
+  background-color: #FE6504;
+  color: #052f3b;
   font-size: 12px;
 }
 

@@ -1,7 +1,7 @@
 <script setup>
-import { computed } from 'vue';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
+import { sanitizeRichText } from '@/Components/Admin/sanitizeRichText';
 
 const props = defineProps({
     article: { type: Object, required: true },
@@ -18,10 +18,16 @@ const contentText = (content) => {
     }
 };
 
-const paragraphs = computed(() => contentText(props.article.text_konten)
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean));
+const contentHtml = () => {
+    const content = contentText(props.article.text_konten).trim();
+    if (!content) return '';
+    if (/<\/?[a-z][\s\S]*>/i.test(content)) return sanitizeRichText(content);
+
+    return content.split(/\n{2,}/)
+        .map((paragraph) => `<p>${sanitizeRichText(paragraph.trim().replace(/\n/g, '<br>'))}</p>`)
+        .filter((paragraph) => paragraph !== '<p></p>')
+        .join('');
+};
 
 const formatDate = (date) => date
     ? new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -41,9 +47,7 @@ const formatDate = (date) => date
                     <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-500"><span>{{ article.user?.nama || 'Tim Infokom' }}</span><time :datetime="article.created_at">{{ formatDate(article.created_at) }}</time></div>
                 </header>
                 <img v-if="article.thumbnail_path" :src="`/storage/${article.thumbnail_path}`" :alt="article.judul" class="max-h-[440px] w-full rounded-xl object-cover" />
-                <div class="space-y-5 rounded-xl border border-slate-200 bg-white p-5 text-base leading-8 text-slate-700 sm:p-8">
-                    <p v-for="(paragraph, index) in paragraphs" :key="index" class="whitespace-pre-line">{{ paragraph }}</p>
-                </div>
+                <div class="article-rich-content rounded-xl border border-slate-200 bg-white p-5 text-base leading-8 text-slate-700 sm:p-8" v-html="contentHtml()" />
             </article>
 
             <section v-if="relatedArticles.length" class="mx-auto max-w-6xl space-y-4 px-4 sm:px-6 lg:px-8">
@@ -57,3 +61,37 @@ const formatDate = (date) => date
         </main>
     </AuthenticatedLayout>
 </template>
+
+<style>
+.article-rich-content > :first-child {
+    margin-top: 0;
+}
+
+.article-rich-content > :last-child {
+    margin-bottom: 0;
+}
+
+.article-rich-content ul,
+.article-rich-content ol {
+    padding-left: 1.5rem;
+}
+
+.article-rich-content ul {
+    list-style: disc;
+}
+
+.article-rich-content ol {
+    list-style: decimal;
+}
+
+.article-rich-content blockquote {
+    border-left: 3px solid #FE6504;
+    padding-left: 1rem;
+    color: #475569;
+}
+
+.article-rich-content a {
+    color: #07546d;
+    text-decoration: underline;
+}
+</style>
