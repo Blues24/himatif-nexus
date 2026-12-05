@@ -5,6 +5,7 @@ import { Head, Link } from '@inertiajs/vue3';
 
 const props = defineProps({
     articles: { type: Object, default: () => ({ data: [], links: [], total: 0 }) },
+    latestEvent: { type: Object, default: null },
 });
 
 const search = ref('');
@@ -31,7 +32,7 @@ const rows = computed(() => articleRows.value.filter((article) => {
     return matchesCategory && matchesSearch;
 }));
 
-const excerpt = (article) => contentText(article.text_konten).replace(/\s+/g, ' ').slice(0, 180);
+const excerpt = (article) => contentText(article.text_konten).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 180);
 const formatDate = (date) => date
     ? new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
     : 'Tanggal tidak tersedia';
@@ -48,6 +49,20 @@ const formatDate = (date) => date
                     <h1 class="text-3xl font-bold tracking-tight text-slate-900">Informasi</h1>
                     <p class="max-w-2xl text-slate-600">{{ articles.total }} artikel diterbitkan oleh tim Infokom.</p>
                 </header>
+
+                <section v-if="latestEvent" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                    <img v-if="latestEvent.gambar_kegiatan" :src="`/storage/${latestEvent.gambar_kegiatan}`" :alt="`Banner ${latestEvent.nama_kegiatan}`" class="h-52 w-full object-cover sm:h-64" />
+                    <div class="space-y-5 p-5 sm:p-7">
+                        <div><span class="inline-flex rounded-full bg-orange-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-orange-800">Kegiatan terbaru</span><h2 class="mt-3 text-2xl font-bold text-slate-900">{{ latestEvent.nama_kegiatan }}</h2><p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{{ latestEvent.deskripsi_kegiatan }}</p></div>
+                        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <div class="rounded-xl border border-slate-200 p-4"><span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Tanggal acara</span><strong class="mt-1 block text-sm text-slate-900">{{ formatDate(latestEvent.tanggal_pelaksanaan) }}</strong></div>
+                            <div class="rounded-xl border border-slate-200 p-4"><span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Waktu pelaksanaan</span><strong class="mt-1 block text-sm text-slate-900">{{ latestEvent.waktu_pelaksanaan || 'Belum diatur' }}</strong></div>
+                            <div class="rounded-xl border border-slate-200 p-4"><span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Lokasi kegiatan</span><strong class="mt-1 block text-sm text-slate-900">{{ latestEvent.lokasi_kegiatan || 'Belum diatur' }}</strong></div>
+                            <div class="rounded-xl border border-slate-200 p-4"><span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Target sasaran</span><strong class="mt-1 block text-sm text-slate-900">{{ latestEvent.target_sasaran || 'Belum diatur' }}</strong></div>
+                        </div>
+                        <a v-if="latestEvent.tautan_pendaftaran" :href="latestEvent.tautan_pendaftaran" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#FE6504] px-5 py-3 text-sm font-semibold text-[#073747] hover:bg-orange-600">Daftar sekarang / isi formulir</a>
+                    </div>
+                </section>
 
                 <section class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row">
                     <label class="flex-1"><span class="sr-only">Cari artikel</span><input v-model="search" type="search" placeholder="Cari judul atau isi artikel" class="w-full rounded-lg border-slate-300 text-sm focus:border-emerald-700 focus:ring-emerald-700" /></label>

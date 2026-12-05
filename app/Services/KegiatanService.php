@@ -15,6 +15,10 @@ class KegiatanService extends BaseService
         'nama_kegiatan',
         'deskripsi_kegiatan',
         'tanggal_pelaksanaan',
+        'waktu_pelaksanaan',
+        'lokasi_kegiatan',
+        'target_sasaran',
+        'tautan_pendaftaran',
         'status_kegiatan',
         'gambar_kegiatan',
     ];
@@ -56,6 +60,16 @@ class KegiatanService extends BaseService
             ->where('tanggal_pelaksanaan', '>=', now()->toDateString())
             ->orderBy('tanggal_pelaksanaan', 'asc')
             ->get();
+    }
+
+    public function featured(): ?Kegiatan
+    {
+        return Kegiatan::query()
+            ->where('tanggal_pelaksanaan', '>=', now()->toDateString())
+            ->orderBy('tanggal_pelaksanaan')
+            ->orderBy('kegiatan_id')
+            ->first()
+            ?? Kegiatan::query()->latest('tanggal_pelaksanaan')->latest('kegiatan_id')->first();
     }
 
     /**

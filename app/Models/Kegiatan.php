@@ -22,6 +22,10 @@ class Kegiatan extends Model
         'nama_kegiatan',
         'deskripsi_kegiatan',
         'tanggal_pelaksanaan',
+        'waktu_pelaksanaan',
+        'lokasi_kegiatan',
+        'target_sasaran',
+        'tautan_pendaftaran',
         'status_kegiatan',
         'gambar_kegiatan',
     ];
