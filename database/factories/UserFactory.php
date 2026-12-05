@@ -21,6 +21,7 @@ class UserFactory extends Factory
         return [
             'user_uuid' => fake()->uuid(),
             'nama' => fake()->name(),
+            'username' => fake()->unique()->userName(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => 'password',

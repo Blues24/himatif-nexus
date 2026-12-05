@@ -20,21 +20,25 @@ class UserSeeder extends Seeder
                 'role' => 'BPH',
                 'nama' => 'Admin BPH',
                 'email' => 'bph@himatif.test',
+                'username' => 'bph',
             ],
             [
                 'role' => 'Portal',
                 'nama' => 'Admin Manset',
                 'email' => 'manset@himatif.test',
+                'username' => 'manset',
             ],
             [
                 'role' => 'Danus Shop',
                 'nama' => 'Admin Danus',
                 'email' => 'danus@himatif.test',
+                'username' => 'danus',
             ],
             [
                 'role' => 'Infokom',
                 'nama' => 'Admin Infokom',
                 'email' => 'infokom@himatif.test',
+                'username' => 'infokom',
             ],
         ];
 
@@ -51,6 +55,7 @@ class UserSeeder extends Seeder
 
             $user->role_id = $role->role_id;
             $user->nama = $account['nama'];
+            $user->username = $account['username'];
             $user->password = $password;
             $user->email_verified_at ??= now();
             $user->save();
