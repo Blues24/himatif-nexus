@@ -26,17 +26,27 @@ use Inertia\Inertia;
 |--------------------------------------------------------------------------|
 */
 
-Route::get('/', function () {
-    return Inertia::render('Dashboard');
-})->name('beranda');
+$renderBeranda = function (KegiatanService $kegiatanService, FormatifService $formatifService) {
+    return Inertia::render('Dashboard', [
+        'latestKegiatans' => fn () => $kegiatanService->all(
+            fn ($query) => $query->latest()->limit(4)
+        ),
+        'latestArticles' => fn () => $formatifService->all(
+            fn ($query) => $query
+                ->where('status', 'publish')
+                ->latest()
+                ->limit(4)
+        ),
+    ]);
+};
+
+Route::get('/', $renderBeranda)->name('beranda');
 
 Route::get('/beranda', function () {
     return redirect()->route('beranda');
 })->name('beranda.alt');
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->name('dashboard');
+Route::get('/dashboard', $renderBeranda)->name('dashboard');
 
 /*
 |--------------------------------------------------------------------------|
