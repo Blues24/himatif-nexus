@@ -157,7 +157,7 @@ const scrollToTop = () => {
                     <ul class="space-y-2.5 text-xs">
                         <li>
                             <Link
-                                :href="route('dashboard')"
+                                :href="route('beranda')"
                                 class="text-slate-400 hover:text-[#F95700] transition inline-block"
                             >
                                 Beranda
@@ -320,8 +320,7 @@ const scrollToTop = () => {
 
                 <div class="flex items-center gap-4">
                     <span class="text-[11px] text-slate-500 hidden md:inline">
-                        Dikembangkan oleh Divisi Humas (Subdivisi INFOKOM)
-                        HIMATIF POLINDRA
+                        Dikembangkan oleh: Divisi Humas (Subdivisi INFOKOM) & Divisi Riset Teknologi HIMATIF POLINDRA
                     </span>
                     <button
                         type="button"

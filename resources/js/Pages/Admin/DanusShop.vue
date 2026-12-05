@@ -2,7 +2,8 @@
 import { computed, ref } from "vue";
 import { Head, router, useForm, usePoll } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
-import AdminFormTransition from "@/Components/Admin/AdminFormTransition.vue";
+import { resolveStorageUrl } from "@/utils/storageUrl";
+import { normalizeWhatsappNumber } from "@/utils/whatsapp";
 
 const props = defineProps({
     products: { type: Object, default: () => ({ data: [] }) },
@@ -38,18 +39,30 @@ const products = computed(() => (props.products.data || []).map((product) => {
         desc: product.deskripsi_produk || "Belum ada deskripsi",
         price: Number(product.harga_produk),
         stock: Number(product.stok_produk),
-        image: product.gambar_produk,
+        image: resolveStorageUrl(product.gambar_produk),
     };
 }));
 
-const incomingOrders = computed(() => (props.orders.data || []).map((order) => ({
-    id: order.transaksi_id,
-    buyer: order.user?.nama || "Pengguna",
-    nim: order.user?.email || "—",
-    item: (order.produk || []).map((product) => `${product.nama_produk} × ${product.pivot?.quantity || 1}`).join(", ") || "Detail produk tidak tersedia",
-    total: order.total_bayar,
-    status: order.status_transaksi === "menunggu" ? "Menunggu verifikasi" : "Sudah diambil",
-})));
+const brokenImages = ref({});
+const markImageBroken = (id) => {
+    brokenImages.value = { ...brokenImages.value, [id]: true };
+};
+
+const incomingOrders = computed(() => (props.orders.data || []).map((order) => {
+    const normalizedWa = normalizeWhatsappNumber(order.no_whatsapp);
+
+    return {
+        id: order.transaksi_id,
+        buyer: order.nama_pemesan || order.user?.nama || "Pengguna",
+        nim: order.nim_kelas || order.user?.email || "—",
+        whatsapp: order.no_whatsapp || "—",
+        whatsappUrl: normalizedWa ? `https://wa.me/${normalizedWa}` : null,
+        notes: order.catatan || "",
+        item: (order.produk || []).map((product) => `${product.nama_produk} × ${product.pivot?.quantity || 1}`).join(", ") || "Detail produk tidak tersedia",
+        total: order.total_bayar,
+        status: order.status_transaksi === "menunggu" ? "Menunggu verifikasi" : "Sudah diambil",
+    };
+}));
 
 const getProductStatus = (stock) => {
     if (stock <= 0) return { label: "Habis", class: "status-danger" };
@@ -162,7 +175,7 @@ const verifyOrder = (order) => {
         :class="{ active: activeTab === 'pesanan' }"
         @click="activeTab = 'pesanan'"
       >
-        Pesanan masuk <span class="order-count-badge">{{ pendingOrdersCount }}</span>
+        Pesanan masuk · {{ incomingOrders.length }}
       </button>
     </div>
 
@@ -219,8 +232,15 @@ const verifyOrder = (order) => {
                                         <div
                                             class="d-flex align-items-center gap-3"
                                         >
-                                            <div class="prod-avatar">
-                                                {{ item.code }}
+                                            <div class="prod-avatar overflow-hidden">
+                                                <img
+                                                    v-if="item.image && !brokenImages[item.id]"
+                                                    :src="item.image"
+                                                    :alt="item.name"
+                                                    class="w-100 h-100 object-fit-cover"
+                                                    @error="markImageBroken(item.id)"
+                                                />
+                                                <span v-else>{{ item.code }}</span>
                                             </div>
                                             <div>
                                                 <div
@@ -327,7 +347,10 @@ const verifyOrder = (order) => {
                                 placeholder="Contoh: Kaos HIMATIF"
                                 required
                             />
-                        </label>
+                            <div v-if="form.errors.nama_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                                {{ form.errors.nama_produk }}
+                            </div>
+                        </div>
 
                         <div class="form-two-columns">
                                 <label>Harga (Rp)
@@ -338,8 +361,14 @@ const verifyOrder = (order) => {
                                     class="custom-input"
                                     required
                                 />
-                                </label>
-                                <label>Stok
+                                <div v-if="form.errors.harga_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                                    {{ form.errors.harga_produk }}
+                                </div>
+                            </div>
+                            <div class="col-5">
+                                <label class="form-label custom-label"
+                                    >Stok</label
+                                >
                                 <input
                                     v-model="form.stock"
                                     type="number"
@@ -347,7 +376,10 @@ const verifyOrder = (order) => {
                                     class="custom-input"
                                     required
                                 />
-                                </label>
+                                <div v-if="form.errors.stok_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                                    {{ form.errors.stok_produk }}
+                                </div>
+                            </div>
                         </div>
 
                         <label>Deskripsi
@@ -357,10 +389,30 @@ const verifyOrder = (order) => {
                                 class="custom-input"
                                 placeholder="Bahan, ukuran, dan keterangan lain"
                             ></textarea>
-                        </label>
+                            <div v-if="form.errors.deskripsi_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                                {{ form.errors.deskripsi_produk }}
+                            </div>
+                        </div>
 
-                        <label>Foto produk<input type="file" accept="image/jpeg,image/png,image/webp" @change="handleFileChange" /><small>{{ form.imageName || 'JPG, PNG, atau WebP; maksimal 2 MB.' }}</small></label>
-                        <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau foto produk" class="admin-upload-preview" />
+                        <div class="mb-3">
+                          <label class="form-label custom-label">Gambar produk</label>
+                          <label class="upload-dropzone d-flex flex-column align-items-center justify-content-center text-center">
+                            <input type="file" class="d-none" accept=".jpg,.jpeg,.png" @change="handleFileChange" />
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" stroke-width="2" class="mb-1">
+                              <path d="M12 19V5M5 12l7-7 7 7" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <div style="font-size: 12.5px;">
+                              <span class="fw-semibold" style="color: #00A3FF;">Pilih file</span>
+                              <span class="text-secondary"> atau seret ke sini</span>
+                            </div>
+                            <div class="text-secondary" style="font-size: 11px;">
+                              {{ form.imageName || 'JPG atau PNG, maks. 2 MB' }}
+                            </div>
+                          </label>
+                          <div v-if="form.errors.gambar_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                            {{ form.errors.gambar_produk }}
+                          </div>
+                        </div>
 
                         <div class="admin-form-actions">
                           <button type="submit" class="admin-button primary" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : isEditing ? 'Simpan perubahan' : 'Simpan produk' }}</button>
@@ -401,10 +453,25 @@ const verifyOrder = (order) => {
                                     class="text-secondary"
                                     style="font-size: 11.5px"
                                 >
-                                    NIM {{ order.nim }}
+                                    {{ order.nim }} ·
+                                    <a
+                                        v-if="order.whatsappUrl"
+                                        :href="order.whatsappUrl"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-success text-decoration-none fw-semibold"
+                                    >
+                                        WA: {{ order.whatsapp }}
+                                    </a>
+                                    <span v-else>WA: {{ order.whatsapp }}</span>
                                 </div>
                             </td>
-                            <td>{{ order.item }}</td>
+                            <td>
+                                <div>{{ order.item }}</div>
+                                <div v-if="order.notes" class="text-secondary" style="font-size: 11.5px">
+                                    Catatan: {{ order.notes }}
+                                </div>
+                            </td>
                             <td class="fw-medium">
                                 {{ formatRupiah(order.total) }}
                             </td>

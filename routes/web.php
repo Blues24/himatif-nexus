@@ -26,23 +26,27 @@ use Inertia\Inertia;
 |--------------------------------------------------------------------------|
 */
 
-Route::get('/', function () {
-    return Inertia::render('Dashboard');
-})->name('beranda');
+$renderBeranda = function (KegiatanService $kegiatanService, FormatifService $formatifService) {
+    return Inertia::render('Dashboard', [
+        'latestKegiatans' => fn () => $kegiatanService->all(
+            fn ($query) => $query->latest()->limit(4)
+        ),
+        'latestArticles' => fn () => $formatifService->all(
+            fn ($query) => $query
+                ->where('status', 'publish')
+                ->latest()
+                ->limit(4)
+        ),
+    ]);
+};
+
+Route::get('/', $renderBeranda)->name('beranda');
 
 Route::get('/beranda', function () {
-    return Inertia::render('Dashboard');
+    return redirect()->route('beranda');
 })->name('beranda.alt');
 
-Route::get('/dashboard', function () {
-    $user = auth()->user();
-
-    if ($user !== null && $user->isAdmin()) {
-        return redirect()->route('admin.dashboard.index');
-    }
-
-    return redirect()->route('beranda');
-})->name('dashboard');
+Route::get('/dashboard', $renderBeranda)->name('dashboard');
 
 /*
 |--------------------------------------------------------------------------|
@@ -101,6 +105,20 @@ Route::get('/penyewaan-inventaris', function (InventarisService $service) {
     ]);
 })->name('penyewaan-inventaris');
 
+Route::get('/penyewaan-inventaris/{id}', function (int $id, InventarisService $service) {
+    $item = $service->findOrFail($id);
+
+    return Inertia::render('Inventory/Show', [
+        'item' => $item->only([
+            'inventaris_id',
+            'nama_barang',
+            'stok',
+            'kondisi',
+            'gambar_barang',
+        ]),
+    ]);
+})->whereNumber('id')->name('penyewaan-inventaris.show');
+
 Route::get('/penyewaan-alat', function () {
     return redirect()->route('penyewaan-inventaris');
 });
@@ -124,10 +142,11 @@ Route::controller(ProdukController::class)->group(function () {
     Route::get('/produk/{id}', 'show')->whereNumber('id')->name('produk.show');
 });
 
-// Danus Shop: transaction history (auth required)
+// Danus Shop: public order submission; transaction history requires auth
+Route::post('/transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
-    Route::post('/transaksi', [TransaksiController::class, 'store'])->name('transaksi.store');
     Route::get('/transaksi/{id}', [TransaksiController::class, 'show'])->name('transaksi.show');
     Route::post('/transaksi/{id}/confirm', [TransaksiController::class, 'confirm'])->name('transaksi.confirm');
 });
@@ -161,6 +180,7 @@ Route::controller(FormatifController::class)->group(function () {
 
 Route::get('/inventaris', [InventarisController::class, 'index'])->name('inventaris.index');
 Route::get('/penyewaan', [PenyewaanAlatController::class, 'index'])->name('penyewaan.index');
+Route::post('/penyewaan', [PenyewaanAlatController::class, 'store'])->name('penyewaan.store');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // Kegiatan Admin/Auth Writes
@@ -179,7 +199,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Penyewaan Alat CRUD
     Route::get('/penyewaan/create', [PenyewaanAlatController::class, 'create'])->name('penyewaan.create');
-    Route::post('/penyewaan', [PenyewaanAlatController::class, 'store'])->name('penyewaan.store');
     Route::get('/penyewaan/{penyewaan}/edit', [PenyewaanAlatController::class, 'edit'])->name('penyewaan.edit');
     Route::put('/penyewaan/{penyewaan}', [PenyewaanAlatController::class, 'update'])->name('penyewaan.update');
     Route::delete('/penyewaan/{penyewaan}', [PenyewaanAlatController::class, 'destroy'])->name('penyewaan.destroy');

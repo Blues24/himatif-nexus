@@ -1,7 +1,8 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
-import { Head, Link, useForm } from "@inertiajs/vue3";
+import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
+import { resolveStorageUrl } from "@/utils/storageUrl";
 
 const props = defineProps({
     products: {
@@ -17,6 +18,16 @@ const props = defineProps({
         default: () => [],
     },
 });
+
+const page = usePage();
+const canManageProducts = computed(() =>
+    ["bph", "danus"].includes(page.props.auth?.user?.role_slug),
+);
+
+const brokenImages = ref({});
+const markImageBroken = (id) => {
+    brokenImages.value = { ...brokenImages.value, [id]: true };
+};
 
 // State Kategori, Filter, Pencarian, & Urutan
 const activeCategory = ref("Semua");
@@ -34,14 +45,14 @@ const allProducts = computed(() => {
             category: "Produk HIMATIF",
             price: Number(p.harga_produk),
             priceFormatted: `Rp ${Number(p.harga_produk).toLocaleString("id-ID")}`,
-            stock: p.stok_produk,
+            stock: Number(p.stok_produk),
             stockStatus: p.stok_produk > 0 ? "Ready Stock" : "Habis",
             badge: p.stok_produk > 0 ? "Tersedia" : "Habis",
             badgeClass:
                 p.stok_produk > 0
                     ? "bg-emerald-600 text-white"
                     : "bg-red-600 text-white",
-            image: p.gambar_produk ? `/storage/${p.gambar_produk}` : null,
+            image: resolveStorageUrl(p.gambar_produk),
             placeholderIcon: "🛍️",
             placeholderLabel: "OFFICIAL MERCH",
             placeholderSub: "Danus HIMATIF",
@@ -52,6 +63,8 @@ const allProducts = computed(() => {
     }
     return [];
 });
+
+const featuredProducts = computed(() => allProducts.value.slice(0, 3));
 
 // Filter & Sortir Produk
 const filteredProducts = computed(() => {
@@ -85,42 +98,19 @@ const filteredProducts = computed(() => {
     return result;
 });
 
-// State modal dan checkout pesanan
-const selectedProduct = ref(null);
-const isModalOpen = ref(false);
-const orderQuantity = ref(1);
-const selectedSize = ref("L");
-const orderSubmitted = ref(false);
-const orderForm = useForm({ produk_id: null, quantity: 1 });
+// Smooth Scroll ke Katalog Merch
+const scrollToCatalog = () => {
+    const el = document.getElementById('katalog-merch');
+    if (el) {
+        const navHeight = 85;
+        const elementPosition = el.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - navHeight;
 
-const openOrderModal = (item) => {
-    selectedProduct.value = item;
-    orderQuantity.value = 1;
-    selectedSize.value = item.sizes?.[1] || "L";
-    orderSubmitted.value = false;
-    orderForm.reset();
-    orderForm.clearErrors();
-    isModalOpen.value = true;
-};
-
-const closeModal = () => {
-    isModalOpen.value = false;
-    selectedProduct.value = null;
-};
-
-const totalPrice = computed(() => selectedProduct.value ? selectedProduct.value.price * orderQuantity.value : 0);
-const totalPriceFormatted = computed(() => `Rp ${totalPrice.value.toLocaleString("id-ID")}`);
-
-const checkout = () => {
-    if (!selectedProduct.value) return;
-    orderForm.produk_id = selectedProduct.value.id;
-    orderForm.quantity = orderQuantity.value;
-    orderForm.post(route("transaksi.store"), {
-        preserveScroll: true,
-        onSuccess: () => {
-            orderSubmitted.value = true;
-        },
-    });
+        window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth',
+        });
+    }
 };
 </script>
 
@@ -178,13 +168,14 @@ const checkout = () => {
 
                             <!-- Tombol CTA & Status Toko -->
                             <div class="flex flex-wrap items-center gap-3 pt-2">
-                                <a
-                                    href="#katalog-merch"
-                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#F95700] hover:bg-orange-600 shadow-md shadow-orange-500/20 transition transform active:scale-95 select-none"
+                                <button
+                                    type="button"
+                                    @click="scrollToCatalog"
+                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-[#F95700] hover:bg-orange-600 shadow-md shadow-orange-500/20 transition transform active:scale-95 select-none cursor-pointer"
                                 >
                                     <span>Jelajahi Produk</span>
                                     <span>↓</span>
-                                </a>
+                                </button>
 
                                 <div
                                     class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 border border-white/15 text-xs sm:text-sm text-slate-200 font-medium"
@@ -200,12 +191,17 @@ const checkout = () => {
                                     >
                                 </div>
 
+                                <Link
+                                    v-if="$page.props.auth && $page.props.auth.user"
+                                    :href="route('transaksi.index')"
+                                    class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm text-slate-200 font-semibold transition"
+                                >
+                                    <span>Riwayat Pesanan</span>
+                                </Link>
+
                                 <!-- Tombol Kelola Produk jika Admin -->
                                 <Link
-                                    v-if="
-                                        $page.props.auth &&
-                                        $page.props.auth.user
-                                    "
+                                    v-if="canManageProducts"
                                     :href="route('produk.create')"
                                     class="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs sm:text-sm text-orange-400 font-bold transition"
                                 >
@@ -234,13 +230,28 @@ const checkout = () => {
 
                                 <!-- Baris Sorotan -->
                                 <div
+                                    v-if="featuredProducts.length > 0"
+                                    class="divide-y divide-white/10 text-xs sm:text-[13px] pt-1"
+                                >
+                                    <Link
+                                        v-for="item in featuredProducts"
+                                        :key="item.id"
+                                        :href="route('produk.show', item.id)"
+                                        class="w-full py-2.5 flex items-center justify-between gap-3 text-left text-slate-200 hover:text-orange-300 transition"
+                                    >
+                                        <span class="font-medium truncate">{{ item.title }}</span>
+                                        <span class="font-bold text-orange-400 shrink-0">{{ item.priceFormatted }}</span>
+                                    </Link>
+                                </div>
+                                <div
+                                    v-else
                                     class="divide-y divide-white/10 text-xs sm:text-[13px] pt-1"
                                 >
                                     <div
                                         class="py-2.5 flex items-center justify-between text-slate-200"
                                     >
                                         <span class="font-medium"
-                                            >Kaos & Apparel (Placeholder)</span
+                                            >Kaos & Apparel</span
                                         >
                                         <span class="font-bold text-orange-400"
                                             >Segera Hadir</span
@@ -250,8 +261,7 @@ const checkout = () => {
                                         class="py-2.5 flex items-center justify-between text-slate-200"
                                     >
                                         <span class="font-medium"
-                                            >Aksesoris & Lanyard
-                                            (Placeholder)</span
+                                            >Aksesoris & Lanyard</span
                                         >
                                         <span class="font-bold text-orange-400"
                                             >Segera Hadir</span
@@ -261,8 +271,7 @@ const checkout = () => {
                                         class="py-2.5 flex items-center justify-between text-slate-200"
                                     >
                                         <span class="font-medium"
-                                            >Stiker & Souvenir
-                                            (Placeholder)</span
+                                            >Stiker & Souvenir</span
                                         >
                                         <span class="font-bold text-orange-400"
                                             >Segera Hadir</span
@@ -287,7 +296,7 @@ const checkout = () => {
                 </div>
 
                 <!-- 2. Section Katalog Produk Merchandise -->
-                <div id="katalog-merch" class="space-y-6 pt-2">
+                <div id="katalog-merch" class="space-y-6 pt-2 scroll-mt-24">
                     <!-- Header Section & Search Bar -->
                     <div
                         class="flex flex-col md:flex-row md:items-end justify-between gap-4"
@@ -372,10 +381,11 @@ const checkout = () => {
                         v-if="filteredProducts.length > 0"
                         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6"
                     >
-                        <div
+                        <Link
                             v-for="item in filteredProducts"
                             :key="item.id"
-                            class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group"
+                            :href="route('produk.show', item.id)"
+                            class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group focus:outline-none focus:ring-2 focus:ring-[#F95700]"
                         >
                             <div>
                                 <!-- Thumbnail Gambar / Placeholder Gambar Elegan -->
@@ -384,11 +394,12 @@ const checkout = () => {
                                         class="relative overflow-hidden rounded-xl aspect-[16/11] bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center"
                                     >
                                         <img
-                                            v-if="item.image"
+                                            v-if="item.image && !brokenImages[item.id]"
                                             :src="item.image"
                                             :alt="item.title"
                                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
                                             loading="lazy"
+                                            @error="markImageBroken(item.id)"
                                         />
                                         <!-- Placeholder Gambar Merchandise -->
                                         <div
@@ -487,24 +498,22 @@ const checkout = () => {
                                 </div>
                             </div>
 
-                            <!-- Footer Kartu: Tombol Pesan -->
+                            <!-- Footer Kartu: Arahkan ke Form Pemesanan Produk -->
                             <div
-                                class="px-4 sm:px-5 pb-4 sm:pb-5 pt-1 flex items-center justify-between border-t border-slate-100"
+                                class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 flex items-center justify-between gap-2 border-t border-slate-100"
                             >
-                                <button
-                                    type="button"
-                                    @click="openOrderModal(item)"
+                                <span
                                     class="text-xs font-bold text-slate-900 group-hover:text-[#F95700] transition flex items-center gap-1.5"
                                 >
-                                    <span>Lihat detail dan pesan</span>
-                                </button>
+                                    <span>{{ item.stock > 0 ? "Pesan Produk" : "Lihat Produk" }}</span>
+                                </span>
                                 <span
                                     class="text-slate-400 group-hover:text-[#F95700] group-hover:translate-x-1 transition text-sm"
                                 >
                                     →
                                 </span>
                             </div>
-                        </div>
+                        </Link>
                     </div>
 
                     <!-- State Kosong jika Tidak Ada Produk -->
@@ -536,7 +545,7 @@ const checkout = () => {
                     </div>
                 </div>
 
-                <!-- 4. Keuntungan Berbelanja di HIMATIF Merch Shop -->
+                <!-- 3. Keuntungan Berbelanja di HIMATIF Merch Shop -->
                 <div
                     class="rounded-3xl bg-white border border-slate-200/90 p-6 sm:p-10 shadow-xs space-y-6 text-left"
                 >
@@ -609,222 +618,5 @@ const checkout = () => {
             </div>
         </div>
 
-        <!-- MODAL ORDER LANGSUNG KE WHATSAPP DANUS -->
-        <div
-            v-if="isModalOpen && selectedProduct"
-            class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4"
-            @click.self="closeModal"
-        >
-            <div
-                class="bg-white rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl border border-slate-200 transform transition-all animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col"
-            >
-                <!-- Header Gambar / Placeholder Modal -->
-                <div
-                    class="relative aspect-[16/9] w-full bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center shrink-0"
-                >
-                    <img
-                        v-if="selectedProduct.image"
-                        :src="selectedProduct.image"
-                        :alt="selectedProduct.title"
-                        class="w-full h-full object-cover"
-                    />
-                    <div
-                        v-else
-                        class="flex flex-col items-center justify-center text-center p-6 text-slate-300"
-                    >
-                        <span class="text-5xl mb-2">{{
-                            selectedProduct.placeholderIcon || "🛍️"
-                        }}</span>
-                        <span
-                            class="text-sm font-black tracking-wider uppercase text-white"
-                            >{{
-                                selectedProduct.placeholderLabel ||
-                                "OFFICIAL MERCH"
-                            }}</span
-                        >
-                        <span class="text-xs text-slate-400 mt-1 max-w-sm">{{
-                            selectedProduct.placeholderSub ||
-                            selectedProduct.category
-                        }}</span>
-                    </div>
-
-                    <!-- Tombol Tutup -->
-                    <button
-                        type="button"
-                        @click="closeModal"
-                        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 hover:bg-black text-white flex items-center justify-center transition shadow-lg text-sm"
-                    >
-                        ✕
-                    </button>
-
-                    <!-- Badge Kategori -->
-                    <div class="absolute bottom-4 left-4">
-                        <span
-                            class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider text-white shadow-md"
-                            :class="selectedProduct.badgeClass"
-                        >
-                            {{ selectedProduct.badge }}
-                        </span>
-                    </div>
-                </div>
-
-                <!-- Konten Modal (Scrollable) -->
-                <div class="p-6 sm:p-8 space-y-5 text-left overflow-y-auto">
-                    <!-- Judul & Harga -->
-                    <div>
-                        <span
-                            class="text-xs font-black tracking-widest text-[#F95700] uppercase block"
-                        >
-                            {{ selectedProduct.category }}
-                        </span>
-                        <h3
-                            class="text-xl sm:text-2xl font-black text-slate-900 mt-1 leading-snug"
-                        >
-                            {{ selectedProduct.title }}
-                        </h3>
-                        <div class="text-2xl font-black text-[#F95700] mt-2">
-                            {{ selectedProduct.priceFormatted }}
-                        </div>
-                    </div>
-
-                    <!-- Deskripsi & Fitur -->
-                    <div class="space-y-3">
-                        <p
-                            class="text-xs sm:text-sm text-slate-600 leading-relaxed"
-                        >
-                            {{ selectedProduct.desc }}
-                        </p>
-
-                        <!-- Poin Fitur -->
-                        <div
-                            class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5"
-                        >
-                            <h4
-                                class="text-xs font-bold text-slate-800 uppercase tracking-wide"
-                            >
-                                ✨ Keunggulan Produk:
-                            </h4>
-                            <ul
-                                class="text-xs text-slate-600 space-y-1 list-disc list-inside"
-                            >
-                                <li
-                                    v-for="(
-                                        feat, idx
-                                    ) in selectedProduct.features"
-                                    :key="idx"
-                                >
-                                    {{ feat }}
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <!-- Formulir Checkout WhatsApp -->
-                    <div class="space-y-4 pt-3 border-t border-slate-200">
-                        <!-- Pilihan Ukuran jika Pakaian -->
-                        <div v-if="selectedProduct.hasSize" class="space-y-1.5">
-                            <label
-                                class="block text-xs font-bold text-slate-700"
-                                >Pilih Ukuran Baju:</label
-                            >
-                            <div class="flex items-center gap-2">
-                                <button
-                                    v-for="size in selectedProduct.sizes"
-                                    :key="size"
-                                    type="button"
-                                    @click="selectedSize = size"
-                                    class="w-10 h-10 rounded-xl font-bold text-xs border transition"
-                                    :class="
-                                        selectedSize === size
-                                            ? 'bg-[#F95700] border-[#F95700] text-white shadow-sm'
-                                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
-                                    "
-                                >
-                                    {{ size }}
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Jumlah Pesanan (+ / -) -->
-                        <div class="space-y-1.5">
-                            <label
-                                class="block text-xs font-bold text-slate-700"
-                                >Jumlah Pesanan:</label
-                            >
-                            <div class="flex items-center gap-3">
-                                <div
-                                    class="flex items-center border border-slate-200 rounded-xl bg-white overflow-hidden shadow-xs"
-                                >
-                                    <button
-                                        type="button"
-                                        @click="
-                                            orderQuantity = Math.max(
-                                                1,
-                                                orderQuantity - 1,
-                                            )
-                                        "
-                                        class="px-3.5 py-2 hover:bg-slate-100 text-slate-700 font-bold text-sm transition"
-                                    >
-                                        −
-                                    </button>
-                                    <span
-                                        class="px-4 py-2 text-xs font-bold text-slate-900 border-x border-slate-100 min-w-[40px] text-center"
-                                    >
-                                        {{ orderQuantity }}
-                                    </span>
-                                    <button
-                                        type="button"
-                                        @click="
-                                            orderQuantity = Math.min(
-                                                selectedProduct.stock || 99,
-                                                orderQuantity + 1,
-                                            )
-                                        "
-                                        class="px-3.5 py-2 hover:bg-slate-100 text-slate-700 font-bold text-sm transition"
-                                    >
-                                        +
-                                    </button>
-                                </div>
-                                <span class="text-xs text-slate-400">
-                                    (Tersedia {{ selectedProduct.stock }} pcs)
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Ringkasan total pesanan -->
-                        <div
-                            class="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                        >
-                            <div>
-                                <span class="text-[11px] text-slate-500 block"
-                                    >Total Pembayaran:</span
-                                >
-                                <span
-                                    class="text-xl font-black text-[#F95700]"
-                                    >{{ totalPriceFormatted }}</span
-                                >
-                            </div>
-
-                            <button
-                                type="button"
-                                v-if="$page.props.auth && $page.props.auth.user"
-                                @click="checkout"
-                                class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/25 transition transform active:scale-95"
-                                :disabled="orderForm.processing || orderSubmitted || selectedProduct.stock < 1"
-                            >
-                                <span>{{ orderSubmitted ? 'Pesanan tercatat' : orderForm.processing ? 'Mencatat pesanan…' : 'Pesan Sekarang' }}</span>
-                            </button>
-                            <Link
-                                v-else
-                                :href="route('login')"
-                                class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs sm:text-sm transition"
-                            >Masuk untuk memesan</Link>
-                        </div>
-                        <p v-if="orderForm.errors.quantity || orderForm.errors.produk_id" class="text-sm text-red-600" role="alert">{{ orderForm.errors.quantity || orderForm.errors.produk_id }}</p>
-                        <p v-if="orderSubmitted" class="text-sm font-semibold text-emerald-700" role="status">Pesananmu tercatat. Danus akan mengonfirmasinya.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
     </AuthenticatedLayout>
 </template>

@@ -2,10 +2,25 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref, onMounted, onUnmounted } from "vue";
+import { buildHomeActivities } from "@/utils/homeFeed";
+
+const props = defineProps({
+    latestKegiatans: { type: Array, default: () => [] },
+    latestArticles: { type: Array, default: () => [] },
+});
 
 const page = usePage();
 const user = computed(() => page.props.auth?.user || { name: "Tamu" });
 const isLoggedIn = computed(() => !!page.props.auth?.user);
+const canManageContent = computed(() =>
+    ["bph", "infokom"].includes(page.props.auth?.user?.role_slug),
+);
+
+const activityFilter = ref("semua");
+const brokenImages = ref({});
+const markImageBroken = (key) => {
+    brokenImages.value = { ...brokenImages.value, [key]: true };
+};
 
 // Data Galeri Dokumentasi (Bangga Menjadi Bagian Dari Kami)
 const galleryPhotos = [
@@ -121,6 +136,21 @@ onUnmounted(() => {
     stopAutoScroll();
 });
 
+// Smooth Scroll ke Fitur / Layanan
+const scrollToLayanan = () => {
+    const el = document.getElementById('layanan');
+    if (el) {
+        const navHeight = 85;
+        const elementPosition = el.getBoundingClientRect().top;
+        const offsetPosition = elementPosition + window.pageYOffset - navHeight;
+
+        window.scrollTo({
+            top: offsetPosition,
+            behavior: 'smooth',
+        });
+    }
+};
+
 // Data Layanan HIMATIF (Fitur Yang Tersedia - Sesuai Mockup Referensi)
 const himatifServices = [
     {
@@ -157,41 +187,35 @@ const himatifServices = [
     },
 ];
 
-// Data Aktivitas / Program Kerja Terkini (4 Kolom Sesuai Mockup)
-const activities = [
+// Data Aktivitas / Program Kerja & Informasi Terkini tersinkronisasi dari database
+const activities = computed(() =>
+    buildHomeActivities(
+        props.latestKegiatans,
+        props.latestArticles,
+        activityFilter.value,
+        4,
+    ),
+);
+
+const activityFilterOptions = computed(() => [
     {
-        title: "Seminar Teknologi: The Rise of AI & Modern Software Engineering",
-        desc: "Seminar nasional mengupas tren AI, cloud architecture, dan strategi karir tech.",
-        date: "15 Des 2026",
-        location: "Auditorium POLINDRA",
-        status: "Akan Datang",
-        image: "/images/aktivitas-iconfest.png",
+        value: "semua",
+        label: "Semua",
+        count:
+            (props.latestKegiatans?.length || 0) +
+            (props.latestArticles?.length || 0),
     },
     {
-        title: "Workshop Hands-On: Web Development & Cloud Deployment",
-        desc: "Pelatihan intensif live-coding web modern dan deployment praktis server cloud.",
-        date: "22 Des 2026",
-        location: "Lab Komputer 2",
-        status: "Akan Datang",
-        image: "/images/aktivitas-workshop.png",
+        value: "kegiatan",
+        label: "Kegiatan",
+        count: props.latestKegiatans?.length || 0,
     },
     {
-        title: "IT Cast: Podcast & Tech Talk Series Mahasiswa",
-        desc: "Bincang santai inspiratif seputar tips magang industri software dan tech career.",
-        date: "12 Okt 2026",
-        location: "YouTube HIMATIF",
-        status: "Selesai Terlaksana",
-        image: "/images/aktivitas-itcast.png",
+        value: "informasi",
+        label: "Informasi",
+        count: props.latestArticles?.length || 0,
     },
-    {
-        title: "LKMM-D: Latihan Kepemimpinan Mahasiswa Dasar 2026",
-        desc: "Kaderisasi kepemimpinan formal, manajemen organisasi, dan perancangan proker.",
-        date: "18 - 20 Okt 2026",
-        location: "Kampus POLINDRA",
-        status: "Selesai Terlaksana",
-        image: "/images/galeri-3.png",
-    },
-];
+]);
 </script>
 
 <template>
@@ -206,10 +230,7 @@ const activities = [
                 class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 space-y-8"
             >
                 <!-- Status Bar Admin jika Login -->
-                <div
-                    v-if="isLoggedIn"
-                    class="p-3.5 px-5 rounded-2xl bg-slate-900 text-white flex items-center justify-between text-xs sm:text-sm shadow-md"
-                >
+                <div v-if="isLoggedIn" class="p-3.5 px-5 rounded-2xl bg-slate-900 text-white flex flex-wrap gap-2 items-center justify-between text-xs sm:text-sm shadow-md">
                     <div class="flex items-center gap-2.5">
                         <span
                             class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"
@@ -222,12 +243,14 @@ const activities = [
                             (Sesi Admin Aktif)</span
                         >
                     </div>
-                    <Link
-                        :href="route('profile.edit')"
-                        class="text-xs font-semibold px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition"
-                    >
-                        Kelola Akun
-                    </Link>
+                    <div class="flex items-center gap-2">
+                        <Link :href="route('admin.dashboard.index')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#F95700] hover:bg-orange-600 text-white transition shadow-xs">
+                            Buka Panel Admin →
+                        </Link>
+                        <Link :href="route('profile.edit')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                            Kelola Akun
+                        </Link>
+                    </div>
                 </div>
 
                 <!-- 1. Hero Section dengan Foto Pengurus (Background + Opacity) & Teks HTML di Atasnya -->
@@ -291,16 +314,15 @@ const activities = [
                             </p>
 
                             <!-- Tombol Aksi Hero -->
-                            <div
-                                class="pt-2 flex flex-wrap gap-3 sm:gap-4 items-center"
-                            >
-                                <a
-                                    href="#layanan"
-                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-[#F95700] to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md shadow-orange-500/25 transition transform active:scale-95"
+                            <div class="pt-2 flex flex-wrap gap-3 sm:gap-4 items-center">
+                                <button
+                                    type="button"
+                                    @click="scrollToLayanan"
+                                    class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-[#F95700] to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md shadow-orange-500/25 transition transform active:scale-95 select-none cursor-pointer"
                                 >
                                     <span>Jelajahi Program</span>
                                     <span>→</span>
-                                </a>
+                                </button>
                                 <Link
                                     :href="route('kegiatan.index')"
                                     class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-slate-800 bg-white hover:bg-slate-50 border border-slate-200/90 shadow-xs hover:shadow transition transform active:scale-95"
@@ -726,11 +748,11 @@ const activities = [
                     </div>
                 </div>
 
-                <!-- 4. AKTIVITAS - Program Kerja & Informasi Terkini (Sesuai Mockup) -->
+                <!-- 4. AKTIVITAS - Program Kerja & Informasi Terkini (Tersinkronisasi dengan Halaman Informasi & Kegiatan) -->
                 <div id="agenda" class="space-y-6 pt-4">
                     <!-- Section Header -->
                     <div
-                        class="flex flex-col sm:flex-row sm:items-end justify-between gap-3"
+                        class="flex flex-col md:flex-row md:items-end justify-between gap-4"
                     >
                         <div>
                             <span
@@ -741,57 +763,134 @@ const activities = [
                             <h2
                                 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mt-1"
                             >
-                                Program Kerja & Informasi Terkini
+                                Program Kerja &amp; Informasi Terkini
                             </h2>
                         </div>
-                        <Link
-                            :href="route('kegiatan.index')"
-                            class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#F95700] hover:text-orange-700 transition group"
-                        >
-                            <span>Lihat Semua Agenda</span>
-                            <span
-                                class="group-hover:translate-x-1 transition-transform"
-                                >→</span
+                        <div class="flex flex-wrap items-center gap-4">
+                            <Link
+                                :href="route('kegiatan.index')"
+                                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#F95700] hover:text-orange-700 transition group"
                             >
-                        </Link>
+                                <span>Lihat Semua Agenda</span>
+                                <span
+                                    class="group-hover:translate-x-1 transition-transform"
+                                    >→</span
+                                >
+                            </Link>
+                            <Link
+                                :href="route('informasi')"
+                                class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#F95700] transition group"
+                            >
+                                <span>Lihat Semua Informasi</span>
+                                <span
+                                    class="group-hover:translate-x-1 transition-transform"
+                                    >→</span
+                                >
+                            </Link>
+                        </div>
+                    </div>
+
+                    <!-- Filter Pills -->
+                    <div
+                        class="flex items-center gap-2 overflow-x-auto pb-1 select-none"
+                    >
+                        <button
+                            v-for="option in activityFilterOptions"
+                            :key="option.value"
+                            type="button"
+                            @click="activityFilter = option.value"
+                            class="shrink-0 px-4 py-2 rounded-full text-xs font-bold transition-all duration-200"
+                            :class="
+                                activityFilter === option.value
+                                    ? 'bg-slate-900 text-white shadow-sm'
+                                    : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80'
+                            "
+                        >
+                            {{ option.label }} ({{ option.count }})
+                        </button>
                     </div>
 
                     <!-- 4 Cards Grid -->
                     <div
-                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+                        v-if="activities.length > 0"
+                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6"
                     >
-                        <div
+                        <Link
                             v-for="item in activities"
-                            :key="item.title"
-                            class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-lg transition-all duration-300 overflow-hidden flex flex-col justify-between group"
+                            :key="item.key"
+                            :href="
+                                item.type === 'kegiatan'
+                                    ? route('kegiatan.show', item.id)
+                                    : route('informasi.show', item.id)
+                            "
+                            class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer"
                         >
                             <div>
                                 <!-- Image Thumbnail -->
                                 <div class="p-3 pb-0">
                                     <div
-                                        class="relative overflow-hidden rounded-xl aspect-[16/10] bg-slate-100"
+                                        class="relative overflow-hidden rounded-xl aspect-[16/10] bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center"
                                     >
                                         <img
+                                            v-if="
+                                                item.image &&
+                                                !brokenImages[item.key]
+                                            "
                                             :src="item.image"
                                             :alt="item.title"
                                             class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                            loading="lazy"
+                                            @error="markImageBroken(item.key)"
                                         />
+                                        <div
+                                            v-else
+                                            class="flex flex-col items-center justify-center text-center p-4 text-slate-300"
+                                        >
+                                            <span class="text-3xl mb-1">{{
+                                                item.placeholderIcon
+                                            }}</span>
+                                            <span
+                                                class="text-[11px] font-black tracking-wider uppercase text-slate-200"
+                                            >
+                                                {{ item.placeholderLabel }}
+                                            </span>
+                                            <span
+                                                class="text-[10px] text-slate-400 mt-0.5 truncate max-w-[190px]"
+                                            >
+                                                {{ item.placeholderSub }}
+                                            </span>
+                                        </div>
+
+                                        <div class="absolute top-2.5 left-2.5">
+                                            <span
+                                                class="inline-block px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] shadow-sm uppercase tracking-wider"
+                                                :class="item.badgeClass"
+                                            >
+                                                {{ item.badgeText }}
+                                            </span>
+                                        </div>
+                                        <div class="absolute top-2.5 right-2.5">
+                                            <span
+                                                class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-900/80 text-white border border-white/20"
+                                            >
+                                                {{ item.typeLabel }}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
 
                                 <!-- Card Content -->
-                                <div class="p-4 space-y-2">
+                                <div class="p-4 sm:p-5 space-y-2">
                                     <div
                                         class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500"
                                     >
                                         <span>📅</span>
-                                        <span
-                                            >{{ item.date }} •
-                                            {{ item.location }}</span
-                                        >
+                                        <span class="truncate">
+                                            {{ item.date }} · {{ item.meta }}
+                                        </span>
                                     </div>
                                     <h3
-                                        class="text-sm font-bold text-slate-900 group-hover:text-[#F95700] transition line-clamp-2 leading-snug"
+                                        class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#F95700] transition line-clamp-2 leading-snug"
                                     >
                                         {{ item.title }}
                                     </h3>
@@ -805,18 +904,12 @@ const activities = [
 
                             <!-- Card Footer -->
                             <div
-                                class="px-4 pb-4 pt-1 flex items-center justify-between border-t border-slate-100"
+                                class="px-4 sm:px-5 pb-4 sm:pb-5 pt-3 flex items-center justify-between border-t border-slate-100"
                             >
                                 <span
-                                    class="text-xs font-bold"
-                                    :class="
-                                        item.status.includes('Selesai') ||
-                                        item.status.includes('Sisa')
-                                            ? 'text-[#F95700]'
-                                            : 'text-slate-600'
-                                    "
+                                    class="text-xs font-bold text-[#F95700] group-hover:underline"
                                 >
-                                    {{ item.status }}
+                                    {{ item.footerLabel }}
                                 </span>
                                 <span
                                     class="text-slate-400 group-hover:text-[#F95700] group-hover:translate-x-1 transition text-sm"
@@ -824,12 +917,62 @@ const activities = [
                                     →
                                 </span>
                             </div>
+                        </Link>
+                    </div>
+
+                    <!-- State Kosong -->
+                    <div
+                        v-else
+                        class="text-center py-12 bg-white rounded-3xl border border-slate-200/80 p-8"
+                    >
+                        <div class="text-4xl mb-3">
+                            {{
+                                activityFilter === "informasi" ? "📰" : "📅"
+                            }}
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-800">
+                            {{
+                                activityFilter === "informasi"
+                                    ? "Belum ada informasi yang diterbitkan"
+                                    : activityFilter === "kegiatan"
+                                      ? "Belum ada agenda kegiatan"
+                                      : "Belum ada aktivitas maupun informasi terkini"
+                            }}
+                        </h3>
+                        <p
+                            class="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto"
+                        >
+                            Data yang diterbitkan pada halaman Informasi maupun
+                            Kegiatan akan muncul otomatis di sini.
+                        </p>
+                        <div
+                            class="mt-4 flex flex-wrap items-center justify-center gap-2"
+                        >
+                            <button
+                                v-if="activityFilter !== 'semua'"
+                                type="button"
+                                @click="activityFilter = 'semua'"
+                                class="px-4 py-2 rounded-xl bg-orange-500 text-white font-bold text-xs hover:bg-orange-600 transition"
+                            >
+                                Lihat Semua
+                            </button>
+                            <Link
+                                v-if="canManageContent"
+                                :href="
+                                    activityFilter === 'informasi'
+                                        ? route('admin.informasi.index')
+                                        : route('admin.kegiatan.index')
+                                "
+                                class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition"
+                            >
+                                Kelola Konten di Admin →
+                            </Link>
                         </div>
                     </div>
                 </div>
 
                 <!-- 5. FITUR YANG TERSEDIA (Layanan HIMATIF - Sesuai Mockup) -->
-                <div id="layanan" class="pt-6 space-y-6">
+                <div id="layanan" class="pt-6 space-y-6 scroll-mt-24">
                     <div>
                         <span
                             class="text-xs sm:text-sm font-black tracking-widest text-[#F95700] uppercase"

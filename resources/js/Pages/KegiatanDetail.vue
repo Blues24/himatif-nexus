@@ -270,7 +270,7 @@ const shareToWhatsApp = () => {
                         class="flex items-center gap-2 text-xs sm:text-sm text-slate-500 font-medium"
                     >
                         <Link
-                            :href="route('dashboard')"
+                            :href="route('beranda')"
                             class="hover:text-orange-600 transition"
                             >Beranda</Link
                         >
@@ -647,60 +647,8 @@ const shareToWhatsApp = () => {
                         </div>
                     </main>
 
-                    <!-- Kolom Kanan: Status Pendaftaran, Narahubung & Kegiatan Lainnya -->
+                    <!-- Kolom Kanan: Narahubung & Kegiatan Lainnya -->
                     <aside class="lg:col-span-4 space-y-6">
-                        <!-- Card Status & Pendaftaran -->
-                        <div
-                            class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-md space-y-4"
-                        >
-                            <div>
-                                <span
-                                    class="text-[10px] font-black uppercase tracking-wider text-slate-400"
-                                    >Status Registrasi</span
-                                >
-                                <div
-                                    class="text-lg font-black text-slate-900 mt-0.5"
-                                >
-                                    {{
-                                        currentKegiatan.status === "akan_datang"
-                                            ? "Pendaftaran Dibuka"
-                                            : "Kegiatan Terlaksana"
-                                    }}
-                                </div>
-                            </div>
-
-                            <p class="text-xs text-slate-500 leading-relaxed">
-                                {{
-                                    currentKegiatan.status === "akan_datang"
-                                        ? "Pastikan kamu mendaftar sebelum kuota kursi peserta terpenuhi atau sebelum batas waktu pendaftaran ditutup."
-                                        : "Kegiatan ini telah selesai dilaksanakan. Kamu dapat melihat ringkasan serta dokumentasi arsip pelaksanaan di halaman ini."
-                                }}
-                            </p>
-
-                            <div
-                                v-if="currentKegiatan.status === 'akan_datang'"
-                            >
-                                <button
-                                    type="button"
-                                    @click="shareToWhatsApp"
-                                    class="w-full py-3 px-4 rounded-2xl bg-[#F95700] hover:bg-orange-600 text-white font-black text-xs sm:text-sm transition shadow-md active:scale-95 text-center block"
-                                >
-                                    {{
-                                        currentKegiatan.actionText ||
-                                        "Daftar Kegiatan Sekarang"
-                                    }}
-                                    →
-                                </button>
-                            </div>
-                            <div v-else>
-                                <div
-                                    class="w-full py-3 px-4 rounded-2xl bg-slate-100 text-slate-500 font-bold text-xs text-center border border-slate-200"
-                                >
-                                    ✓ Selesai Terlaksana
-                                </div>
-                            </div>
-                        </div>
-
                         <!-- Card Narahubung / PIC Panitia -->
                         <div
                             class="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-3"

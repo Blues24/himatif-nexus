@@ -16,6 +16,10 @@ class PenyewaanAlat extends Model
     protected $fillable = [
         'inventaris_alat_id',
         'user_id',
+        'nama_peminjam',
+        'nim_organisasi',
+        'no_whatsapp',
+        'keperluan',
         'jumlah_pinjam',
         'tanggal_pinjam',
         'tanggal_kembali',

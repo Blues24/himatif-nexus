@@ -1,98 +1,666 @@
 <script setup>
-import { computed, ref } from 'vue';
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { Head, Link, usePage } from "@inertiajs/vue3";
+import { computed, ref, onMounted, onUnmounted } from "vue";
+import { resolveStorageUrl } from "@/utils/storageUrl";
+import { parseFormatifText } from "@/utils/formatifContent";
 
 const props = defineProps({
     articles: { type: Object, default: () => ({ data: [], links: [], total: 0 }) },
     latestEvent: { type: Object, default: null },
 });
 
-const search = ref('');
-const category = ref('semua');
+const page = usePage();
+const canManageInformasi = computed(() =>
+    ["bph", "infokom"].includes(page.props.auth?.user?.role_slug),
+);
 
-const articleRows = computed(() => props.articles.data || []);
-const categories = computed(() => [...new Set(articleRows.value.map((article) => article.kategori))]);
-
-const contentText = (content) => {
-    if (typeof content !== 'string') return JSON.stringify(content ?? '');
-    try {
-        const decoded = JSON.parse(content);
-        return typeof decoded === 'string' ? decoded : JSON.stringify(decoded);
-    } catch {
-        return content;
-    }
+const brokenImages = ref({});
+const markImageBroken = (id) => {
+    brokenImages.value = { ...brokenImages.value, [id]: true };
 };
 
-const rows = computed(() => articleRows.value.filter((article) => {
-    const matchesCategory = category.value === 'semua' || article.kategori === category.value;
-    const matchesSearch = `${article.judul} ${article.kategori} ${contentText(article.text_konten)}`
-        .toLowerCase()
-        .includes(search.value.toLowerCase());
-    return matchesCategory && matchesSearch;
-}));
+// State Kategori & Pencarian
+const activeCategory = ref("Semua");
+const searchQuery = ref("");
 
-const excerpt = (article) => contentText(article.text_konten).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 180);
+// Countdown Timer untuk Hackathon Nasional 2026
+const countdown = ref({
+    days: 14,
+    hours: 9,
+    minutes: 42,
+    seconds: 16,
+});
+
+let timerInterval = null;
+
+const startCountdown = () => {
+    timerInterval = setInterval(() => {
+        if (countdown.value.seconds > 0) {
+            countdown.value.seconds--;
+        } else {
+            countdown.value.seconds = 59;
+            if (countdown.value.minutes > 0) {
+                countdown.value.minutes--;
+            } else {
+                countdown.value.minutes = 59;
+                if (countdown.value.hours > 0) {
+                    countdown.value.hours--;
+                } else {
+                    countdown.value.hours = 23;
+                    if (countdown.value.days > 0) {
+                        countdown.value.days--;
+                    }
+                }
+            }
+        }
+    }, 1000);
+};
+
+onMounted(() => {
+    startCountdown();
+});
+
+onUnmounted(() => {
+    if (timerInterval) clearInterval(timerInterval);
+});
+
+
 const formatDate = (date) => date
     ? new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-    : 'Tanggal tidak tersedia';
+    : 'Tanggal belum tersedia';
+
+const articleList = computed(() => {
+    if (!props.articles?.data || props.articles.data.length === 0) {
+        return [];
+    }
+
+    return props.articles.data.map((item) => {
+        const plainText = parseFormatifText(item.text_konten).replace(/\s+/g, ' ').trim();
+        const snippet = plainText.length > 160 ? `${plainText.slice(0, 160)}...` : (plainText || 'Baca artikel selengkapnya.');
+        const category = item.kategori || 'Formatif';
+
+        return {
+            id: item.formatif_id,
+            title: item.judul,
+            desc: snippet,
+            category,
+            badgeText: category,
+            badgeClass: 'bg-white/95 text-slate-800 font-bold',
+            date: formatDate(item.created_at),
+            author: item.user?.nama || 'Divisi Infokom',
+            image: resolveStorageUrl(item.thumbnail_path),
+            placeholderIcon: '📰',
+            placeholderLabel: 'DOKUMENTASI WARTA',
+            placeholderSub: category,
+            actionText: 'Lihat Selengkapnya',
+            actionClass: 'text-[#F95700] hover:text-orange-700',
+        };
+    });
+});
+
+const categories = computed(() => {
+    const unique = [...new Set(articleList.value.map((item) => item.category))];
+    return ["Semua", ...unique];
+});
+
+// Filter data berdasarkan kategori aktif dan kata kunci pencarian
+const filteredArticles = computed(() => {
+    let result = articleList.value;
+
+    if (activeCategory.value !== "Semua") {
+        result = result.filter(
+            (item) => item.category === activeCategory.value,
+        );
+    }
+
+    if (searchQuery.value.trim() !== "") {
+        const query = searchQuery.value.toLowerCase();
+        result = result.filter(
+            (item) =>
+                item.title.toLowerCase().includes(query) ||
+                item.desc.toLowerCase().includes(query) ||
+                item.category.toLowerCase().includes(query),
+        );
+    }
+
+    return result;
+});
 </script>
 
 <template>
-    <Head title="Informasi HIMATIF" />
+    <Head title="Pusat Informasi & Pengetahuan IT - HIMATIF POLINDRA" />
 
     <AuthenticatedLayout>
-        <main class="min-h-screen bg-slate-50 pb-16">
-            <div class="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
-                <header class="space-y-2">
-                    <p class="text-sm font-semibold text-emerald-800">Artikel HIMATIF</p>
-                    <h1 class="text-3xl font-bold tracking-tight text-slate-900">Informasi</h1>
-                    <p class="max-w-2xl text-slate-600">{{ articles.total }} artikel diterbitkan oleh tim Infokom.</p>
-                </header>
-
-                <section v-if="latestEvent" class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                    <img v-if="latestEvent.gambar_kegiatan" :src="`/storage/${latestEvent.gambar_kegiatan}`" :alt="`Banner ${latestEvent.nama_kegiatan}`" class="h-52 w-full object-cover sm:h-64" />
-                    <div class="space-y-5 p-5 sm:p-7">
-                        <div><span class="inline-flex rounded-full bg-orange-100 px-3 py-1 text-xs font-bold uppercase tracking-wide text-orange-800">Kegiatan terbaru</span><h2 class="mt-3 text-2xl font-bold text-slate-900">{{ latestEvent.nama_kegiatan }}</h2><p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{{ latestEvent.deskripsi_kegiatan }}</p></div>
-                        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                            <div class="rounded-xl border border-slate-200 p-4"><span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Tanggal acara</span><strong class="mt-1 block text-sm text-slate-900">{{ formatDate(latestEvent.tanggal_pelaksanaan) }}</strong></div>
-                            <div class="rounded-xl border border-slate-200 p-4"><span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Waktu pelaksanaan</span><strong class="mt-1 block text-sm text-slate-900">{{ latestEvent.waktu_pelaksanaan || 'Belum diatur' }}</strong></div>
-                            <div class="rounded-xl border border-slate-200 p-4"><span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Lokasi kegiatan</span><strong class="mt-1 block text-sm text-slate-900">{{ latestEvent.lokasi_kegiatan || 'Belum diatur' }}</strong></div>
-                            <div class="rounded-xl border border-slate-200 p-4"><span class="block text-xs font-semibold uppercase tracking-wide text-slate-500">Target sasaran</span><strong class="mt-1 block text-sm text-slate-900">{{ latestEvent.target_sasaran || 'Belum diatur' }}</strong></div>
+        <div
+            class="bg-gradient-to-b from-white via-slate-50 to-slate-100 min-h-screen pb-20"
+        >
+            <!-- Container Utama -->
+            <div
+                class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-10 sm:space-y-12"
+            >
+                <!-- 1. Header Halaman -->
+                <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                    <div class="space-y-3">
+                        <!-- Pill Badge -->
+                        <div
+                            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFF2EB] border border-orange-200/70 shadow-xs"
+                        >
+                            <span class="text-xs">📢</span>
+                            <span
+                                class="text-[11px] sm:text-xs font-black text-[#F95700] tracking-wider uppercase"
+                            >
+                                PUSAT EDUKASI & INFORMASI IT
+                            </span>
                         </div>
-                        <a v-if="latestEvent.tautan_pendaftaran" :href="latestEvent.tautan_pendaftaran" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-[#FE6504] px-5 py-3 text-sm font-semibold text-[#073747] hover:bg-orange-600">Daftar sekarang / isi formulir</a>
+
+                        <!-- Judul Besar -->
+                        <h1
+                            class="text-3xl sm:text-4xl lg:text-[46px] font-black text-slate-900 tracking-tight leading-[1.15]"
+                        >
+                            Pusat Informasi &<br />
+                            <span class="text-[#F95700]">Pengetahuan IT</span>
+                        </h1>
+
+                        <!-- Deskripsi -->
+                        <p
+                            class="text-xs sm:text-sm md:text-base text-slate-600 max-w-xl font-normal leading-relaxed"
+                        >
+                            Pusat informasi kompetisi IT, workshop, materi belajar
+                            edukatif, serta modul pembelajaran terpadu.
+                        </p>
                     </div>
-                </section>
 
-                <section class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:flex-row">
-                    <label class="flex-1"><span class="sr-only">Cari artikel</span><input v-model="search" type="search" placeholder="Cari judul atau isi artikel" class="w-full rounded-lg border-slate-300 text-sm focus:border-emerald-700 focus:ring-emerald-700" /></label>
-                    <label><span class="sr-only">Filter kategori</span><select v-model="category" class="w-full rounded-lg border-slate-300 text-sm focus:border-emerald-700 focus:ring-emerald-700 sm:w-52"><option value="semua">Semua kategori</option><option v-for="item in categories" :key="item" :value="item">{{ item }}</option></select></label>
-                </section>
-
-                <section v-if="rows.length" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    <article v-for="article in rows" :key="article.formatif_id" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                        <img v-if="article.thumbnail_path" :src="`/storage/${article.thumbnail_path}`" :alt="article.judul" class="h-44 w-full object-cover" />
-                        <div v-else class="flex h-36 items-end bg-emerald-950 p-5 text-emerald-100"><span class="text-sm font-semibold">{{ article.kategori }}</span></div>
-                        <div class="space-y-3 p-5">
-                            <div class="flex items-center justify-between gap-3 text-xs text-slate-500"><span>{{ article.kategori }}</span><time :datetime="article.created_at">{{ formatDate(article.created_at) }}</time></div>
-                            <h2 class="text-lg font-semibold leading-snug text-slate-900">{{ article.judul }}</h2>
-                            <p class="text-sm leading-6 text-slate-600">{{ excerpt(article) }}{{ excerpt(article).length >= 180 ? '…' : '' }}</p>
-                            <Link :href="route('informasi.show', article.formatif_id)" class="inline-flex min-h-10 items-center font-semibold text-emerald-800 hover:text-emerald-950">Baca artikel</Link>
-                        </div>
-                    </article>
-                </section>
-                <div v-else class="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-                    <h2 class="font-semibold text-slate-900">Belum ada artikel yang cocok</h2>
-                    <p class="mt-1 text-sm text-slate-600">Ubah pencarian atau pilih kategori lain.</p>
+                    <Link
+                        v-if="canManageInformasi"
+                        :href="route('admin.informasi.index')"
+                        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition self-start sm:self-end shrink-0"
+                    >
+                        <span>Kelola Informasi (Admin) →</span>
+                    </Link>
                 </div>
 
-                <nav v-if="articles.links?.length > 3" class="flex flex-wrap justify-center gap-2" aria-label="Halaman informasi">
-                    <template v-for="(link, index) in articles.links" :key="index">
-                        <Link v-if="link.url" :href="link.url" class="rounded-md border px-3 py-2 text-sm" :class="link.active ? 'border-emerald-800 bg-emerald-800 text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'" v-html="link.label" />
-                        <span v-else class="rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-400" v-html="link.label" />
-                    </template>
-                </nav>
+                <!-- 2. Featured Banner (Orange Card - Sesuai Spesifikasi & Mockup Referensi) -->
+                <div
+                    class="featured-card relative overflow-hidden rounded-3xl sm:rounded-[32px] p-6 sm:p-8 lg:p-10 text-white shadow-2xl shadow-orange-500/25"
+                    style="background-color: #f95700"
+                >
+                    <div
+                        class="featured-grid flex flex-col md:flex-row items-center justify-between gap-6 lg:gap-10 w-full"
+                    >
+                        <!-- Kolom Kiri: Teks & Countdown -->
+                        <div
+                            class="featured-content flex-1 w-full space-y-4 sm:space-y-5 text-left"
+                        >
+                            <!-- Judul Teks Putih Tebal -->
+                            <h2
+                                class="text-2xl sm:text-3xl lg:text-[34px] font-black text-white tracking-tight leading-snug"
+                            >
+                                Informatics Championship &<br
+                                    class="hidden sm:inline"
+                                />
+                                Hackathon Nasional 2026
+                            </h2>
+                            <!-- Deskripsi Teks Putih -->
+                            <p
+                                class="text-xs sm:text-[13px] text-white/95 leading-relaxed font-normal max-w-xl"
+                            >
+                                Kompetisi tahunan bergengsi HIMATIF mengusung
+                                tema "Scalable AI for Socio-Economic
+                                Resilience". Berkolaborasi dengan industri
+                                teknologi terkemuka untuk total hadiah IDR
+                                65.000.000 + Golden Ticket Internship.
+                            </p>
+
+                            <!-- Kotak Countdown Timer (Abu-abu Gelap dengan 4 Kotak Oranye) -->
+                            <div
+                                class="rounded-2xl p-3.5 sm:p-4 max-w-md shadow-inner border border-black/10"
+                                style="background-color: #2d2f36"
+                            >
+                                <div
+                                    class="flex items-center gap-1.5 text-xs font-semibold text-white/90 mb-2.5"
+                                >
+                                    <span style="color: #f95700">⏱</span>
+                                    <span
+                                        >Batas Akhir Registrasi Gelombang
+                                        I:</span
+                                    >
+                                </div>
+                                <div
+                                    class="flex flex-row items-center gap-2 w-full"
+                                >
+                                    <!-- Hari -->
+                                    <div
+                                        class="rounded-xl py-2.5 px-1 text-center shadow-xs"
+                                        style="
+                                            background-color: #f95700;
+                                            flex: 1 1 0%;
+                                            min-width: 0;
+                                        "
+                                    >
+                                        <div
+                                            class="text-xl sm:text-2xl font-black text-white leading-none"
+                                        >
+                                            {{
+                                                String(countdown.days).padStart(
+                                                    2,
+                                                    "0",
+                                                )
+                                            }}
+                                        </div>
+                                        <div
+                                            class="text-[10px] sm:text-xs font-normal text-white mt-1 leading-none"
+                                        >
+                                            Hari
+                                        </div>
+                                    </div>
+                                    <!-- Jam -->
+                                    <div
+                                        class="rounded-xl py-2.5 px-1 text-center shadow-xs"
+                                        style="
+                                            background-color: #f95700;
+                                            flex: 1 1 0%;
+                                            min-width: 0;
+                                        "
+                                    >
+                                        <div
+                                            class="text-xl sm:text-2xl font-black text-white leading-none"
+                                        >
+                                            {{
+                                                String(
+                                                    countdown.hours,
+                                                ).padStart(2, "0")
+                                            }}
+                                        </div>
+                                        <div
+                                            class="text-[10px] sm:text-xs font-normal text-white mt-1 leading-none"
+                                        >
+                                            Jam
+                                        </div>
+                                    </div>
+                                    <!-- Menit -->
+                                    <div
+                                        class="rounded-xl py-2.5 px-1 text-center shadow-xs"
+                                        style="
+                                            background-color: #f95700;
+                                            flex: 1 1 0%;
+                                            min-width: 0;
+                                        "
+                                    >
+                                        <div
+                                            class="text-xl sm:text-2xl font-black text-white leading-none"
+                                        >
+                                            {{
+                                                String(
+                                                    countdown.minutes,
+                                                ).padStart(2, "0")
+                                            }}
+                                        </div>
+                                        <div
+                                            class="text-[10px] sm:text-xs font-normal text-white mt-1 leading-none"
+                                        >
+                                            Menit
+                                        </div>
+                                    </div>
+                                    <!-- Detik -->
+                                    <div
+                                        class="rounded-xl py-2.5 px-1 text-center shadow-xs"
+                                        style="
+                                            background-color: #f95700;
+                                            flex: 1 1 0%;
+                                            min-width: 0;
+                                        "
+                                    >
+                                        <div
+                                            class="text-xl sm:text-2xl font-black text-white leading-none"
+                                        >
+                                            {{
+                                                String(
+                                                    countdown.seconds,
+                                                ).padStart(2, "0")
+                                            }}
+                                        </div>
+                                        <div
+                                            class="text-[10px] sm:text-xs font-normal text-white mt-1 leading-none"
+                                        >
+                                            Detik
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tombol Aksi (CTA) Sejajar Horizontal -->
+                            <div
+                                class="flex flex-row flex-wrap items-center gap-3 pt-1"
+                            >
+                                <a
+                                    href="#daftar"
+                                    class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm shadow-md transition transform active:scale-95 select-none"
+                                    style="
+                                        background-color: #00d2ff;
+                                        color: #ffffff;
+                                    "
+                                >
+                                    <span>Daftar Tim Hackathon</span>
+                                    <span>→</span>
+                                </a>
+                                <a
+                                    href="#panduan"
+                                    class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm border border-white/15 shadow-sm transition transform active:scale-95 select-none"
+                                    style="
+                                        background-color: #20222a;
+                                        color: #ffffff;
+                                    "
+                                >
+                                    <span>📖 Buku Panduan (PDF)</span>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Kolom Kanan: Card Maskot / Poster Lomba yang Lebih Elegan & Proporsional -->
+                        <div class="featured-poster shrink-0 flex justify-center items-center w-full md:w-auto">
+                            <div
+                                class="w-full max-w-[260px] sm:max-w-[280px] md:max-w-[270px] lg:max-w-[290px] rounded-3xl p-3.5 sm:p-4 text-white shadow-2xl shadow-black/30 border border-white/20 transition-all duration-300 hover:border-orange-300/40 group relative overflow-hidden"
+                                style="background-color: #1F222A;"
+                            >
+                                <!-- Header Kecil Badge Maskot -->
+                                <div class="flex items-center justify-between pb-2 px-0.5 border-b border-white/10 text-[10px] sm:text-[11px] font-bold">
+                                    <span class="inline-flex items-center gap-1.5 text-orange-400 font-black uppercase tracking-wider">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse"></span>
+                                        Official Mascot
+                                    </span>
+                                    <span class="text-slate-400 font-mono">
+                                        ICHN 2026
+                                    </span>
+                                </div>
+
+                                <!-- Frame Gambar Maskot dengan Ambient Glow -->
+                                <div class="relative overflow-hidden rounded-2xl aspect-square bg-[#0F1015] flex items-center justify-center p-2 mt-2.5 border border-white/10 group-hover:border-white/20 transition">
+                                    <div class="absolute inset-0 bg-radial from-orange-500/10 via-transparent to-transparent pointer-events-none"></div>
+                                    <img
+                                        src="/images/maskot-lomba.png"
+                                        alt="Informatics Championship & Hackathon Nasional 2026"
+                                        class="w-full h-full object-contain relative z-10 group-hover:scale-105 transition-transform duration-500"
+                                        loading="lazy"
+                                    />
+                                </div>
+
+                                <!-- Footer Badge Card -->
+                                <div class="pt-2.5 px-0.5 flex items-center justify-between text-[11px]">
+                                    <span class="text-slate-300 font-medium truncate max-w-[150px]">Maskot Resmi</span>
+                                    <span class="text-[10px] font-black tracking-wide text-orange-300 bg-orange-500/20 px-2 py-0.5 rounded-md border border-orange-500/30">
+                                        IDR 65 Juta
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Koleksi Warta: Filter & Pencarian -->
+                <div class="space-y-6">
+                    <div
+                        class="flex flex-col md:flex-row md:items-end justify-between gap-4"
+                    >
+                        <div>
+                            <span
+                                class="text-xs font-bold tracking-widest text-[#F95700] uppercase block mb-1"
+                            >
+                                KOLEKSI WARTA
+                            </span>
+                            <h2
+                                class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight"
+                            >
+                                Eksplorasi Informasi Terbaru
+                            </h2>
+                        </div>
+
+                        <!-- Kotak Pencarian -->
+                        <div class="w-full md:w-80 relative">
+                            <input
+                                v-model="searchQuery"
+                                type="text"
+                                placeholder="Cari lomba, modul, atau workshop..."
+                                class="w-full pl-10 pr-4 py-2.5 rounded-full border border-slate-200 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 shadow-xs transition"
+                            />
+                            <svg
+                                class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                            >
+                                <path
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    stroke-width="2"
+                                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                                />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- Filter Kategori Pills -->
+                    <div
+                        class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none select-none"
+                    >
+                        <button
+                            v-for="cat in categories"
+                            :key="cat"
+                            type="button"
+                            @click="activeCategory = cat"
+                            class="shrink-0 px-4 py-2 rounded-full text-xs font-bold transition-all duration-200"
+                            :class="
+                                activeCategory === cat
+                                    ? 'bg-slate-900 text-white shadow-sm'
+                                    : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-200/80'
+                            "
+                        >
+                            {{ cat }}
+                        </button>
+                    </div>
+
+                    <!-- 4. Grid Kartu Informasi (4 Kolom Responsive Sesuai Permintaan) -->
+                    <div
+                        v-if="filteredArticles.length > 0"
+                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6"
+                    >
+                        <Link
+                            v-for="item in filteredArticles"
+                            :key="item.id"
+                            :href="route('informasi.show', item.id)"
+                            class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer"
+                        >
+                            <div>
+                                <!-- Thumbnail Gambar dengan Badge Kategori -->
+                                <div class="p-3 pb-0">
+                                    <div
+                                        class="relative overflow-hidden rounded-xl aspect-[16/10] bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center"
+                                    >
+                                        <img
+                                            v-if="item.image && !brokenImages[item.id]"
+                                            :src="item.image"
+                                            :alt="item.title"
+                                            class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                            loading="lazy"
+                                            @error="markImageBroken(item.id)"
+                                        />
+                                        <!-- Placeholder Elegan Jika Foto Belum Ada -->
+                                        <div
+                                            v-else
+                                            class="flex flex-col items-center justify-center text-center p-4 text-slate-300"
+                                        >
+                                            <span class="text-3xl mb-1">{{
+                                                item.placeholderIcon || "📰"
+                                            }}</span>
+                                            <span
+                                                class="text-[11px] font-black tracking-wider uppercase text-slate-200"
+                                                >{{
+                                                    item.placeholderLabel ||
+                                                    "Dokumentasi Warta"
+                                                }}</span
+                                            >
+                                            <span
+                                                class="text-[10px] text-slate-400 mt-0.5 truncate max-w-[190px]"
+                                                >{{
+                                                    item.placeholderSub ||
+                                                    item.title
+                                                }}</span
+                                            >
+                                        </div>
+                                        <!-- Badge Kategori di Atas Gambar -->
+                                        <div class="absolute top-2.5 left-2.5">
+                                            <span
+                                                class="inline-block px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] shadow-sm uppercase tracking-wider"
+                                                :class="item.badgeClass"
+                                            >
+                                                {{ item.badgeText }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Konten Teks -->
+                                <div class="p-4 sm:p-5 space-y-2">
+                                    <div
+                                        class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500"
+                                    >
+                                        <span>📅</span>
+                                        <span class="truncate">{{
+                                            item.date
+                                        }}</span>
+                                    </div>
+                                    <h3
+                                        class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-[#F95700] transition line-clamp-2 leading-snug"
+                                    >
+                                        {{ item.title }}
+                                    </h3>
+                                    <p
+                                        class="text-xs text-slate-500 line-clamp-2 leading-relaxed"
+                                    >
+                                        {{ item.desc }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Footer Kartu -->
+                            <div
+                                class="px-4 sm:px-5 pb-4 sm:pb-5 pt-1 flex items-center justify-between border-t border-slate-100"
+                            >
+                                <span
+                                    class="text-xs font-bold transition group-hover:underline"
+                                    :class="item.actionClass"
+                                >
+                                    {{ item.actionText }}
+                                </span>
+                                <span
+                                    class="text-slate-400 group-hover:text-[#F95700] group-hover:translate-x-1 transition text-sm"
+                                >
+                                    →
+                                </span>
+                            </div>
+                        </Link>
+                    </div>
+
+                    <!-- State Kosong jika Belum Ada Artikel / Pencarian Tidak Ditemukan -->
+                    <div
+                        v-else
+                        class="text-center py-16 bg-white rounded-3xl border border-slate-200/80 p-8"
+                    >
+                        <div class="text-4xl mb-3">{{ articleList.length === 0 ? '📰' : '🔍' }}</div>
+                        <h3 class="text-lg font-bold text-slate-800">
+                            {{ articleList.length === 0 ? 'Belum ada informasi yang diterbitkan' : 'Tidak ada informasi yang sesuai' }}
+                        </h3>
+                        <p
+                            class="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto"
+                        >
+                            {{
+                                articleList.length === 0
+                                    ? 'Artikel informasi dari pengurus Infokom akan tampil di sini setelah berstatus Terbit.'
+                                    : 'Coba gunakan kata kunci lain atau pilih kategori "Semua" untuk melihat seluruh warta.'
+                            }}
+                        </p>
+                        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+                            <button
+                                v-if="articleList.length > 0"
+                                type="button"
+                                @click="
+                                    activeCategory = 'Semua';
+                                    searchQuery = '';
+                                "
+                                class="px-4 py-2 rounded-xl bg-orange-500 text-white font-bold text-xs hover:bg-orange-600 transition"
+                            >
+                                Reset Filter
+                            </button>
+                            <Link
+                                v-if="canManageInformasi"
+                                :href="route('admin.informasi.index')"
+                                class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs hover:bg-slate-800 transition"
+                            >
+                                Tulis Informasi di Admin →
+                            </Link>
+                        </div>
+                    </div>
+
+                    <!-- 5. Pagination Bar -->
+                    <nav
+                        v-if="articles.links && articles.links.length > 3"
+                        class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-6 select-none"
+                        aria-label="Halaman informasi"
+                    >
+                        <template v-for="(link, index) in articles.links" :key="index">
+                            <Link
+                                v-if="link.url"
+                                :href="link.url"
+                                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-xs"
+                                :class="
+                                    link.active
+                                        ? 'bg-[#F95700] text-white border border-[#F95700]'
+                                        : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'
+                                "
+                                v-html="link.label"
+                            />
+                            <span
+                                v-else
+                                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-400 border border-slate-200 bg-white"
+                                v-html="link.label"
+                            />
+                        </template>
+                    </nav>
+                </div>
             </div>
-        </main>
+        </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.featured-card {
+    background-color: #f95700;
+}
+
+@media (min-width: 768px) {
+    .featured-grid {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 2rem !important;
+    }
+    .featured-content {
+        flex: 1 1 0% !important;
+        min-width: 0 !important;
+    }
+    .featured-poster {
+        width: 270px !important;
+        flex-shrink: 0 !important;
+    }
+}
+
+@media (min-width: 1024px) {
+    .featured-grid {
+        gap: 2.5rem !important;
+    }
+    .featured-poster {
+        width: 290px !important;
+    }
+}
+</style>

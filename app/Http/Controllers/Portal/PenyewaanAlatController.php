@@ -35,7 +35,7 @@ class PenyewaanAlatController extends Controller
     {
         $this->authorize('create', PenyewaanAlat::class);
         $data = $request->validated();
-        $data['user_id'] = $request->user()->user_uuid;
+        $data['user_id'] = $request->user()?->user_uuid;
 
         try {
             $this->service->submitRequest($data);

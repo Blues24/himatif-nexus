@@ -22,6 +22,10 @@ class Transaksi extends Model
     /** @var array<string> */
     protected $fillable = [
         'user_id',
+        'nama_pemesan',
+        'nim_kelas',
+        'no_whatsapp',
+        'catatan',
         'total_bayar',
         'status_transaksi',
     ];

@@ -3,7 +3,8 @@ import { computed, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
-import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
+import { resolveStorageUrl } from '@/utils/storageUrl';
+import { normalizeWhatsappNumber } from '@/utils/whatsapp';
 
 const props = defineProps({
     inventoryItems: { type: Object, default: () => ({ data: [], links: [] }) },
@@ -94,6 +95,11 @@ const rentalStatus = (status) => ({
 const formatDate = (date) => date
     ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
     : 'Belum ditentukan';
+
+const rentalWhatsappUrl = (phone) => {
+    const normalized = normalizeWhatsappNumber(phone);
+    return normalized ? `https://wa.me/${normalized}` : null;
+};
 </script>
 
 <template>
@@ -127,7 +133,7 @@ const formatDate = (date) => date
                         <thead><tr><th>Nama alat</th><th>Stok</th><th>Kondisi</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                         <tbody>
                             <tr v-for="item in inventoryRows" :key="item.inventaris_id">
-                                <td><div class="admin-item-with-image"><img v-if="item.gambar_barang" :src="`/storage/${item.gambar_barang}`" :alt="`Foto ${item.nama_barang}`" /><strong>{{ item.nama_barang }}</strong></div></td><td>{{ item.stok }} unit</td>
+                                <td><div class="admin-item-with-image"><img v-if="resolveStorageUrl(item.gambar_barang)" :src="resolveStorageUrl(item.gambar_barang)" :alt="`Foto ${item.nama_barang}`" /><strong>{{ item.nama_barang }}</strong></div></td><td>{{ item.stok }} unit</td>
                                 <td><span class="admin-status" :class="item.kondisi === 'baik' ? 'status-success' : 'status-warning'">{{ conditionLabel(item.kondisi) }}</span></td>
                                 <td class="admin-row-actions"><button class="admin-text-button" type="button" @click="editItem(item)">Edit</button><button class="admin-text-button danger" type="button" @click="deleteItem(item)">Hapus</button></td>
                             </tr>
@@ -159,9 +165,30 @@ const formatDate = (date) => date
                 <table class="admin-table">
                     <thead><tr><th>Peminjam</th><th>Alat</th><th>Jadwal</th><th>Status</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                     <tbody>
-                        <tr v-for="rental in rentalRows.filter((item) => `${item.user?.nama || ''} ${item.inventaris_alat?.nama_barang || ''}`.toLowerCase().includes(search.toLowerCase()))" :key="rental.id">
-                            <td><strong>{{ rental.user?.nama || 'Pengguna' }}</strong><small>{{ rental.jumlah_pinjam }} unit</small></td>
-                            <td>{{ rental.inventaris_alat?.nama_barang || 'Alat tidak ditemukan' }}</td>
+                        <tr v-for="rental in rentalRows.filter((item) => `${item.nama_peminjam || item.user?.nama || ''} ${item.nim_organisasi || ''} ${item.inventaris_alat?.nama_barang || ''}`.toLowerCase().includes(search.toLowerCase()))" :key="rental.id">
+                            <td>
+                                <strong>{{ rental.nama_peminjam || rental.user?.nama || 'Pengguna' }}</strong>
+                                <small v-if="rental.nim_organisasi">{{ rental.nim_organisasi }}</small>
+                                <small>
+                                    {{ rental.jumlah_pinjam }} unit
+                                    <template v-if="rental.no_whatsapp">
+                                        ·
+                                        <a
+                                            v-if="rentalWhatsappUrl(rental.no_whatsapp)"
+                                            :href="rentalWhatsappUrl(rental.no_whatsapp)"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            class="admin-inline-link"
+                                        >
+                                            WA: {{ rental.no_whatsapp }}
+                                        </a>
+                                    </template>
+                                </small>
+                            </td>
+                            <td>
+                                {{ rental.inventaris_alat?.nama_barang || 'Alat tidak ditemukan' }}
+                                <small v-if="rental.keperluan">{{ rental.keperluan }}</small>
+                            </td>
                             <td>{{ formatDate(rental.tanggal_pinjam) }}<small>Sampai {{ formatDate(rental.tanggal_kembali) }}</small></td>
                             <td><span class="admin-status" :class="rentalStatus(rental.status).class">{{ rentalStatus(rental.status).label }}</span></td>
                             <td class="admin-row-actions" v-if="rental.status === 'pending'"><button class="admin-text-button" type="button" @click="handleRental(rental, 'approve')">Setujui</button><button class="admin-text-button danger" type="button" @click="handleRental(rental, 'reject')">Tolak</button></td>

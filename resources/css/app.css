@@ -6,6 +6,10 @@
 @tailwind utilities;
 
 @layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
     a,
     a:hover,
     a:focus,

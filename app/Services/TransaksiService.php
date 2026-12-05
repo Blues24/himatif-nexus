@@ -15,6 +15,10 @@ class TransaksiService extends BaseService
 
     protected array $fillableColumns = [
         'user_id',
+        'nama_pemesan',
+        'nim_kelas',
+        'no_whatsapp',
+        'catatan',
         'total_bayar',
         'status_transaksi',
     ];
@@ -29,9 +33,14 @@ class TransaksiService extends BaseService
         return parent::create($data);
     }
 
-    public function placeOrder(string $userId, int $productId, int $quantity): Transaksi
+    /**
+     * Place a merch order for a single product inside a DB transaction.
+     *
+     * @param  array{nama_pemesan?: ?string, nim_kelas?: ?string, no_whatsapp?: ?string, catatan?: ?string}  $buyerDetails
+     */
+    public function placeOrder(?string $userId, int $productId, int $quantity, array $buyerDetails = []): Transaksi
     {
-        return DB::transaction(function () use ($userId, $productId, $quantity): Transaksi {
+        return DB::transaction(function () use ($userId, $productId, $quantity, $buyerDetails): Transaksi {
             $product = Produk::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
 
             if ($product->stok_produk < $quantity) {
@@ -41,6 +50,10 @@ class TransaksiService extends BaseService
             $unitPrice = number_format((float) $product->harga_produk, 2, '.', '');
             $transaction = Transaksi::query()->create([
                 'user_id' => $userId,
+                'nama_pemesan' => $buyerDetails['nama_pemesan'] ?? null,
+                'nim_kelas' => $buyerDetails['nim_kelas'] ?? null,
+                'no_whatsapp' => $buyerDetails['no_whatsapp'] ?? null,
+                'catatan' => $buyerDetails['catatan'] ?? null,
                 'total_bayar' => number_format((float) $unitPrice * $quantity, 2, '.', ''),
                 'status_transaksi' => 'menunggu',
             ]);
@@ -101,7 +114,7 @@ class TransaksiService extends BaseService
                 'id' => $t->transaksi_id,
                 'no_pesanan' => 'ORD-'.str_pad((string) $t->transaksi_id, 6, '0', STR_PAD_LEFT),
                 'nama_produk' => $t->produk->pluck('nama_produk')->join(', ') ?: 'Pesanan',
-                'pemesan' => $t->user?->nama ?? 'Pelanggan',
+                'pemesan' => $t->nama_pemesan ?: ($t->user?->nama ?? 'Pelanggan'),
                 'total' => $t->total_bayar,
                 'status' => match ($t->status_transaksi) {
                     'menunggu' => 'Menunggu verifikasi',

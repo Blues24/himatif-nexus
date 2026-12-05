@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm } from "@inertiajs/vue3";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
+import { resolveStorageUrl } from "@/utils/storageUrl";
 
 interface Product {
     produk_id: number;
@@ -23,8 +24,13 @@ const form = useForm({
     gambar_produk: null as File | null,
 });
 
+const currentImageUrl = resolveStorageUrl(props.product.gambar_produk);
+
 function submit() {
-    form.put(route("produk.update", props.product.produk_id));
+    form.transform((data) => ({
+        ...data,
+        _method: "patch",
+    })).post(route("produk.update", props.product.produk_id));
 }
 </script>
 
@@ -120,6 +126,12 @@ function submit() {
                             class="block text-sm font-medium text-gray-700 dark:text-gray-300"
                             >Gambar (ganti jika diperlukan)</label
                         >
+                        <img
+                            v-if="currentImageUrl"
+                            :src="currentImageUrl"
+                            :alt="props.product.nama_produk"
+                            class="mt-2 h-32 w-32 rounded-lg object-cover border border-gray-200 dark:border-gray-700"
+                        />
                         <input
                             type="file"
                             accept="image/*"

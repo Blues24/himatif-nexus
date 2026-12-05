@@ -4,7 +4,13 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <title inertia>{{ config('app.name', 'HIMATIF POLINDRA') }}</title>
+
+        <!-- Favicon HIMATIF POLINDRA -->
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/logo-himatif.png') }}">
+        <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/logo-himatif.png') }}">
+        <link rel="shortcut icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('images/logo-himatif.png') }}">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
