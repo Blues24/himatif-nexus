@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
+import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
 
 const props = defineProps({
     users: { type: Object, default: () => ({ data: [], links: [] }) },
@@ -12,6 +13,7 @@ const props = defineProps({
 const page = usePage();
 const search = ref('');
 const editingId = ref(null);
+const showUserForm = ref(false);
 const form = useForm({
     nama: '',
     email: '',
@@ -31,19 +33,26 @@ const roleLabel = (name) => ({
 
 const resetForm = () => {
     editingId.value = null;
+    showUserForm.value = false;
     form.clearErrors();
     form.reset();
 };
 
+const openNewUserForm = () => {
+    resetForm();
+    showUserForm.value = true;
+};
+
 const editUser = (user) => {
     editingId.value = user.user_uuid;
+    showUserForm.value = true;
     form.clearErrors();
     form.nama = user.nama;
     form.email = user.email;
     form.role_id = user.role_id;
     form.password = '';
     form.password_confirmation = '';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.querySelector('.admin-main')?.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 const saveUser = () => {
@@ -64,12 +73,12 @@ const deleteUser = (user) => {
 </script>
 
 <template>
-    <Head title="Hak Akses" />
+    <Head title="Kelola Akun" />
 
-    <AdminLayout title="Hak Akses" subtitle="Kelola akun dan tentukan menu yang dapat diakses setiap pengurus.">
-        <template #actions><button class="admin-button primary" type="button" @click="resetForm">Tambah akun</button></template>
+    <AdminLayout title="Kelola Akun" subtitle="Kelola akun dan tentukan menu yang dapat diakses setiap pengurus.">
+        <template #actions><button class="admin-button primary" type="button" :aria-expanded="showUserForm" @click="showUserForm ? resetForm() : openNewUserForm()">{{ showUserForm ? 'Tutup formulir' : 'Tambah akun' }}</button></template>
 
-        <div class="admin-grid">
+        <div class="admin-grid" :class="{ 'form-closed': !showUserForm }">
             <section class="admin-panel">
                 <div class="admin-panel-heading"><div><h2>Akun pengurus</h2><p>{{ users.total ?? rows.length }} akun terdaftar</p></div></div>
                 <div class="admin-toolbar"><label class="admin-search"><span class="visually-hidden">Cari pengguna</span><input v-model="search" type="search" placeholder="Cari nama atau email" /></label></div>
@@ -89,8 +98,9 @@ const deleteUser = (user) => {
                 <Pagination :links="users.links || []" />
             </section>
 
-            <aside class="admin-panel admin-form-panel">
-                <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit akun' : 'Buat akun' }}</h2><p>Role menentukan kelompok menu pada panel admin.</p></div></div>
+            <AdminFormTransition>
+            <aside v-if="showUserForm" class="admin-panel admin-form-panel">
+                <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit akun' : 'Buat akun' }}</h2><p>Role menentukan kelompok menu pada panel admin.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir akun" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveUser">
                     <label>Nama<input v-model="form.nama" required maxlength="255" /><small v-if="form.errors.nama" class="field-error">{{ form.errors.nama }}</small></label>
                     <label>Email<input v-model="form.email" type="email" required /><small v-if="form.errors.email" class="field-error">{{ form.errors.email }}</small></label>
@@ -101,6 +111,7 @@ const deleteUser = (user) => {
                     <div class="admin-form-actions"><button class="admin-button primary" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : editingId ? 'Simpan perubahan' : 'Buat akun' }}</button><button v-if="editingId" class="admin-button secondary" type="button" @click="resetForm">Batal</button></div>
                 </form>
             </aside>
+            </AdminFormTransition>
         </div>
     </AdminLayout>
 </template>

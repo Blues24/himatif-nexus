@@ -18,7 +18,7 @@ const props = defineProps({
 const { userRole } = useAdminRole();
 
 const roleDetails = {
-    bph: { title: 'Ringkasan pengurus', subtitle: 'Pantau kegiatan dan tindak lanjut tiap divisi.' },
+    bph: { title: 'Selamat Datang di Dashboard Admin', subtitle: 'Pantau kegiatan dan tindak lanjut tiap divisi.' },
     infokom: { title: 'Ruang kerja Infokom', subtitle: 'Pantau publikasi informasi dan agenda kegiatan.' },
     danus: { title: 'Ruang kerja Danus', subtitle: 'Pantau pesanan, katalog, dan ketersediaan stok.' },
     manset: { title: 'Ruang kerja Manset', subtitle: 'Pantau kondisi inventaris dan permohonan peminjaman.' },

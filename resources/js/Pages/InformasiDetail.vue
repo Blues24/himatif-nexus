@@ -400,3 +400,37 @@ const shareToWhatsApp = () => {
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style>
+.article-rich-content > :first-child {
+    margin-top: 0;
+}
+
+.article-rich-content > :last-child {
+    margin-bottom: 0;
+}
+
+.article-rich-content ul,
+.article-rich-content ol {
+    padding-left: 1.5rem;
+}
+
+.article-rich-content ul {
+    list-style: disc;
+}
+
+.article-rich-content ol {
+    list-style: decimal;
+}
+
+.article-rich-content blockquote {
+    border-left: 3px solid #FE6504;
+    padding-left: 1rem;
+    color: #475569;
+}
+
+.article-rich-content a {
+    color: #07546d;
+    text-decoration: underline;
+}
+</style>

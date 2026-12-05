@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../../css/admin-custom.css";
@@ -8,6 +8,10 @@ import { Head, usePage } from "@inertiajs/vue3";
 
 const mobileMenuOpen = ref(false);
 const page = usePage();
+
+watch(() => page.url, () => {
+    nextTick(() => document.querySelector('.admin-main')?.scrollTo({ top: 0 }));
+});
 
 defineProps({
     title: {

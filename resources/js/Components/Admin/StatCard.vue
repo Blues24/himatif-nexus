@@ -10,9 +10,9 @@ defineProps({
 });
 
 const iconColors = {
-    teal: '#0F765E',
-    green: '#0F765E',
-    blue: '#3B82F6',
+    teal: '#FE6504',
+    green: '#FE6504',
+    blue: '#01CBFD',
     amber: '#F59E0B',
     gray: '#6B7280',
     rose: '#F43F5E',

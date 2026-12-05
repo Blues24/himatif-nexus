@@ -48,7 +48,8 @@ class CompressImageJob implements ShouldQueue
             return;
         }
 
-        ['size' => $size] = $optimizer->swap($optimized, $fullInput);
+        $swapInfo = $optimizer->swap($optimized, $fullInput);
+        $size = $swapInfo['size'];
 
         Log::info('[CompressImage] done.', [
             'storage_path' => $this->storagePath,

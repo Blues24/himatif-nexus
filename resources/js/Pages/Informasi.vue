@@ -7,6 +7,7 @@ import { parseFormatifText } from "@/utils/formatifContent";
 
 const props = defineProps({
     articles: { type: Object, default: () => ({ data: [], links: [], total: 0 }) },
+    latestEvent: { type: Object, default: null },
 });
 
 const page = usePage();

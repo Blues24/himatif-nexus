@@ -15,6 +15,7 @@ return new class extends Migration
             $table->uuid('user_uuid')->primary();
             $table->foreignId('role_id')->nullable()->constrained('roles', 'role_id');
             $table->string('nama');
+            $table->string('username')->unique();
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');

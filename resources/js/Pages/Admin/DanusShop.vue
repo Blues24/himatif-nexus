@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from "vue";
-import { Head, router, useForm } from "@inertiajs/vue3";
+import { Head, router, useForm, usePoll } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
 import { normalizeWhatsappNumber } from "@/utils/whatsapp";
@@ -8,12 +8,17 @@ import { normalizeWhatsappNumber } from "@/utils/whatsapp";
 const props = defineProps({
     products: { type: Object, default: () => ({ data: [] }) },
     orders: { type: Object, default: () => ({ data: [] }) },
+    pendingOrdersCount: { type: Number, default: 0 },
 });
+
+usePoll(5000, { only: ["orders", "pendingOrdersCount"] });
 
 const activeTab = ref("produk");
 const searchQuery = ref("");
 const statusFilter = ref("Semua status");
 const isEditing = ref(false);
+const showProductForm = ref(false);
+const imagePreview = ref(null);
 const form = useForm({
     id: null,
     name: "",
@@ -60,9 +65,9 @@ const incomingOrders = computed(() => (props.orders.data || []).map((order) => {
 }));
 
 const getProductStatus = (stock) => {
-    if (stock <= 0) return { label: "Habis", type: "danger" };
-    if (stock <= 10) return { label: "Stok menipis", type: "warning" };
-    return { label: "Tersedia", type: "success" };
+    if (stock <= 0) return { label: "Habis", class: "status-danger" };
+    if (stock <= 10) return { label: "Stok menipis", class: "status-warning" };
+    return { label: "Tersedia", class: "status-success" };
 };
 
 const formatRupiah = (amount) => `Rp${Number(amount || 0).toLocaleString("id-ID")}`;
@@ -78,13 +83,22 @@ const filteredProducts = computed(() => products.value.filter((product) => {
 
 const resetForm = () => {
     isEditing.value = false;
+    showProductForm.value = false;
+    imagePreview.value = null;
     form.transform((data) => data);
     form.clearErrors();
     form.reset();
 };
 
+const openNewProduct = () => {
+    resetForm();
+    showProductForm.value = true;
+    activeTab.value = "produk";
+};
+
 const editProduct = (product) => {
     isEditing.value = true;
+    showProductForm.value = true;
     form.clearErrors();
     form.id = product.id;
     form.name = product.name;
@@ -93,6 +107,7 @@ const editProduct = (product) => {
     form.desc = product.desc === "Belum ada deskripsi" ? "" : product.desc;
     form.imageName = "";
     form.gambar_produk = null;
+    imagePreview.value = product.image ? `/storage/${product.image}` : null;
 };
 
 const saveProduct = () => {
@@ -118,9 +133,10 @@ const deleteProduct = (id) => {
 };
 
 const handleFileChange = (event) => {
-    const file = event.target.files?.[0];
+    const file = event.target.files?.[0] || null;
     form.gambar_produk = file || null;
     form.imageName = file?.name || "";
+    imagePreview.value = file ? URL.createObjectURL(file) : null;
 };
 
 const verifyOrder = (order) => {
@@ -138,12 +154,12 @@ const verifyOrder = (order) => {
     subtitle="Kelola produk merchandise resmi HIMATIF dan verifikasi pesanan."
   >
     <template #actions>
-      <button class="btn-cyan" @click="resetForm(); activeTab = 'produk'">
-        + Tambah produk
+      <button class="admin-button blue" type="button" :aria-expanded="showProductForm" @click="showProductForm ? resetForm() : openNewProduct()">
+        {{ showProductForm ? 'Tutup formulir' : '+ Tambah produk' }}
       </button>
     </template>
 
-    <!-- Segmented Tabs (Produk | Pesanan masuk · 7) -->
+    <!-- Segmented Tabs -->
     <div class="tab-switcher mb-3">
       <button
         type="button"
@@ -164,27 +180,23 @@ const verifyOrder = (order) => {
     </div>
 
         <!-- TAB 1: KELOLA PRODUK -->
-        <div v-if="activeTab === 'produk'" class="row g-3 align-items-start">
+    <div v-if="activeTab === 'produk'" class="admin-grid shop-products-grid" :class="{ 'form-closed': !showProductForm }">
             <!-- Kolom Kiri: Filter & Tabel Produk -->
-            <div class="col-12 col-xl-8">
-                <div class="card-panel">
-                    <div
-                        class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3"
-                    >
-                        <div
-                            class="d-flex flex-wrap align-items-center gap-2 flex-grow-1"
-                        >
+            <section class="admin-panel">
+                <div class="admin-panel-heading"><div><h2>Daftar produk</h2><p>{{ products.length }} produk dalam katalog</p></div></div>
+                <div class="admin-toolbar">
+                    <label class="admin-search"><span class="visually-hidden">Cari produk</span>
                             <input
                                 v-model="searchQuery"
                                 type="text"
-                                class="form-control custom-input"
-                                style="max-width: 260px"
+                                class="custom-input"
                                 placeholder="Cari nama produk"
                             />
+                    </label>
                             <select
                                 v-model="statusFilter"
-                                class="form-select custom-input"
-                                style="max-width: 170px"
+                                class="admin-select"
+                                aria-label="Filter status produk"
                             >
                                 <option value="Semua status">
                                     Semua status
@@ -195,14 +207,13 @@ const verifyOrder = (order) => {
                                 </option>
                                 <option value="Habis">Habis</option>
                             </select>
-                        </div>
-                        <div class="text-secondary" style="font-size: 13px">
+                        <div class="admin-muted">
                             {{ filteredProducts.length }} produk
                         </div>
-                    </div>
+                </div>
 
-                    <div class="table-responsive">
-                        <table class="table align-middle mb-0 custom-table">
+                <div class="admin-table-wrap">
+                        <table class="admin-table">
                             <thead>
                                 <tr>
                                     <th>PRODUK</th>
@@ -253,8 +264,8 @@ const verifyOrder = (order) => {
                                     <td class="text-dark">{{ item.stock }}</td>
                                     <td>
                                         <span
-                                            class="status-pill"
-                                            :class="`pill-${getProductStatus(item.stock).type}`"
+                                            class="admin-status"
+                                            :class="getProductStatus(item.stock).class"
                                         >
                                             {{
                                                 getProductStatus(item.stock)
@@ -319,26 +330,20 @@ const verifyOrder = (order) => {
                                 </tr>
                             </tbody>
                         </table>
-                    </div>
                 </div>
-            </div>
+            </section>
 
             <!-- Kolom Kanan: Form Tambah / Edit Produk -->
-            <div class="col-12 col-xl-4">
-                <div class="card-panel">
-                    <h6 class="fw-bold mb-3" style="font-size: 15px">
-                        {{ isEditing ? "Edit produk" : "Tambah / edit produk" }}
-                    </h6>
+            <AdminFormTransition>
+            <aside v-if="showProductForm" class="admin-panel admin-form-panel">
+                    <div class="admin-panel-heading"><div><h2>{{ isEditing ? 'Edit produk' : 'Tambah produk' }}</h2><p>Lengkapi detail produk dan pratinjau fotonya sebelum disimpan.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir produk" @click="resetForm">Tutup</button></div>
 
-                    <form @submit.prevent="saveProduct">
-                        <div class="mb-3">
-                            <label class="form-label custom-label"
-                                >Nama produk</label
-                            >
+                    <form class="admin-form" @submit.prevent="saveProduct">
+                        <label>Nama produk
                             <input
                                 v-model="form.name"
                                 type="text"
-                                class="form-control custom-input"
+                                class="custom-input"
                                 placeholder="Contoh: Kaos HIMATIF"
                                 required
                             />
@@ -347,16 +352,13 @@ const verifyOrder = (order) => {
                             </div>
                         </div>
 
-                        <div class="row g-2 mb-3">
-                            <div class="col-7">
-                                <label class="form-label custom-label"
-                                    >Harga (Rp)</label
-                                >
+                        <div class="form-two-columns">
+                                <label>Harga (Rp)
                                 <input
                                     v-model="form.price"
                                     type="number"
                                     min="0"
-                                    class="form-control custom-input"
+                                    class="custom-input"
                                     required
                                 />
                                 <div v-if="form.errors.harga_produk" class="text-danger mt-1" style="font-size: 11.5px">
@@ -371,7 +373,7 @@ const verifyOrder = (order) => {
                                     v-model="form.stock"
                                     type="number"
                                     min="0"
-                                    class="form-control custom-input"
+                                    class="custom-input"
                                     required
                                 />
                                 <div v-if="form.errors.stok_produk" class="text-danger mt-1" style="font-size: 11.5px">
@@ -380,14 +382,11 @@ const verifyOrder = (order) => {
                             </div>
                         </div>
 
-                        <div class="mb-3">
-                            <label class="form-label custom-label"
-                                >Deskripsi</label
-                            >
+                        <label>Deskripsi
                             <textarea
                                 v-model="form.desc"
                                 rows="3"
-                                class="form-control custom-input"
+                                class="custom-input"
                                 placeholder="Bahan, ukuran, dan keterangan lain"
                             ></textarea>
                             <div v-if="form.errors.deskripsi_produk" class="text-danger mt-1" style="font-size: 11.5px">
@@ -415,38 +414,21 @@ const verifyOrder = (order) => {
                           </div>
                         </div>
 
-                        <div class="d-flex align-items-center gap-2 mb-3">
-                          <button type="submit" class="btn-cyan flex-grow-1">
-                            Simpan produk
-                          </button>
-                          <button type="button" class="btn-cancel" @click="resetForm">
-                            Batal
-                          </button>
+                        <div class="admin-form-actions">
+                          <button type="submit" class="admin-button primary" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : isEditing ? 'Simpan perubahan' : 'Simpan produk' }}</button>
+                          <button v-if="isEditing" type="button" class="admin-button secondary" @click="resetForm">Batal</button>
                         </div>
-
-                        <p
-                            class="mb-0 text-secondary"
-                            style="font-size: 11.5px; line-height: 1.45"
-                        >
-                            Pembayaran dikonfirmasi lewat WhatsApp dan
-                            pengambilan barang dilakukan di sekretariat HIMATIF.
-                        </p>
                     </form>
-                </div>
-            </div>
+            </aside>
+            </AdminFormTransition>
         </div>
 
         <!-- TAB 2: PESANAN MASUK -->
-        <div v-else class="card-panel">
-            <div class="d-flex align-items-center justify-content-between mb-3">
-                <h6 class="fw-bold mb-0">Daftar Pesanan Masuk</h6>
-                <span class="text-secondary" style="font-size: 13px"
-                    >{{ incomingOrders.length }} pesanan</span
-                >
-            </div>
+        <section v-else class="admin-panel">
+            <div class="admin-panel-heading"><div><h2>Daftar pesanan masuk</h2><p>Pesanan menunggu verifikasi akan ditandai untuk ditindaklanjuti.</p></div><span class="admin-muted">{{ incomingOrders.length }} pesanan ditampilkan</span></div>
 
-            <div class="table-responsive">
-                <table class="table align-middle mb-0 custom-table">
+            <div v-if="incomingOrders.length" class="admin-table-wrap">
+                <table class="admin-table">
                     <thead>
                         <tr>
                             <th>NO. PESANAN</th>
@@ -495,14 +477,14 @@ const verifyOrder = (order) => {
                             </td>
                             <td>
                                 <span
-                                    class="status-pill"
+                                    class="admin-status"
                                     :class="{
-                                        'pill-warning':
+                                        'status-warning':
                                             order.status ===
                                             'Menunggu verifikasi',
-                                        'pill-success':
+                                        'status-success':
                                             order.status === 'Sudah diambil',
-                                        'pill-neutral':
+                                        'status-neutral':
                                             order.status !== 'Menunggu verifikasi' && order.status !== 'Sudah diambil',
                                     }"
                                 >
@@ -512,8 +494,7 @@ const verifyOrder = (order) => {
                             <td class="text-end">
                                 <button
                                     v-if="order.status === 'Menunggu verifikasi'"
-                                    class="btn-himatif py-1 px-3"
-                                    style="font-size: 12px"
+                                    class="admin-button primary small"
                                     @click="verifyOrder(order)"
                                 >
                                     {{
@@ -531,101 +512,18 @@ const verifyOrder = (order) => {
                     </tbody>
                 </table>
             </div>
-        </div>
+            <div v-else class="admin-empty compact"><strong>Belum ada pesanan masuk.</strong><span>Pesanan baru akan muncul otomatis di sini.</span></div>
+        </section>
     </AdminLayout>
 </template>
 
 <style scoped>
-.btn-cyan {
-  background-color: #00A3FF;
-  color: #ffffff;
-  border: none;
-  border-radius: 8px;
-  padding: 8px 16px;
-  font-size: 13.5px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.15s ease;
-}
-
-.btn-cyan:hover {
-  background-color: #008be5;
-  color: #ffffff;
-}
-
-.tab-switcher {
-    display: inline-flex;
-    background-color: #e8ecef;
-    padding: 4px;
-    border-radius: 10px;
-    gap: 4px;
-}
-
-.tab-btn {
-    border: none;
-    background: transparent;
-    padding: 6px 16px;
-    border-radius: 7px;
-    font-size: 13px;
-    font-weight: 500;
-    color: #4b5563;
-    transition: all 0.15s ease;
-}
-
-.tab-btn.active {
-    background-color: #ffffff;
-    color: #111827;
-    font-weight: 600;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-
-.custom-label {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #374151;
-    margin-bottom: 6px;
-}
-
-.custom-input {
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    font-size: 13px;
-    padding: 8px 12px;
-    color: #111827;
-}
-
-.custom-input:focus {
-    border-color: #0f765e;
-    box-shadow: 0 0 0 3px rgba(15, 118, 94, 0.12);
-}
-
-.custom-table th {
-    font-size: 11px;
-    font-weight: 600;
-    color: #6b7280;
-    letter-spacing: 0.4px;
-    border-bottom: 1px solid #e5e7eb;
-    padding-bottom: 10px;
-}
-
-.custom-table td {
-    font-size: 13px;
-    padding: 13px 8px;
-    border-bottom: 1px solid #f3f4f6;
-}
-
-.custom-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
 .prod-avatar {
     width: 36px;
     height: 36px;
     border-radius: 50%;
     background-color: #e6f4f1;
-    color: #0f765e;
+    color: #07546d;
     font-size: 11.5px;
     font-weight: 700;
     display: flex;
@@ -634,34 +532,9 @@ const verifyOrder = (order) => {
     flex-shrink: 0;
 }
 
-.status-pill {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 11.5px;
-    font-weight: 600;
-}
-
-.pill-success {
-    background-color: #d1fae5;
-    color: #0f765e;
-}
-.pill-warning {
-    background-color: #fef3c7;
-    color: #b45309;
-}
-.pill-danger {
-    background-color: #fee2e2;
-    color: #b91c1c;
-}
-.pill-neutral {
-    background-color: #f3f4f6;
-    color: #4b5563;
-}
-
 .action-icon-btn {
-    width: 30px;
-    height: 30px;
+    width: 40px;
+    height: 40px;
     border-radius: 7px;
     border: 1px solid #e5e7eb;
     background: #ffffff;
@@ -685,31 +558,4 @@ const verifyOrder = (order) => {
     border-color: #fecaca;
 }
 
-.upload-dropzone {
-    border: 1.5px dashed #d1d5db;
-    border-radius: 10px;
-    padding: 20px 14px;
-    cursor: pointer;
-    background-color: #fafafa;
-    transition: all 0.15s ease;
-}
-
-.upload-dropzone:hover {
-    border-color: #0f765e;
-    background-color: #f4fbf9;
-}
-
-.btn-cancel {
-    border: 1px solid #e5e7eb;
-    background-color: #ffffff;
-    color: #374151;
-    border-radius: 8px;
-    padding: 8px 18px;
-    font-size: 13.5px;
-    font-weight: 600;
-}
-
-.btn-cancel:hover {
-    background-color: #f9fafb;
-}
 </style>

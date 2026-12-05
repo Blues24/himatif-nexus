@@ -16,6 +16,8 @@ const activeTab = ref(page.url.split('?')[0].includes('/penyewaan') ? 'penyewaan
 const search = ref('');
 const conditionFilter = ref('semua');
 const editingId = ref(null);
+const showItemForm = ref(false);
+const imagePreview = ref(null);
 const form = useForm({ nama_barang: '', stok: 0, kondisi: 'baik', gambar_barang: null });
 
 const inventoryRows = computed(() => (props.inventoryItems.data || []).filter((item) => {
@@ -27,19 +29,36 @@ const rentalRows = computed(() => props.rentals.data || []);
 
 const resetForm = () => {
     editingId.value = null;
+    showItemForm.value = false;
+    imagePreview.value = null;
     form.transform((data) => data);
     form.clearErrors();
     form.reset();
 };
 
+const openNewItemForm = () => {
+    resetForm();
+    activeTab.value = 'inventaris';
+    showItemForm.value = true;
+};
+
 const editItem = (item) => {
+    activeTab.value = 'inventaris';
     editingId.value = item.inventaris_id;
+    showItemForm.value = true;
     form.clearErrors();
     form.nama_barang = item.nama_barang;
     form.stok = item.stok;
     form.kondisi = item.kondisi;
     form.gambar_barang = null;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    imagePreview.value = item.gambar_barang ? `/storage/${item.gambar_barang}` : null;
+    document.querySelector('.admin-main')?.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+const handleImageChange = (event) => {
+    const file = event.target.files?.[0] || null;
+    form.gambar_barang = file;
+    imagePreview.value = file ? URL.createObjectURL(file) : null;
 };
 
 const saveItem = () => {
@@ -88,7 +107,7 @@ const rentalWhatsappUrl = (phone) => {
 
     <AdminLayout title="Penyewaan & Inventaris" subtitle="Kelola stok alat serta permohonan peminjaman dari pengguna.">
         <template #actions>
-            <button v-if="activeTab === 'inventaris'" class="admin-button primary" type="button" @click="resetForm">Tambah alat</button>
+            <button v-if="activeTab === 'inventaris'" class="admin-button primary" type="button" :aria-expanded="showItemForm" @click="showItemForm ? resetForm() : openNewItemForm()">{{ showItemForm ? 'Tutup formulir' : 'Tambah alat' }}</button>
         </template>
 
         <div class="admin-tabs" role="tablist" aria-label="Menu Manset">
@@ -100,7 +119,7 @@ const rentalWhatsappUrl = (phone) => {
             </button>
         </div>
 
-        <div v-if="activeTab === 'inventaris'" class="admin-grid">
+        <div v-if="activeTab === 'inventaris'" class="admin-grid" :class="{ 'form-closed': !showItemForm }">
             <section class="admin-panel">
                 <div class="admin-panel-heading"><div><h2>Daftar inventaris</h2><p>Jumlah stok dan kondisi yang tampil untuk pengguna.</p></div></div>
                 <div class="admin-toolbar">
@@ -125,16 +144,19 @@ const rentalWhatsappUrl = (phone) => {
                 <Pagination :links="inventoryItems.links || []" />
             </section>
 
-            <aside class="admin-panel admin-form-panel">
-                <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit alat' : 'Tambah alat' }}</h2><p>Kolom mengikuti data inventaris yang digunakan aplikasi.</p></div></div>
+            <AdminFormTransition>
+            <aside v-if="showItemForm" class="admin-panel admin-form-panel">
+                <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit alat' : 'Tambah alat' }}</h2><p>Kolom mengikuti data inventaris yang digunakan aplikasi.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir inventaris" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveItem">
                     <label>Nama alat<input v-model="form.nama_barang" required maxlength="255" /><small v-if="form.errors.nama_barang" class="field-error">{{ form.errors.nama_barang }}</small></label>
                     <label>Jumlah stok<input v-model="form.stok" type="number" min="0" step="1" required /><small v-if="form.errors.stok" class="field-error">{{ form.errors.stok }}</small></label>
                     <label>Kondisi<select v-model="form.kondisi" required><option value="baik">Baik</option><option value="rusak">Rusak</option><option value="hilang">Hilang</option></select><small v-if="form.errors.kondisi" class="field-error">{{ form.errors.kondisi }}</small></label>
-                    <label>Foto alat<input type="file" accept="image/jpeg,image/png,image/webp" @input="form.gambar_barang = $event.target.files[0] || null" /><small v-if="form.errors.gambar_barang" class="field-error">{{ form.errors.gambar_barang }}</small><small>JPG, PNG, atau WebP; maksimal 2 MB.</small></label>
+                    <label>Foto alat<input type="file" accept="image/jpeg,image/png,image/webp" @change="handleImageChange" /><small v-if="form.errors.gambar_barang" class="field-error">{{ form.errors.gambar_barang }}</small><small>JPG, PNG, atau WebP; maksimal 2 MB.</small></label>
+                    <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau foto alat" class="admin-upload-preview" />
                     <div class="admin-form-actions"><button class="admin-button primary" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : editingId ? 'Simpan perubahan' : 'Simpan alat' }}</button><button v-if="editingId" class="admin-button secondary" type="button" @click="resetForm">Batal</button></div>
                 </form>
             </aside>
+            </AdminFormTransition>
         </div>
 
         <section v-else class="admin-panel">

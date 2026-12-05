@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
 
         User::factory()->bph()->create([
             'name' => 'Test User',
+            'username' => 'testuser',
             'email' => 'test@example.com',
         ]);
     }
