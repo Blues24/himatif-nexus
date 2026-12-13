@@ -347,12 +347,13 @@ const verifyOrder = (order) => {
                                 placeholder="Contoh: Kaos HIMATIF"
                                 required
                             />
-                            <div v-if="form.errors.nama_produk" class="text-danger mt-1" style="font-size: 11.5px">
-                                {{ form.errors.nama_produk }}
-                            </div>
+                        </label>
+                        <div v-if="form.errors.nama_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                            {{ form.errors.nama_produk }}
                         </div>
 
                         <div class="form-two-columns">
+                            <div class="col-7">
                                 <label>Harga (Rp)
                                 <input
                                     v-model="form.price"
@@ -361,6 +362,7 @@ const verifyOrder = (order) => {
                                     class="custom-input"
                                     required
                                 />
+                                </label>
                                 <div v-if="form.errors.harga_produk" class="text-danger mt-1" style="font-size: 11.5px">
                                     {{ form.errors.harga_produk }}
                                 </div>
@@ -389,9 +391,9 @@ const verifyOrder = (order) => {
                                 class="custom-input"
                                 placeholder="Bahan, ukuran, dan keterangan lain"
                             ></textarea>
-                            <div v-if="form.errors.deskripsi_produk" class="text-danger mt-1" style="font-size: 11.5px">
-                                {{ form.errors.deskripsi_produk }}
-                            </div>
+                        </label>
+                        <div v-if="form.errors.deskripsi_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                            {{ form.errors.deskripsi_produk }}
                         </div>
 
                         <div class="mb-3">
