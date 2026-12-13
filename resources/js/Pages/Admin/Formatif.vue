@@ -1,20 +1,27 @@
-<script setup>
+﻿<script setup>
 import { computed, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
+import BannerManager from '@/Components/Admin/BannerManager.vue';
+import RichTextEditor from '@/Components/Admin/RichTextEditor.vue';
+import { sanitizeRichText } from '@/Components/Admin/sanitizeRichText';
 import { resolveStorageUrl } from '@/utils/storageUrl';
-import { parseFormatifText } from '@/utils/formatifContent';
+import { parseFormatifText, stripRichText } from '@/utils/formatifContent';
+import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 
 const props = defineProps({
     articles: { type: Object, default: () => ({ data: [], links: [] }) },
-    latestEvent: { type: Object, default: null },
+    banners: { type: Object, default: () => ({ data: [], links: [], total: 0 }) },
 });
 
 const search = ref('');
 const statusFilter = ref('semua');
+const activeTab = ref('artikel');
 const editingId = ref(null);
 const fileInput = ref(null);
+const imagePreview = ref(null);
+const showArticleForm = ref(false);
 const form = useForm({
     judul: '',
     kategori: '',
@@ -31,6 +38,9 @@ const rows = computed(() => (props.articles.data || []).filter((article) => {
 const resetForm = () => {
     editingId.value = null;
     showArticleForm.value = false;
+    if (imagePreview.value?.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview.value);
+    }
     imagePreview.value = null;
     form.transform((data) => data);
     form.clearErrors();
@@ -42,6 +52,7 @@ const resetForm = () => {
 
 const openNewArticle = () => {
     resetForm();
+    activeTab.value = 'artikel';
     showArticleForm.value = true;
 };
 
@@ -55,10 +66,20 @@ const editArticle = (article) => {
     form.text_konten = parseFormatifText(article.text_konten);
     form.status = article.status;
     form.thumbnail_path = null;
+    imagePreview.value = resolveStorageUrl(article.thumbnail_path);
     if (fileInput.value) {
         fileInput.value.value = '';
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+const handleImageChange = (event) => {
+    const file = event.target.files?.[0] || null;
+    if (imagePreview.value?.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview.value);
+    }
+    form.thumbnail_path = file;
+    imagePreview.value = file ? URL.createObjectURL(file) : null;
 };
 
 onMounted(() => {
@@ -73,48 +94,55 @@ onMounted(() => {
 });
 
 const saveArticle = () => {
-    form.text_konten = sanitizeRichText(editor.value?.innerHTML || form.text_konten);
-    if (!form.text_konten.replace(/<[^>]*>/g, '').trim()) {
+    form.text_konten = sanitizeRichText(form.text_konten);
+    if (!stripRichText(form.text_konten)) {
         form.setError('text_konten', 'Isi artikel wajib diisi.');
         return;
     }
 
     const url = editingId.value ? `/formatif/${editingId.value}` : '/formatif';
-    form.transform((data) => ({
-        ...data,
-        text_konten: JSON.stringify(data.text_konten),
-        ...(editingId.value ? { _method: 'patch' } : {}),
-    })).post(url, { preserveScroll: true, onSuccess: resetForm });
+    form.transform((data) => {
+        const payload = {
+            ...data,
+            text_konten: JSON.stringify(data.text_konten),
+            ...(editingId.value ? { _method: 'patch' } : {}),
+        };
+
+        if (!data.thumbnail_path) {
+            delete payload.thumbnail_path;
+        }
+
+        return payload;
+    }).post(url, { preserveScroll: true, onSuccess: resetForm });
 };
 
-const deleteArticle = (article) => {
-    if (window.confirm(`Hapus artikel “${article.judul}”?`)) {
+const deleteArticle = async (article) => {
+    if (await confirmAdminAction({ title: 'Hapus artikel?', message: `Artikel “${article.judul}” akan dihapus.` })) {
         router.delete(`/formatif/${article.formatif_id}`, { preserveScroll: true });
     }
 };
 
-const formatDate = (date) => date
-    ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
-    : 'Tanggal belum ditentukan';
 </script>
 
 <template>
     <Head title="Informasi HIMATIF" />
 
-    <AdminLayout title="Informasi" subtitle="Kelola artikel dan banner kegiatan yang tampil untuk pengguna.">
+    <AdminLayout title="Informasi" subtitle="Kelola artikel dan sorotan utama untuk pengguna.">
         <template #actions>
             <div class="d-flex flex-wrap gap-2">
-                <Link :href="route('informasi')" class="admin-button secondary">Lihat halaman informasi →</Link>
-                <button class="admin-button primary" type="button" @click="resetForm">Tulis artikel</button>
+                <Link :href="route('informasi')" class="admin-button secondary">Lihat Informasi</Link>
+                <button v-if="activeTab === 'artikel'" class="admin-button primary" type="button" @click="showArticleForm ? resetForm() : openNewArticle()">{{ showArticleForm ? 'Tutup formulir' : 'Tulis artikel' }}</button>
             </div>
         </template>
 
         <div class="admin-tabs" role="tablist" aria-label="Menu informasi">
             <button type="button" role="tab" :aria-selected="activeTab === 'artikel'" :class="{ active: activeTab === 'artikel' }" @click="activeTab = 'artikel'">Artikel</button>
-            <button type="button" role="tab" :aria-selected="activeTab === 'banner'" :class="{ active: activeTab === 'banner' }" @click="activeTab = 'banner'">Banner kegiatan</button>
+            <button type="button" role="tab" :aria-selected="activeTab === 'banner'" :class="{ active: activeTab === 'banner' }" @click="activeTab = 'banner'">Banner utama</button>
         </div>
 
-        <div v-if="activeTab === 'artikel'" class="admin-grid" :class="{ 'form-closed': !showArticleForm }">
+        <BannerManager v-if="activeTab === 'banner'" :banners="banners" />
+
+        <div v-else class="admin-grid" :class="{ 'form-closed': !showArticleForm }">
             <section class="admin-panel">
                 <div class="admin-panel-heading"><div><h2>Artikel Formatif</h2><p>{{ articles.total ?? rows.length }} artikel tersimpan</p></div></div>
                 <div class="admin-toolbar">
@@ -160,36 +188,18 @@ const formatDate = (date) => date
                 <form class="admin-form" @submit.prevent="saveArticle">
                     <label>Judul<input v-model="form.judul" required maxlength="255" /><small v-if="form.errors.judul" class="field-error">{{ form.errors.judul }}</small></label>
                     <label>Kategori<input v-model="form.kategori" required maxlength="255" /><small v-if="form.errors.kategori" class="field-error">{{ form.errors.kategori }}</small></label>
-                    <label>Isi artikel<textarea v-model="form.text_konten" rows="8" required /><small v-if="form.errors.text_konten" class="field-error">{{ form.errors.text_konten }}</small></label>
-                    <label>Gambar sampul<input ref="fileInput" type="file" accept="image/*" @input="form.thumbnail_path = $event.target.files[0] || null" /><small v-if="form.errors.thumbnail_path" class="field-error">{{ form.errors.thumbnail_path }}</small></label>
+                    <RichTextEditor id="article-content" v-model="form.text_konten" label="Isi artikel" placeholder="Tulis isi artikel..." :error="form.errors.text_konten" />
+                    <label>Gambar sampul<input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" @change="handleImageChange" /><small v-if="form.errors.thumbnail_path" class="field-error">{{ form.errors.thumbnail_path }}</small><small>JPG, PNG, atau WebP; maksimal 2 MB.</small></label>
+                    <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau gambar sampul" class="admin-upload-preview" />
                     <label>Status<select v-model="form.status" required><option value="draft">Draf</option><option value="publish">Terbit</option></select><small v-if="form.errors.status" class="field-error">{{ form.errors.status }}</small></label>
                     <div class="admin-form-actions">
-                        <button class="admin-button primary" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : editingId ? 'Simpan perubahan' : 'Simpan artikel' }}</button>
+                        <button class="admin-button primary" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpanâ€¦' : editingId ? 'Simpan perubahan' : 'Simpan artikel' }}</button>
                         <button v-if="editingId" class="admin-button secondary" type="button" @click="resetForm">Batal</button>
                     </div>
-                    <label>Status<select v-model="form.status" required><option value="draft">Draf</option><option value="publish">Terbit</option></select><small v-if="form.errors.status" class="field-error">{{ form.errors.status }}</small></label>
-                    <label>Foto informasi<input type="file" accept="image/jpeg,image/png,image/webp" @change="handleImageChange" /><small v-if="form.errors.thumbnail_path" class="field-error">{{ form.errors.thumbnail_path }}</small><small>JPG, PNG, atau WebP; maksimal 2 MB.</small></label>
-                    <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau foto informasi" class="admin-upload-preview" />
-                    <div class="admin-form-actions"><button class="admin-button primary" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : editingId ? 'Simpan perubahan' : 'Simpan artikel' }}</button><button v-if="editingId" class="admin-button secondary" type="button" @click="resetForm">Batal</button></div>
                 </form>
             </aside>
             </AdminFormTransition>
         </div>
 
-        <section v-else class="admin-panel">
-            <div class="admin-panel-heading"><div><h2>Banner kegiatan terbaru</h2><p>Informasi acara yang ditampilkan kepada pengunjung halaman Informasi.</p></div><Link href="/admin/kegiatan" class="admin-button primary">Kelola kegiatan</Link></div>
-            <div v-if="latestEvent" class="event-info-preview">
-                <img v-if="latestEvent.gambar_kegiatan" :src="`/storage/${latestEvent.gambar_kegiatan}`" :alt="`Banner ${latestEvent.nama_kegiatan}`" />
-                <div class="event-info-preview-copy"><span class="admin-status status-info">{{ latestEvent.status_kegiatan }}</span><h3>{{ latestEvent.nama_kegiatan }}</h3><p>{{ latestEvent.deskripsi_kegiatan }}</p></div>
-                <div class="event-info-grid">
-                    <div class="event-info-card"><span>Tanggal acara</span><strong>{{ formatDate(latestEvent.tanggal_pelaksanaan) }}</strong></div>
-                    <div class="event-info-card"><span>Waktu pelaksanaan</span><strong>{{ latestEvent.waktu_pelaksanaan || 'Belum diatur' }}</strong></div>
-                    <div class="event-info-card"><span>Lokasi kegiatan</span><strong>{{ latestEvent.lokasi_kegiatan || 'Belum diatur' }}</strong></div>
-                    <div class="event-info-card"><span>Target sasaran</span><strong>{{ latestEvent.target_sasaran || 'Belum diatur' }}</strong></div>
-                </div>
-                <a v-if="latestEvent.tautan_pendaftaran" :href="latestEvent.tautan_pendaftaran" target="_blank" rel="noopener noreferrer" class="admin-button primary event-registration-link">Buka link pendaftaran</a>
-            </div>
-            <div v-else class="admin-empty"><strong>Belum ada kegiatan.</strong><span>Tambahkan kegiatan untuk menampilkan banner informasi.</span></div>
-        </section>
     </AdminLayout>
 </template>

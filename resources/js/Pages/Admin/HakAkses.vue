@@ -4,6 +4,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
+import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 
 const props = defineProps({
     users: { type: Object, default: () => ({ data: [], links: [] }) },
@@ -64,9 +65,9 @@ const saveUser = () => {
     form.post('/admin/hak-akses', options);
 };
 
-const deleteUser = (user) => {
+const deleteUser = async (user) => {
     if (user.user_uuid === page.props.auth?.user?.user_uuid) return;
-    if (window.confirm(`Hapus akun ${user.nama}?`)) {
+    if (await confirmAdminAction({ title: 'Hapus akun?', message: `Akun ${user.nama} akan dihapus.` })) {
         router.delete(`/admin/hak-akses/${user.user_uuid}`, { preserveScroll: true });
     }
 };

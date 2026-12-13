@@ -4,6 +4,10 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
+import RichTextEditor from '@/Components/Admin/RichTextEditor.vue';
+import { sanitizeRichText } from '@/Components/Admin/sanitizeRichText';
+import { stripRichText } from '@/utils/formatifContent';
+import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 
 const props = defineProps({
     events: { type: Object, default: () => ({ data: [], links: [] }) },
@@ -27,7 +31,7 @@ const form = useForm({
 });
 
 const rows = computed(() => (props.events.data || []).filter((event) => {
-    const matchesSearch = `${event.nama_kegiatan} ${event.deskripsi_kegiatan}`
+    const matchesSearch = `${event.nama_kegiatan} ${stripRichText(event.deskripsi_kegiatan)}`
         .toLowerCase()
         .includes(search.value.toLowerCase());
     return matchesSearch && (statusFilter.value === 'semua' || event.status_kegiatan === statusFilter.value);
@@ -75,17 +79,31 @@ const handleImageChange = (event) => {
 };
 
 const saveEvent = () => {
+    form.deskripsi_kegiatan = sanitizeRichText(form.deskripsi_kegiatan);
+    if (!stripRichText(form.deskripsi_kegiatan)) {
+        form.setError('deskripsi_kegiatan', 'Deskripsi kegiatan wajib diisi.');
+        return;
+    }
+
     const options = { preserveScroll: true, onSuccess: resetForm };
     if (editingId.value) {
-        form.transform((data) => ({ ...data, _method: 'put' }))
+        form.transform((data) => {
+            const payload = { ...data, _method: 'put' };
+
+            if (!data.gambar_kegiatan) {
+                delete payload.gambar_kegiatan;
+            }
+
+            return payload;
+        })
             .post(`/kegiatan/${editingId.value}`, options);
         return;
     }
     form.post('/kegiatan', options);
 };
 
-const deleteEvent = (event) => {
-    if (window.confirm(`Hapus kegiatan “${event.nama_kegiatan}”?`)) {
+const deleteEvent = async (event) => {
+    if (await confirmAdminAction({ title: 'Hapus kegiatan?', message: `“${event.nama_kegiatan}” akan dihapus dari daftar kegiatan.` })) {
         router.delete(`/kegiatan/${event.kegiatan_id}`, { preserveScroll: true });
     }
 };
@@ -130,7 +148,7 @@ const statusClass = (status) => ({
                         <thead><tr><th>Kegiatan</th><th>Tanggal</th><th>Status</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                         <tbody>
                             <tr v-for="event in rows" :key="event.kegiatan_id">
-                                <td><div class="admin-item-with-image"><img v-if="event.gambar_kegiatan" :src="`/storage/${event.gambar_kegiatan}`" :alt="`Foto ${event.nama_kegiatan}`" /><span><strong>{{ event.nama_kegiatan }}</strong><small>{{ event.deskripsi_kegiatan }}</small></span></div></td>
+                                <td><div class="admin-item-with-image"><img v-if="event.gambar_kegiatan" :src="`/storage/${event.gambar_kegiatan}`" :alt="`Foto ${event.nama_kegiatan}`" /><span><strong>{{ event.nama_kegiatan }}</strong><small>{{ stripRichText(event.deskripsi_kegiatan) }}</small></span></div></td>
                                 <td>{{ formatDate(event.tanggal_pelaksanaan) }}</td>
                                 <td><span class="admin-status" :class="statusClass(event.status_kegiatan)">{{ statusLabel(event.status_kegiatan) }}</span></td>
                                 <td class="admin-row-actions"><button class="admin-text-button" type="button" @click="editEvent(event)">Edit</button><button class="admin-text-button danger" type="button" @click="deleteEvent(event)">Hapus</button></td>
@@ -147,7 +165,7 @@ const statusClass = (status) => ({
                 <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit kegiatan' : 'Kegiatan baru' }}</h2><p>Nama, tanggal, deskripsi, dan status tampil di halaman publik.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir kegiatan" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveEvent">
                     <label>Nama kegiatan<input v-model="form.nama_kegiatan" required maxlength="255" /><small v-if="form.errors.nama_kegiatan" class="field-error">{{ form.errors.nama_kegiatan }}</small></label>
-                    <label>Deskripsi<textarea v-model="form.deskripsi_kegiatan" rows="4" required /><small v-if="form.errors.deskripsi_kegiatan" class="field-error">{{ form.errors.deskripsi_kegiatan }}</small></label>
+                    <RichTextEditor id="event-description" v-model="form.deskripsi_kegiatan" label="Deskripsi" placeholder="Jelaskan kegiatan..." :error="form.errors.deskripsi_kegiatan" />
                     <label>Tanggal pelaksanaan<input v-model="form.tanggal_pelaksanaan" type="date" required /><small v-if="form.errors.tanggal_pelaksanaan" class="field-error">{{ form.errors.tanggal_pelaksanaan }}</small></label>
                     <div class="form-two-columns">
                         <label>Waktu pelaksanaan<input v-model="form.waktu_pelaksanaan" type="text" maxlength="100" placeholder="08:00 - Selesai WIB" /><small v-if="form.errors.waktu_pelaksanaan" class="field-error">{{ form.errors.waktu_pelaksanaan }}</small></label>
