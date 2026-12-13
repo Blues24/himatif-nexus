@@ -2,6 +2,8 @@
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
+import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
+import { stripRichText } from "@/utils/formatifContent";
 
 const props = defineProps({
     id: {
@@ -191,8 +193,9 @@ const currentKegiatan = computed(() => {
             placeholderSub: props.kegiatan.nama_kegiatan,
             target: props.kegiatan.sasaran || "Mahasiswa Teknik Informatika",
             desc:
-                props.kegiatan.deskripsi_kegiatan ||
+                stripRichText(props.kegiatan.deskripsi_kegiatan) ||
                 "Deskripsi kegiatan belum tersedia.",
+            descriptionHtml: sanitizeRichText(props.kegiatan.deskripsi_kegiatan || "Deskripsi kegiatan belum tersedia."),
             pic: props.kegiatan.pic || "Panitia HIMATIF",
             organizer: "Pengurus HIMATIF POLINDRA",
             documentationLinks: [
@@ -456,11 +459,7 @@ const shareToWhatsApp = () => {
                             >
                                 Tentang Program Kerja
                             </div>
-                            <p
-                                class="text-xs sm:text-sm leading-relaxed text-slate-700"
-                            >
-                                {{ currentKegiatan.desc }}
-                            </p>
+                            <div class="activity-rich-content text-xs sm:text-sm leading-relaxed text-slate-700" v-html="currentKegiatan.descriptionHtml"></div>
                         </div>
 
                         <!-- Tautan Dokumentasi Foto Kegiatan (Khusus Google Drive) -->
@@ -742,3 +741,34 @@ const shareToWhatsApp = () => {
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.activity-rich-content :deep(p) {
+    margin: 0 0 0.75rem;
+}
+
+.activity-rich-content :deep(ul),
+.activity-rich-content :deep(ol) {
+    margin: 0 0 0.75rem;
+    padding-inline-start: 1.5rem;
+}
+
+.activity-rich-content :deep(ul) {
+    list-style: disc;
+}
+
+.activity-rich-content :deep(ol) {
+    list-style: decimal;
+}
+
+.activity-rich-content :deep(a) {
+    color: #c2410c;
+    text-decoration: underline;
+}
+
+.activity-rich-content :deep(blockquote) {
+    border-left: 3px solid #f97316;
+    color: #475569;
+    padding-left: 0.75rem;
+}
+</style>

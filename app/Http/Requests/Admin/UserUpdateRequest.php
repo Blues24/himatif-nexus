@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Role;
+use App\Models\User;
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,17 +21,20 @@ class UserUpdateRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array|string>
+     * @return array<string, ValidationRule|array|string>
      */
     public function rules(): array
     {
-        $user = $this->route('user');
+        $targetUser = $this->route('user');
+        $isEditingOwnAccount = $targetUser instanceof User
+            && $targetUser->user_uuid === $this->user()?->user_uuid;
 
         return [
             'role_id' => [
                 'required',
                 'integer',
                 Rule::exists(Role::class, 'role_id'),
+                ...($isEditingOwnAccount ? [Rule::in([$targetUser->role_id])] : []),
             ],
             'nama' => [
                 'required',
@@ -41,7 +46,7 @@ class UserUpdateRequest extends FormRequest
                 'string',
                 'email',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($user?->user_uuid, 'user_uuid'),
+                Rule::unique('users', 'email')->ignore($targetUser?->user_uuid, 'user_uuid'),
             ],
             'password' => [
                 'nullable',
@@ -62,6 +67,7 @@ class UserUpdateRequest extends FormRequest
         return [
             'role_id.required' => 'Role wajib dipilih.',
             'role_id.exists' => 'Role yang dipilih tidak valid.',
+            'role_id.in' => 'Role akun yang sedang digunakan tidak dapat diubah.',
             'nama.required' => 'Nama wajib diisi.',
             'nama.max' => 'Nama maksimal 255 karakter.',
             'email.required' => 'Email wajib diisi.',
