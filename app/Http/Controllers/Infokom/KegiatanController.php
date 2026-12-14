@@ -32,17 +32,17 @@ class KegiatanController extends Controller
 
     public function show(int $id): Response
     {
-        $kegiatan = null;
-
-        try {
-            $kegiatan = $this->service->findOrFail($id);
-        } catch (\Throwable) {
-            // Fallback to placeholder/master kegiatan
-        }
+        $kegiatan = $this->service->findOrFail($id);
 
         return Inertia::render('KegiatanDetail', [
             'id' => $id,
             'kegiatan' => $kegiatan,
+            'relatedKegiatans' => fn () => $this->service->all(
+                fn ($query) => $query
+                    ->where('kegiatan_id', '!=', $id)
+                    ->latest()
+                    ->limit(3)
+            ),
         ]);
     }
 

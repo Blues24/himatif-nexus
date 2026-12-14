@@ -33,7 +33,7 @@ class Kegiatan extends Model
     protected function casts(): array
     {
         return [
-            'tanggal_pelaksanaan' => 'date',
+            'tanggal_pelaksanaan' => 'date:Y-m-d',
         ];
     }
 }
