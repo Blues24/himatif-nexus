@@ -12,6 +12,9 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user || { name: "Tamu" });
 const isLoggedIn = computed(() => !!page.props.auth?.user);
+const canAccessAdmin = computed(() =>
+    ["bph", "infokom", "danus", "manset"].includes(page.props.auth?.user?.role_slug),
+);
 const canManageContent = computed(() =>
     ["bph", "infokom"].includes(page.props.auth?.user?.role_slug),
 );
@@ -25,9 +28,9 @@ const markImageBroken = (key) => {
 // Data Galeri Dokumentasi (Bangga Menjadi Bagian Dari Kami)
 const galleryPhotos = [
     {
-        src: "/images/galeri-1.png",
-        alt: "Briefing dan Rapat Anggota HIMATIF",
-        title: "Rapat Kerja & Pengarahan Anggota",
+        src: "/images/galeri-1.jpg",
+        alt: "LKMM-D 2026",
+        title: "Kaderisasi LKMM-D 2026",
     },
     {
         src: "/images/galeri-2.jpg",
@@ -35,7 +38,7 @@ const galleryPhotos = [
         title: "Kebersamaan & Solidaritas Informatika",
     },
     {
-        src: "/images/galeri-3.png",
+        src: "/images/galeri-3.jpg",
         alt: "Aksi Semangat dan Kaderisasi",
         title: "Semangat Kaderisasi & Yel-Yel Mahasiswa",
     },
@@ -45,14 +48,14 @@ const galleryPhotos = [
         title: "Keluarga Besar Pengurus HIMATIF 18",
     },
     {
-        src: "/images/aktivitas-workshop.png",
+        src: "/images/aktivitas-workshop.jpg",
         alt: "Pelatihan dan Workshop Teknologi",
-        title: "Workshop & Upgrade Skill Teknologi",
+        title: "Workshop Web Dev Laravel 13 & AI",
     },
     {
-        src: "/images/aktivitas-itcast.png",
+        src: "/images/aktivitas-itcast.jpg",
         alt: "Informatics Care & Bakti Sosial",
-        title: "Bakti Sosial & Kolaborasi Mahasiswa",
+        title: "IT CAST Caring and Sharing",
     },
 
     {
@@ -236,15 +239,15 @@ const activityFilterOptions = computed(() => [
                             class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"
                         ></span>
                         <span
-                            >Halo Admin,
+                            >Halo,
                             <strong class="text-orange-400">{{
-                                user.name
+                                user.nama || user.name
                             }}</strong>
-                            (Sesi Admin Aktif)</span
+                            <span v-if="canAccessAdmin">(Sesi Admin Aktif)</span></span
                         >
                     </div>
                     <div class="flex items-center gap-2">
-                        <Link :href="route('admin.dashboard.index')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#F95700] hover:bg-orange-600 text-white transition shadow-xs">
+                        <Link v-if="canAccessAdmin" :href="route('admin.dashboard.index')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#F95700] hover:bg-orange-600 text-white transition shadow-xs">
                             Buka Panel Admin →
                         </Link>
                         <Link :href="route('profile.edit')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">

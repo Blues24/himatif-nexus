@@ -345,7 +345,10 @@ const showingNavigationDropdown = ref(false);
                             </div>
 
                             <div class="mt-3 space-y-1">
-                                <ResponsiveNavLink :href="route('admin.dashboard.index')">
+                                <ResponsiveNavLink
+                                    v-if="$page.props.auth.user.is_admin"
+                                    :href="route('admin.dashboard.index')"
+                                >
                                     Panel Admin
                                 </ResponsiveNavLink>
                                 <ResponsiveNavLink :href="route('profile.edit')">

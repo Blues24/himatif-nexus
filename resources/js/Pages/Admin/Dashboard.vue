@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { useAdminRole } from '@/Components/Admin/useAdminRole';
+import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 
 const props = defineProps({
     role: { type: String, default: 'bph' },
@@ -68,14 +69,14 @@ const formatDate = (date) => date
     ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
     : 'Tanggal belum diatur';
 
-const approveRental = (rental) => {
-    if (window.confirm(`Setujui permohonan ${rental.nama_penyewa}?`)) {
+const approveRental = async (rental) => {
+    if (await confirmAdminAction({ title: 'Setujui permohonan?', message: `Permohonan ${rental.nama_penyewa} akan disetujui.`, confirmLabel: 'Setujui', tone: 'primary' })) {
         router.post(`/penyewaan/${rental.id}/approve`, {}, { preserveScroll: true });
     }
 };
 
-const rejectRental = (rental) => {
-    if (window.confirm(`Tolak permohonan ${rental.nama_penyewa}?`)) {
+const rejectRental = async (rental) => {
+    if (await confirmAdminAction({ title: 'Tolak permohonan?', message: `Permohonan ${rental.nama_penyewa} akan ditolak.` })) {
         router.post(`/penyewaan/${rental.id}/reject`, {}, { preserveScroll: true });
     }
 };
@@ -121,7 +122,7 @@ const rejectRental = (rental) => {
             <div class="admin-panel-heading"><div><h2>Pesanan terbaru</h2><p>Transaksi yang tercatat di sistem.</p></div><Link href="/admin/penjualan" class="admin-inline-link">Semua pesanan</Link></div>
             <div v-if="recentOrders.length" class="admin-table-wrap">
                 <table class="admin-table"><thead><tr><th>No. transaksi</th><th>Pemesan</th><th>Total</th><th>Status</th></tr></thead>
-                    <tbody><tr v-for="order in recentOrders" :key="order.id"><td><strong>{{ order.no_pesanan }}</strong></td><td>{{ order.nama_produk }}</td><td>{{ formatRupiah(order.total) }}</td><td><span class="admin-status" :class="order.status === 'Menunggu verifikasi' ? 'status-warning' : 'status-success'">{{ order.status }}</span></td></tr></tbody>
+                    <tbody><tr v-for="order in recentOrders" :key="order.id"><td><strong>{{ order.no_pesanan }}</strong></td><td>{{ order.pemesan }}</td><td>{{ formatRupiah(order.total) }}</td><td><span class="admin-status" :class="order.status === 'Menunggu verifikasi' ? 'status-warning' : 'status-success'">{{ order.status }}</span></td></tr></tbody>
                 </table>
             </div>
             <div v-else class="admin-empty compact"><strong>Belum ada transaksi.</strong><span>Transaksi akan muncul setelah pengguna membuat pesanan.</span></div>

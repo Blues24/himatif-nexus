@@ -3,7 +3,8 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
-import { extractFormatifParagraphs, parseFormatifText } from "@/utils/formatifContent";
+import { parseFormatifText, stripRichText } from "@/utils/formatifContent";
+import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
 
 const props = defineProps({
     id: {
@@ -33,15 +34,16 @@ const formatDate = (date) => date
 
 const currentArticle = computed(() => {
     const text = parseFormatifText(props.article?.text_konten);
-    const paras = extractFormatifParagraphs(props.article?.text_konten);
+    const plainText = stripRichText(props.article?.text_konten);
     const category = props.article?.kategori || "Formatif";
-    const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const wordCount = plainText ? plainText.split(/\s+/).length : 0;
     const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
 
     return {
         id: props.article?.formatif_id || props.id,
         title: props.article?.judul || "Artikel Informasi",
-        desc: text.length > 160 ? `${text.slice(0, 160)}...` : text,
+        desc: plainText.length > 160 ? `${plainText.slice(0, 160)}...` : plainText,
+        contentHtml: sanitizeRichText(text),
         category,
         badgeText: category,
         badgeClass: "bg-[#F95700] text-white font-bold",
@@ -54,7 +56,6 @@ const currentArticle = computed(() => {
         placeholderLabel: "DOKUMENTASI WARTA",
         placeholderSub: category,
         tags: [category, "POLINDRA", "HIMATIF"],
-        paragraphs: paras.length ? paras : (text ? [text] : []),
     };
 });
 
@@ -266,13 +267,7 @@ const shareToWhatsApp = () => {
                         <div
                             class="space-y-4 text-slate-700 text-sm sm:text-base leading-relaxed"
                         >
-                            <p
-                                v-for="(p, idx) in currentArticle.paragraphs"
-                                :key="idx"
-                                class="text-justify whitespace-pre-line"
-                            >
-                                {{ p }}
-                            </p>
+                            <div class="article-rich-content" v-html="currentArticle.contentHtml"></div>
                         </div>
 
                         <!-- Tags Topik -->

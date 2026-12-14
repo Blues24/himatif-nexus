@@ -5,6 +5,7 @@ import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import { resolveStorageUrl } from '@/utils/storageUrl';
 import { normalizeWhatsappNumber } from '@/utils/whatsapp';
+import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 
 const props = defineProps({
     inventoryItems: { type: Object, default: () => ({ data: [], links: [] }) },
@@ -12,7 +13,7 @@ const props = defineProps({
 });
 
 const page = usePage();
-const activeTab = ref(page.url.split('?')[0].includes('/penyewaan') ? 'penyewaan' : 'inventaris');
+const activeTab = ref('inventaris');
 const search = ref('');
 const conditionFilter = ref('semua');
 const editingId = ref(null);
@@ -71,15 +72,15 @@ const saveItem = () => {
     form.post('/inventaris', options);
 };
 
-const deleteItem = (item) => {
-    if (window.confirm(`Hapus “${item.nama_barang}” dari inventaris?`)) {
+const deleteItem = async (item) => {
+    if (await confirmAdminAction({ title: 'Hapus inventaris?', message: `“${item.nama_barang}” akan dihapus dari inventaris.` })) {
         router.delete(`/inventaris/${item.inventaris_id}`, { preserveScroll: true });
     }
 };
 
-const handleRental = (rental, action) => {
+const handleRental = async (rental, action) => {
     const actionLabels = { approve: 'setujui', reject: 'tolak', return: 'tandai sudah dikembalikan' };
-    if (window.confirm(`Yakin ingin ${actionLabels[action]} permintaan ini?`)) {
+    if (await confirmAdminAction({ title: 'Konfirmasi permohonan', message: `Yakin ingin ${actionLabels[action]} permintaan ini?`, confirmLabel: 'Lanjutkan', tone: 'primary' })) {
         router.post(`/penyewaan/${rental.id}/${action}`, {}, { preserveScroll: true });
     }
 };
