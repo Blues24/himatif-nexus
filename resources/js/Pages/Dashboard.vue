@@ -25,9 +25,9 @@ const markImageBroken = (key) => {
 // Data Galeri Dokumentasi (Bangga Menjadi Bagian Dari Kami)
 const galleryPhotos = [
     {
-        src: "/images/galeri-1.png",
-        alt: "Briefing dan Rapat Anggota HIMATIF",
-        title: "Rapat Kerja & Pengarahan Anggota",
+        src: "/images/galeri-1.jpg",
+        alt: "LKMM-D 2026",
+        title: "Kaderisasi LKMM-D 2026",
     },
     {
         src: "/images/galeri-2.jpg",
@@ -35,7 +35,7 @@ const galleryPhotos = [
         title: "Kebersamaan & Solidaritas Informatika",
     },
     {
-        src: "/images/galeri-3.png",
+        src: "/images/galeri-3.jpg",
         alt: "Aksi Semangat dan Kaderisasi",
         title: "Semangat Kaderisasi & Yel-Yel Mahasiswa",
     },
@@ -45,14 +45,14 @@ const galleryPhotos = [
         title: "Keluarga Besar Pengurus HIMATIF 18",
     },
     {
-        src: "/images/aktivitas-workshop.png",
+        src: "/images/aktivitas-workshop.jpg",
         alt: "Pelatihan dan Workshop Teknologi",
-        title: "Workshop & Upgrade Skill Teknologi",
+        title: "Workshop Web Dev Laravel 13 & AI",
     },
     {
-        src: "/images/aktivitas-itcast.png",
+        src: "/images/aktivitas-itcast.jpg",
         alt: "Informatics Care & Bakti Sosial",
-        title: "Bakti Sosial & Kolaborasi Mahasiswa",
+        title: "IT CAST Caring and Sharing",
     },
 
     {
