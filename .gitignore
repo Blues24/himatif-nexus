@@ -29,3 +29,5 @@ Thumbs.db
 /.claude
 routes_map.json
 strix_runs/
+/test-results/
+/playwright-report/

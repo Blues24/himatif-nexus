@@ -351,9 +351,8 @@ const verifyOrder = async (order) => {
                             />
                             <small v-if="form.errors.nama_produk" class="field-error">
                                 {{ form.errors.nama_produk }}
+                            </small>
                         </label>
-                            </div>
-                        </div>
 
                         <div class="form-two-columns">
                             <label>Harga (Rp)
@@ -378,22 +377,8 @@ const verifyOrder = async (order) => {
                                 />
                                 <small v-if="form.errors.stok_produk" class="field-error">
                                     {{ form.errors.stok_produk }}
-                        </label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <label>Deskripsi
-                            <textarea
-                                v-model="form.desc"
-                                rows="3"
-                                class="custom-input"
-                                placeholder="Bahan, ukuran, dan keterangan lain"
-                            ></textarea>
-                            <small v-if="form.errors.deskripsi_produk" class="field-error">
-                                {{ form.errors.deskripsi_produk }}
-                        </label>
-                            </div>
+                                </small>
+                            </label>
                         </div>
 
                         <div class="mb-3">
