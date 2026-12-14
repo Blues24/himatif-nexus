@@ -348,14 +348,13 @@ const verifyOrder = async (order) => {
                                 placeholder="Contoh: Kaos HIMATIF"
                                 required
                             />
+                            <small v-if="form.errors.nama_produk" class="field-error">
+                                {{ form.errors.nama_produk }}
+                            </small>
                         </label>
-                        <div v-if="form.errors.nama_produk" class="text-danger mt-1" style="font-size: 11.5px">
-                            {{ form.errors.nama_produk }}
-                        </div>
 
                         <div class="form-two-columns">
-                            <div>
-                                <label>Harga (Rp)
+                            <label>Harga (Rp)
                                 <input
                                     v-model="form.price"
                                     type="number"
@@ -363,15 +362,11 @@ const verifyOrder = async (order) => {
                                     class="custom-input"
                                     required
                                 />
-                                </label>
-                                <div v-if="form.errors.harga_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                                <small v-if="form.errors.harga_produk" class="field-error">
                                     {{ form.errors.harga_produk }}
-                                </div>
-                            </div>
-                            <div>
-                                <label class="form-label custom-label"
-                                    >Stok</label
-                                >
+                                </small>
+                            </label>
+                            <label>Stok
                                 <input
                                     v-model="form.stock"
                                     type="number"
@@ -379,10 +374,10 @@ const verifyOrder = async (order) => {
                                     class="custom-input"
                                     required
                                 />
-                                <div v-if="form.errors.stok_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                                <small v-if="form.errors.stok_produk" class="field-error">
                                     {{ form.errors.stok_produk }}
-                                </div>
-                            </div>
+                                </small>
+                            </label>
                         </div>
 
                         <label>Deskripsi
@@ -392,10 +387,10 @@ const verifyOrder = async (order) => {
                                 class="custom-input"
                                 placeholder="Bahan, ukuran, dan keterangan lain"
                             ></textarea>
+                            <small v-if="form.errors.deskripsi_produk" class="field-error">
+                                {{ form.errors.deskripsi_produk }}
+                            </small>
                         </label>
-                        <div v-if="form.errors.deskripsi_produk" class="text-danger mt-1" style="font-size: 11.5px">
-                            {{ form.errors.deskripsi_produk }}
-                        </div>
 
                         <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau gambar produk" class="admin-upload-preview mb-3" />
 
