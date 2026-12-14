@@ -19,6 +19,7 @@ use App\Services\KegiatanService;
 use App\Services\PenyewaanAlatService;
 use App\Services\ProdukService;
 use App\Services\TransaksiService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -44,11 +45,16 @@ $renderBeranda = function (KegiatanService $kegiatanService, FormatifService $fo
 
 Route::get('/', $renderBeranda)->name('beranda');
 
-Route::get('/beranda', function () {
-    return redirect()->route('beranda');
-})->name('beranda.alt');
+Route::get('/beranda', $renderBeranda)->name('beranda.alt');
 
-Route::get('/dashboard', $renderBeranda)->name('dashboard');
+Route::get('/dashboard', function (Request $request) {
+    $user = $request->user()?->loadMissing('role');
+    if ($user !== null && $user->isAdmin()) {
+        return redirect()->route('admin.dashboard.index');
+    }
+
+    return redirect()->route('beranda');
+})->name('dashboard');
 
 /*
 |--------------------------------------------------------------------------|
