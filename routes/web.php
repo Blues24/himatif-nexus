@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DanusSHop\ProdukController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Portal\InventarisController;
 use App\Http\Controllers\Portal\PenyewaanAlatController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\EnsureSseAuth;
+use App\Services\BannerService;
 use App\Services\FormatifService;
 use App\Services\InventarisService;
 use App\Services\KegiatanService;
@@ -74,12 +76,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 // Warta & Edukasi Informasi Publik
-Route::get('/informasi', function (FormatifService $service, KegiatanService $kegiatanService) {
+Route::get('/informasi', function (FormatifService $service, BannerService $bannerService) {
     return Inertia::render('Informasi', [
         'articles' => $service->paginate(
             fn ($query) => $query->where('status', 'publish')
         )->withQueryString(),
-        'latestEvent' => $kegiatanService->featured(),
+        'mainBanner' => $bannerService->active(),
     ]);
 })->name('informasi');
 
@@ -239,17 +241,20 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
 
     // Infokom & BPH: Informasi (Formatif) & Kegiatan
     Route::middleware('admin:BPH,Infokom')->group(function () {
-        Route::get('/formatif', fn (FormatifService $service, KegiatanService $kegiatanService) => Inertia::render('Admin/Formatif', [
+        Route::get('/formatif', fn (FormatifService $service, BannerService $bannerService) => Inertia::render('Admin/Formatif', [
             'articles' => $service->paginate()->withQueryString(),
-            'latestEvent' => $kegiatanService->featured(),
+            'banners' => $bannerService->paginate(),
         ]))->name('formatif.index');
-        Route::get('/informasi', fn (FormatifService $service, KegiatanService $kegiatanService) => Inertia::render('Admin/Formatif', [
+        Route::get('/informasi', fn (FormatifService $service, BannerService $bannerService) => Inertia::render('Admin/Formatif', [
             'articles' => $service->paginate()->withQueryString(),
-            'latestEvent' => $kegiatanService->featured(),
+            'banners' => $bannerService->paginate(),
         ]))->name('informasi.index');
         Route::get('/kegiatan', fn (KegiatanService $service) => Inertia::render('Admin/Kegiatan', [
             'events' => $service->paginate()->withQueryString(),
         ]))->name('kegiatan.index');
+        Route::post('/banner', [BannerController::class, 'store'])->name('banner.store');
+        Route::put('/banner/{banner}', [BannerController::class, 'update'])->name('banner.update');
+        Route::delete('/banner/{banner}', [BannerController::class, 'destroy'])->name('banner.destroy');
     });
 
     // Manset & BPH: Penyewaan & Inventaris

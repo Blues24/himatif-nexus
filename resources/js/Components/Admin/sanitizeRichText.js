@@ -4,13 +4,32 @@ export function sanitizeRichText(value) {
     const document = new DOMParser().parseFromString(String(value || ''), 'text/html');
 
     const cleanNode = (node) => {
-        for (const child of [...node.childNodes]) {
+        for (const child of Array.from(node.childNodes)) {
             if (child.nodeType === Node.COMMENT_NODE) {
                 child.remove();
                 continue;
             }
 
             if (child.nodeType !== Node.ELEMENT_NODE) {
+                continue;
+            }
+
+            if (child.tagName === 'DIV') {
+                cleanNode(child);
+                const nodes = [...child.childNodes];
+                const hasBlockContent = nodes.some((node) =>
+                    node.nodeType === Node.ELEMENT_NODE
+                    && ['P', 'UL', 'OL', 'H2', 'H3', 'BLOCKQUOTE'].includes(node.tagName)
+                );
+
+                if (hasBlockContent) {
+                    child.replaceWith(...nodes);
+                } else {
+                    const paragraph = document.createElement('p');
+                    paragraph.append(...nodes);
+                    child.replaceWith(paragraph);
+                }
+
                 continue;
             }
 
@@ -42,7 +61,7 @@ export function sanitizeRichText(value) {
                 continue;
             }
 
-            for (const attribute of [...child.attributes]) {
+            for (const attribute of Array.from(child.attributes)) {
                 if (child.tagName !== 'A' || attribute.name !== 'href') {
                     child.removeAttribute(attribute.name);
                 }

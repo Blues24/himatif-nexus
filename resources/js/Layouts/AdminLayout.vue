@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, ref, watch } from 'vue';
+import { nextTick, onUnmounted, ref, watch } from 'vue';
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "../../css/admin-custom.css";
@@ -8,6 +8,26 @@ import { Head, usePage } from "@inertiajs/vue3";
 
 const mobileMenuOpen = ref(false);
 const page = usePage();
+const confirmDialog = ref(null);
+let resolveConfirmation = null;
+
+const openConfirmation = (event) => {
+    resolveConfirmation = event.detail.resolve;
+    confirmDialog.value = event.detail;
+    nextTick(() => document.querySelector('.admin-confirm-dialog__cancel')?.focus());
+};
+
+const closeConfirmation = (confirmed) => {
+    resolveConfirmation?.(confirmed);
+    resolveConfirmation = null;
+    confirmDialog.value = null;
+};
+
+window.addEventListener('admin-confirm', openConfirmation);
+onUnmounted(() => {
+    window.removeEventListener('admin-confirm', openConfirmation);
+    closeConfirmation(false);
+});
 
 watch(() => page.url, () => {
     nextTick(() => document.querySelector('.admin-main')?.scrollTo({ top: 0 }));
@@ -84,6 +104,20 @@ defineProps({
                 </div>
                 <div v-if="page.props.flash?.error" class="admin-flash error" role="alert">
                     {{ page.props.flash.error }}
+                </div>
+
+                <div v-if="confirmDialog" class="admin-confirm-backdrop" @click.self="closeConfirmation(false)" @keydown.esc="closeConfirmation(false)">
+                    <section class="admin-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-message" tabindex="-1">
+                        <div class="admin-confirm-dialog__mark" :class="`is-${confirmDialog.tone}`" aria-hidden="true">
+                            <i class="bi bi-exclamation-lg"></i>
+                        </div>
+                        <h2 id="admin-confirm-title">{{ confirmDialog.title }}</h2>
+                        <p id="admin-confirm-message">{{ confirmDialog.message }}</p>
+                        <div class="admin-confirm-dialog__actions">
+                            <button type="button" class="admin-button secondary admin-confirm-dialog__cancel" @click="closeConfirmation(false)">Batal</button>
+                            <button type="button" class="admin-button" :class="confirmDialog.tone === 'danger' ? 'danger' : 'primary'" @click="closeConfirmation(true)">{{ confirmDialog.confirmLabel }}</button>
+                        </div>
+                    </section>
                 </div>
 
                 <!-- Isi Konten Halaman -->

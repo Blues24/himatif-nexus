@@ -1,13 +1,13 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
-import { computed, ref, onMounted, onUnmounted } from "vue";
+import { computed, ref } from "vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
-import { parseFormatifText } from "@/utils/formatifContent";
+import { stripRichText } from "@/utils/formatifContent";
 
 const props = defineProps({
     articles: { type: Object, default: () => ({ data: [], links: [], total: 0 }) },
-    latestEvent: { type: Object, default: null },
+    mainBanner: { type: Object, default: null },
 });
 
 const page = usePage();
@@ -24,48 +24,6 @@ const markImageBroken = (id) => {
 const activeCategory = ref("Semua");
 const searchQuery = ref("");
 
-// Countdown Timer untuk Hackathon Nasional 2026
-const countdown = ref({
-    days: 14,
-    hours: 9,
-    minutes: 42,
-    seconds: 16,
-});
-
-let timerInterval = null;
-
-const startCountdown = () => {
-    timerInterval = setInterval(() => {
-        if (countdown.value.seconds > 0) {
-            countdown.value.seconds--;
-        } else {
-            countdown.value.seconds = 59;
-            if (countdown.value.minutes > 0) {
-                countdown.value.minutes--;
-            } else {
-                countdown.value.minutes = 59;
-                if (countdown.value.hours > 0) {
-                    countdown.value.hours--;
-                } else {
-                    countdown.value.hours = 23;
-                    if (countdown.value.days > 0) {
-                        countdown.value.days--;
-                    }
-                }
-            }
-        }
-    }, 1000);
-};
-
-onMounted(() => {
-    startCountdown();
-});
-
-onUnmounted(() => {
-    if (timerInterval) clearInterval(timerInterval);
-});
-
-
 const formatDate = (date) => date
     ? new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
     : 'Tanggal belum tersedia';
@@ -76,7 +34,7 @@ const articleList = computed(() => {
     }
 
     return props.articles.data.map((item) => {
-        const plainText = parseFormatifText(item.text_konten).replace(/\s+/g, ' ').trim();
+        const plainText = stripRichText(item.text_konten);
         const snippet = plainText.length > 160 ? `${plainText.slice(0, 160)}...` : (plainText || 'Baca artikel selengkapnya.');
         const category = item.kategori || 'Formatif';
 
@@ -176,227 +134,22 @@ const filteredArticles = computed(() => {
                         :href="route('admin.informasi.index')"
                         class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition self-start sm:self-end shrink-0"
                     >
-                        <span>Kelola Informasi (Admin) →</span>
+                        <span>Kelola Informasi</span>
                     </Link>
                 </div>
 
-                <!-- 2. Featured Banner (Orange Card - Sesuai Spesifikasi & Mockup Referensi) -->
-                <div
-                    class="featured-card relative overflow-hidden rounded-3xl sm:rounded-[32px] p-6 sm:p-8 lg:p-10 text-white shadow-2xl shadow-orange-500/25"
-                    style="background-color: #f95700"
-                >
-                    <div
-                        class="featured-grid flex flex-col md:flex-row items-center justify-between gap-6 lg:gap-10 w-full"
-                    >
-                        <!-- Kolom Kiri: Teks & Countdown -->
-                        <div
-                            class="featured-content flex-1 w-full space-y-4 sm:space-y-5 text-left"
-                        >
-                            <!-- Judul Teks Putih Tebal -->
-                            <h2
-                                class="text-2xl sm:text-3xl lg:text-[34px] font-black text-white tracking-tight leading-snug"
-                            >
-                                Informatics Championship &<br
-                                    class="hidden sm:inline"
-                                />
-                                Hackathon Nasional 2026
-                            </h2>
-                            <!-- Deskripsi Teks Putih -->
-                            <p
-                                class="text-xs sm:text-[13px] text-white/95 leading-relaxed font-normal max-w-xl"
-                            >
-                                Kompetisi tahunan bergengsi HIMATIF mengusung
-                                tema "Scalable AI for Socio-Economic
-                                Resilience". Berkolaborasi dengan industri
-                                teknologi terkemuka untuk total hadiah IDR
-                                65.000.000 + Golden Ticket Internship.
-                            </p>
-
-                            <!-- Kotak Countdown Timer (Abu-abu Gelap dengan 4 Kotak Oranye) -->
-                            <div
-                                class="rounded-2xl p-3.5 sm:p-4 max-w-md shadow-inner border border-black/10"
-                                style="background-color: #2d2f36"
-                            >
-                                <div
-                                    class="flex items-center gap-1.5 text-xs font-semibold text-white/90 mb-2.5"
-                                >
-                                    <span style="color: #f95700">⏱</span>
-                                    <span
-                                        >Batas Akhir Registrasi Gelombang
-                                        I:</span
-                                    >
-                                </div>
-                                <div
-                                    class="flex flex-row items-center gap-2 w-full"
-                                >
-                                    <!-- Hari -->
-                                    <div
-                                        class="rounded-xl py-2.5 px-1 text-center shadow-xs"
-                                        style="
-                                            background-color: #f95700;
-                                            flex: 1 1 0%;
-                                            min-width: 0;
-                                        "
-                                    >
-                                        <div
-                                            class="text-xl sm:text-2xl font-black text-white leading-none"
-                                        >
-                                            {{
-                                                String(countdown.days).padStart(
-                                                    2,
-                                                    "0",
-                                                )
-                                            }}
-                                        </div>
-                                        <div
-                                            class="text-[10px] sm:text-xs font-normal text-white mt-1 leading-none"
-                                        >
-                                            Hari
-                                        </div>
-                                    </div>
-                                    <!-- Jam -->
-                                    <div
-                                        class="rounded-xl py-2.5 px-1 text-center shadow-xs"
-                                        style="
-                                            background-color: #f95700;
-                                            flex: 1 1 0%;
-                                            min-width: 0;
-                                        "
-                                    >
-                                        <div
-                                            class="text-xl sm:text-2xl font-black text-white leading-none"
-                                        >
-                                            {{
-                                                String(
-                                                    countdown.hours,
-                                                ).padStart(2, "0")
-                                            }}
-                                        </div>
-                                        <div
-                                            class="text-[10px] sm:text-xs font-normal text-white mt-1 leading-none"
-                                        >
-                                            Jam
-                                        </div>
-                                    </div>
-                                    <!-- Menit -->
-                                    <div
-                                        class="rounded-xl py-2.5 px-1 text-center shadow-xs"
-                                        style="
-                                            background-color: #f95700;
-                                            flex: 1 1 0%;
-                                            min-width: 0;
-                                        "
-                                    >
-                                        <div
-                                            class="text-xl sm:text-2xl font-black text-white leading-none"
-                                        >
-                                            {{
-                                                String(
-                                                    countdown.minutes,
-                                                ).padStart(2, "0")
-                                            }}
-                                        </div>
-                                        <div
-                                            class="text-[10px] sm:text-xs font-normal text-white mt-1 leading-none"
-                                        >
-                                            Menit
-                                        </div>
-                                    </div>
-                                    <!-- Detik -->
-                                    <div
-                                        class="rounded-xl py-2.5 px-1 text-center shadow-xs"
-                                        style="
-                                            background-color: #f95700;
-                                            flex: 1 1 0%;
-                                            min-width: 0;
-                                        "
-                                    >
-                                        <div
-                                            class="text-xl sm:text-2xl font-black text-white leading-none"
-                                        >
-                                            {{
-                                                String(
-                                                    countdown.seconds,
-                                                ).padStart(2, "0")
-                                            }}
-                                        </div>
-                                        <div
-                                            class="text-[10px] sm:text-xs font-normal text-white mt-1 leading-none"
-                                        >
-                                            Detik
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Tombol Aksi (CTA) Sejajar Horizontal -->
-                            <div
-                                class="flex flex-row flex-wrap items-center gap-3 pt-1"
-                            >
-                                <a
-                                    href="#daftar"
-                                    class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm shadow-md transition transform active:scale-95 select-none"
-                                    style="
-                                        background-color: #00d2ff;
-                                        color: #ffffff;
-                                    "
-                                >
-                                    <span>Daftar Tim Hackathon</span>
-                                    <span>→</span>
-                                </a>
-                                <a
-                                    href="#panduan"
-                                    class="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm border border-white/15 shadow-sm transition transform active:scale-95 select-none"
-                                    style="
-                                        background-color: #20222a;
-                                        color: #ffffff;
-                                    "
-                                >
-                                    <span>📖 Buku Panduan (PDF)</span>
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Kolom Kanan: Card Maskot / Poster Lomba yang Lebih Elegan & Proporsional -->
-                        <div class="featured-poster shrink-0 flex justify-center items-center w-full md:w-auto">
-                            <div
-                                class="w-full max-w-[260px] sm:max-w-[280px] md:max-w-[270px] lg:max-w-[290px] rounded-3xl p-3.5 sm:p-4 text-white shadow-2xl shadow-black/30 border border-white/20 transition-all duration-300 hover:border-orange-300/40 group relative overflow-hidden"
-                                style="background-color: #1F222A;"
-                            >
-                                <!-- Header Kecil Badge Maskot -->
-                                <div class="flex items-center justify-between pb-2 px-0.5 border-b border-white/10 text-[10px] sm:text-[11px] font-bold">
-                                    <span class="inline-flex items-center gap-1.5 text-orange-400 font-black uppercase tracking-wider">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-orange-400 animate-pulse"></span>
-                                        Official Mascot
-                                    </span>
-                                    <span class="text-slate-400 font-mono">
-                                        ICHN 2026
-                                    </span>
-                                </div>
-
-                                <!-- Frame Gambar Maskot dengan Ambient Glow -->
-                                <div class="relative overflow-hidden rounded-2xl aspect-square bg-[#0F1015] flex items-center justify-center p-2 mt-2.5 border border-white/10 group-hover:border-white/20 transition">
-                                    <div class="absolute inset-0 bg-radial from-orange-500/10 via-transparent to-transparent pointer-events-none"></div>
-                                    <img
-                                        src="/images/maskot-lomba.png"
-                                        alt="Informatics Championship & Hackathon Nasional 2026"
-                                        class="w-full h-full object-contain relative z-10 group-hover:scale-105 transition-transform duration-500"
-                                        loading="lazy"
-                                    />
-                                </div>
-
-                                <!-- Footer Badge Card -->
-                                <div class="pt-2.5 px-0.5 flex items-center justify-between text-[11px]">
-                                    <span class="text-slate-300 font-medium truncate max-w-[150px]">Maskot Resmi</span>
-                                    <span class="text-[10px] font-black tracking-wide text-orange-300 bg-orange-500/20 px-2 py-0.5 rounded-md border border-orange-500/30">
-                                        IDR 65 Juta
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
+                <section v-if="mainBanner" class="main-push-banner relative overflow-hidden rounded-3xl sm:rounded-[32px] text-white">
+                    <img :src="resolveStorageUrl(mainBanner.image_path)" :alt="`Banner ${mainBanner.title}`" class="absolute inset-0 h-full w-full object-cover" />
+                    <div class="absolute inset-0 bg-gradient-to-r from-[#171b20]/90 via-[#171b20]/65 to-[#171b20]/15"></div>
+                    <div class="relative z-10 max-w-3xl px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+                        <span class="mb-4 inline-flex rounded-md border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em]">Sorotan HIMATIF</span>
+                        <h2 class="text-2xl font-black leading-tight tracking-tight sm:text-4xl lg:text-5xl">{{ mainBanner.title }}</h2>
+                        <p class="mt-4 max-w-2xl text-sm leading-relaxed text-white/90 sm:text-base">{{ mainBanner.description }}</p>
+                        <a v-if="mainBanner.button_url && mainBanner.button_label" :href="mainBanner.button_url" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex min-h-11 items-center rounded-lg bg-[#F95700] px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                            {{ mainBanner.button_label }}
+                        </a>
                     </div>
-                </div>
-
+                </section>
                 <!-- 3. Koleksi Warta: Filter & Pencarian -->
                 <div class="space-y-6">
                     <div
@@ -633,34 +386,15 @@ const filteredArticles = computed(() => {
 </template>
 
 <style scoped>
-.featured-card {
-    background-color: #f95700;
+.main-push-banner {
+    min-height: 320px;
+    background: #27302d;
 }
 
-@media (min-width: 768px) {
-    .featured-grid {
-        display: flex !important;
-        flex-direction: row !important;
-        align-items: center !important;
-        justify-content: space-between !important;
-        gap: 2rem !important;
-    }
-    .featured-content {
-        flex: 1 1 0% !important;
-        min-width: 0 !important;
-    }
-    .featured-poster {
-        width: 270px !important;
-        flex-shrink: 0 !important;
+@media (max-width: 640px) {
+    .main-push-banner {
+        min-height: 280px;
     }
 }
 
-@media (min-width: 1024px) {
-    .featured-grid {
-        gap: 2.5rem !important;
-    }
-    .featured-poster {
-        width: 290px !important;
-    }
-}
 </style>

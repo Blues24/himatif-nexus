@@ -3,6 +3,7 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
+import { stripRichText } from "@/utils/formatifContent";
 
 const props = defineProps({
     kegiatans: {
@@ -66,9 +67,7 @@ const formatDate = (date) =>
 
 const normalizeActivity = (item) => {
     const meta = statusMeta(item.status_kegiatan);
-    const description = (item.deskripsi_kegiatan || "")
-        .replace(/\s+/g, " ")
-        .trim();
+    const description = stripRichText(item.deskripsi_kegiatan);
 
     return {
         id: item.kegiatan_id,
@@ -161,8 +160,7 @@ const filteredActivities = computed(() => {
                             class="text-xs sm:text-sm md:text-base text-slate-600 max-w-xl font-normal leading-relaxed"
                         >
                             Jadwal agenda, program kerja mendatang, serta arsip
-                            dokumentasi kegiatan yang dikelola oleh pengurus
-                            Infokom HIMATIF POLINDRA.
+                            dokumentasi kegiatan yang dikelola oleh HIMATIF POLINDRA.
                         </p>
                     </div>
 

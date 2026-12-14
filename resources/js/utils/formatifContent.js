@@ -62,6 +62,23 @@ export function parseFormatifText(content) {
 }
 
 /**
+ * Convert stored rich text into plain text for summaries and search.
+ *
+ * @param {unknown} content
+ * @returns {string}
+ */
+export function stripRichText(content) {
+    const text = parseFormatifText(content);
+
+    if (typeof DOMParser === 'undefined') {
+        return text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    const parsed = new DOMParser().parseFromString(text, 'text/html');
+    return (parsed.body.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+/**
  * Split Formatif content into clean display paragraphs.
  *
  * @param {unknown} content

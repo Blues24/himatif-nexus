@@ -1,4 +1,4 @@
-import { parseFormatifText } from "./formatifContent";
+import { stripRichText } from "./formatifContent";
 import { resolveStorageUrl } from "./storageUrl";
 
 const KEGIATAN_STATUS_META = {
@@ -35,7 +35,7 @@ function formatDate(date) {
 }
 
 function summarize(text, fallback) {
-    const clean = (text || "").replace(/\s+/g, " ").trim();
+    const clean = stripRichText(text);
     if (!clean) {
         return fallback;
     }
@@ -88,7 +88,7 @@ export function normalizeKegiatanCard(item) {
  */
 export function normalizeInformasiCard(item) {
     const category = item?.kategori || "Formatif";
-    const plainText = parseFormatifText(item?.text_konten);
+    const plainText = stripRichText(item?.text_konten);
 
     return {
         key: `informasi-${item.formatif_id}`,

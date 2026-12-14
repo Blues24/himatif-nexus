@@ -12,6 +12,9 @@ const props = defineProps({
 const page = usePage();
 const user = computed(() => page.props.auth?.user || { name: "Tamu" });
 const isLoggedIn = computed(() => !!page.props.auth?.user);
+const canAccessAdmin = computed(() =>
+    ["bph", "infokom", "danus", "manset"].includes(page.props.auth?.user?.role_slug),
+);
 const canManageContent = computed(() =>
     ["bph", "infokom"].includes(page.props.auth?.user?.role_slug),
 );
@@ -236,15 +239,15 @@ const activityFilterOptions = computed(() => [
                             class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"
                         ></span>
                         <span
-                            >Halo Admin,
+                            >Halo,
                             <strong class="text-orange-400">{{
-                                user.name
+                                user.nama || user.name
                             }}</strong>
-                            (Sesi Admin Aktif)</span
+                            <span v-if="canAccessAdmin">(Sesi Admin Aktif)</span></span
                         >
                     </div>
                     <div class="flex items-center gap-2">
-                        <Link :href="route('admin.dashboard.index')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#F95700] hover:bg-orange-600 text-white transition shadow-xs">
+                        <Link v-if="canAccessAdmin" :href="route('admin.dashboard.index')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#F95700] hover:bg-orange-600 text-white transition shadow-xs">
                             Buka Panel Admin →
                         </Link>
                         <Link :href="route('profile.edit')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">

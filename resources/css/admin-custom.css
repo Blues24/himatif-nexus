@@ -100,6 +100,73 @@ body {
     color: #9e3226;
 }
 
+.admin-confirm-backdrop {
+    position: fixed;
+    z-index: 1200;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgb(9 19 17 / 58%);
+}
+
+.admin-confirm-dialog {
+    width: min(100%, 420px);
+    padding: 26px;
+    border: 1px solid #e3e8e5;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 24px 70px rgb(5 20 16 / 24%);
+}
+
+.admin-confirm-dialog__mark {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    margin-bottom: 16px;
+    place-items: center;
+    border-radius: 12px;
+    background: #fff1e8;
+    color: #e85c16;
+    font-size: 21px;
+}
+
+.admin-confirm-dialog__mark.is-danger {
+    background: #fff0ee;
+    color: #c83224;
+}
+
+.admin-confirm-dialog h2 {
+    margin: 0 0 8px;
+    color: #17211d;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.admin-confirm-dialog p {
+    margin: 0;
+    color: #64716b;
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.admin-confirm-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.admin-confirm-dialog .admin-button.danger {
+    border-color: #c83224;
+    background: #c83224;
+    color: #fff;
+}
+
+.admin-confirm-dialog .admin-button.danger:hover {
+    background: #a9251b;
+}
+
 .admin-button {
     display: inline-flex;
     min-height: 40px;
@@ -628,6 +695,10 @@ body {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
+}
+
+.shop-products-grid .form-two-columns {
+    grid-template-columns: minmax(0, 1.65fr) minmax(90px, 0.75fr);
 }
 
 .admin-form-actions {

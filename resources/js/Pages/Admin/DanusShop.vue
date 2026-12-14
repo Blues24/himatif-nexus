@@ -4,6 +4,7 @@ import { Head, router, useForm, usePoll } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
 import { normalizeWhatsappNumber } from "@/utils/whatsapp";
+import { confirmAdminAction } from "@/Components/Admin/confirmAdminAction";
 
 const props = defineProps({
     products: { type: Object, default: () => ({ data: [] }) },
@@ -107,7 +108,7 @@ const editProduct = (product) => {
     form.desc = product.desc === "Belum ada deskripsi" ? "" : product.desc;
     form.imageName = "";
     form.gambar_produk = null;
-    imagePreview.value = product.image ? `/storage/${product.image}` : null;
+    imagePreview.value = product.image || null;
 };
 
 const saveProduct = () => {
@@ -121,13 +122,13 @@ const saveProduct = () => {
         deskripsi_produk: data.desc,
         harga_produk: data.price,
         stok_produk: data.stock,
-        gambar_produk: data.gambar_produk,
+        ...(data.gambar_produk ? { gambar_produk: data.gambar_produk } : {}),
         ...(isEditing.value ? { _method: "patch" } : {}),
     })).post(url, options);
 };
 
-const deleteProduct = (id) => {
-    if (window.confirm("Hapus produk ini?")) {
+const deleteProduct = async (id) => {
+    if (await confirmAdminAction({ title: 'Hapus produk?', message: 'Produk ini akan dihapus dari katalog.' })) {
         router.delete(`/produk/${id}`, { preserveScroll: true });
     }
 };
@@ -139,8 +140,8 @@ const handleFileChange = (event) => {
     imagePreview.value = file ? URL.createObjectURL(file) : null;
 };
 
-const verifyOrder = (order) => {
-    if (order.status === "Menunggu verifikasi" && window.confirm(`Konfirmasi pesanan ${order.id}?`)) {
+const verifyOrder = async (order) => {
+    if (order.status === "Menunggu verifikasi" && await confirmAdminAction({ title: 'Konfirmasi pesanan?', message: `Pesanan ${order.id} akan ditandai untuk diproses.`, confirmLabel: 'Konfirmasi', tone: 'primary' })) {
         router.post(`/transaksi/${order.id}/confirm`, {}, { preserveScroll: true });
     }
 };
@@ -154,8 +155,8 @@ const verifyOrder = (order) => {
     subtitle="Kelola produk merchandise resmi HIMATIF dan verifikasi pesanan."
   >
     <template #actions>
-      <button class="admin-button blue" type="button" :aria-expanded="showProductForm" @click="showProductForm ? resetForm() : openNewProduct()">
-        {{ showProductForm ? 'Tutup formulir' : '+ Tambah produk' }}
+      <button class="admin-button primary" type="button" :aria-expanded="showProductForm" @click="showProductForm ? resetForm() : openNewProduct()">
+        {{ showProductForm ? 'Tutup formulir' : 'Tambah produk' }}
       </button>
     </template>
 
@@ -390,6 +391,8 @@ const verifyOrder = (order) => {
                                 {{ form.errors.deskripsi_produk }}
                             </small>
                         </label>
+
+                        <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau gambar produk" class="admin-upload-preview mb-3" />
 
                         <div class="mb-3">
                           <label class="form-label custom-label">Gambar produk</label>
