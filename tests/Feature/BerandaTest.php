@@ -50,8 +50,29 @@ class BerandaTest extends TestCase
             'status' => 'publish',
         ]);
 
-        $response = $this->get(route('dashboard'));
+        // Non-admin guest: GET /dashboard redirects to beranda with synced feed
+        $response = $this->followingRedirects()->get(route('dashboard'));
+        $response->assertOk();
+        $response->assertInertia(function ($page) use ($kegiatan, $article) {
+            $page->component('Dashboard')
+                ->has('latestKegiatans', 1)
+                ->where('latestKegiatans.0.kegiatan_id', $kegiatan->kegiatan_id)
+                ->has('latestArticles', 1)
+                ->where('latestArticles.0.formatif_id', $article->formatif_id);
+        });
+    }
 
+    public function test_beranda_alt_returns_200_with_synced_feed(): void
+    {
+        $author = User::factory()->create();
+        $kegiatan = Kegiatan::factory()->create(['nama_kegiatan' => 'Seminar AI']);
+        $article = Formatif::factory()->create([
+            'user_id' => $author->user_uuid,
+            'judul' => 'Info Hackathon',
+            'status' => 'publish',
+        ]);
+
+        $response = $this->get(route('beranda.alt'));
         $response->assertOk();
         $response->assertInertia(function ($page) use ($kegiatan, $article) {
             $page->component('Dashboard')

@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { Head, router, useForm, usePoll } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
+import AdminFormTransition from "@/Components/Admin/AdminFormTransition.vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
 import { normalizeWhatsappNumber } from "@/utils/whatsapp";
 import { confirmAdminAction } from "@/Components/Admin/confirmAdminAction";
@@ -379,20 +380,6 @@ const verifyOrder = async (order) => {
                                 </small>
                             </label>
                         </div>
-
-                        <label>Deskripsi
-                            <textarea
-                                v-model="form.desc"
-                                rows="3"
-                                class="custom-input"
-                                placeholder="Bahan, ukuran, dan keterangan lain"
-                            ></textarea>
-                            <small v-if="form.errors.deskripsi_produk" class="field-error">
-                                {{ form.errors.deskripsi_produk }}
-                            </small>
-                        </label>
-
-                        <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau gambar produk" class="admin-upload-preview mb-3" />
 
                         <div class="mb-3">
                           <label class="form-label custom-label">Gambar produk</label>
