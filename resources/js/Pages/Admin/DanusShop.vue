@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { Head, router, useForm, usePoll } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
+import AdminFormTransition from "@/Components/Admin/AdminFormTransition.vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
 import { normalizeWhatsappNumber } from "@/utils/whatsapp";
 
@@ -349,6 +350,7 @@ const verifyOrder = (order) => {
                             />
                             <div v-if="form.errors.nama_produk" class="text-danger mt-1" style="font-size: 11.5px">
                                 {{ form.errors.nama_produk }}
+                        </label>
                             </div>
                         </div>
 
@@ -363,6 +365,7 @@ const verifyOrder = (order) => {
                                 />
                                 <div v-if="form.errors.harga_produk" class="text-danger mt-1" style="font-size: 11.5px">
                                     {{ form.errors.harga_produk }}
+                        </label>
                                 </div>
                             </div>
                             <div class="col-5">
@@ -378,6 +381,7 @@ const verifyOrder = (order) => {
                                 />
                                 <div v-if="form.errors.stok_produk" class="text-danger mt-1" style="font-size: 11.5px">
                                     {{ form.errors.stok_produk }}
+                        </label>
                                 </div>
                             </div>
                         </div>
@@ -391,6 +395,7 @@ const verifyOrder = (order) => {
                             ></textarea>
                             <div v-if="form.errors.deskripsi_produk" class="text-danger mt-1" style="font-size: 11.5px">
                                 {{ form.errors.deskripsi_produk }}
+                        </label>
                             </div>
                         </div>
 
