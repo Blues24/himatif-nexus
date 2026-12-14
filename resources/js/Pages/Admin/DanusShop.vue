@@ -347,13 +347,13 @@ const verifyOrder = (order) => {
                                 placeholder="Contoh: Kaos HIMATIF"
                                 required
                             />
-                            <div v-if="form.errors.nama_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                            <small v-if="form.errors.nama_produk" class="field-error">
                                 {{ form.errors.nama_produk }}
-                            </div>
-                        </div>
+                            </small>
+                        </label>
 
                         <div class="form-two-columns">
-                                <label>Harga (Rp)
+                            <label>Harga (Rp)
                                 <input
                                     v-model="form.price"
                                     type="number"
@@ -361,14 +361,11 @@ const verifyOrder = (order) => {
                                     class="custom-input"
                                     required
                                 />
-                                <div v-if="form.errors.harga_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                                <small v-if="form.errors.harga_produk" class="field-error">
                                     {{ form.errors.harga_produk }}
-                                </div>
-                            </div>
-                            <div class="col-5">
-                                <label class="form-label custom-label"
-                                    >Stok</label
-                                >
+                                </small>
+                            </label>
+                            <label>Stok
                                 <input
                                     v-model="form.stock"
                                     type="number"
@@ -376,10 +373,10 @@ const verifyOrder = (order) => {
                                     class="custom-input"
                                     required
                                 />
-                                <div v-if="form.errors.stok_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                                <small v-if="form.errors.stok_produk" class="field-error">
                                     {{ form.errors.stok_produk }}
-                                </div>
-                            </div>
+                                </small>
+                            </label>
                         </div>
 
                         <label>Deskripsi
@@ -389,10 +386,10 @@ const verifyOrder = (order) => {
                                 class="custom-input"
                                 placeholder="Bahan, ukuran, dan keterangan lain"
                             ></textarea>
-                            <div v-if="form.errors.deskripsi_produk" class="text-danger mt-1" style="font-size: 11.5px">
+                            <small v-if="form.errors.deskripsi_produk" class="field-error">
                                 {{ form.errors.deskripsi_produk }}
-                            </div>
-                        </div>
+                            </small>
+                        </label>
 
                         <div class="mb-3">
                           <label class="form-label custom-label">Gambar produk</label>
