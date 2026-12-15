@@ -15,12 +15,15 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RoleSeeder::class,
             UserSeeder::class,
+            KegiatanSeeder::class,
         ]);
 
-        User::factory()->bph()->create([
-            'name' => 'Test User',
-            'username' => 'testuser',
-            'email' => 'test@example.com',
-        ]);
+        if (! User::query()->where('email', 'test@example.com')->exists()) {
+            User::factory()->bph()->create([
+                'name' => 'Test User',
+                'username' => 'testuser',
+                'email' => 'test@example.com',
+            ]);
+        }
     }
 }

@@ -3,6 +3,7 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
+import { comparePublicKegiatan } from "@/utils/homeFeed";
 import { stripRichText } from "@/utils/formatifContent";
 
 const props = defineProps({
@@ -91,7 +92,9 @@ const normalizeActivity = (item) => {
 };
 
 const activityList = computed(() =>
-    (props.kegiatans?.data || []).map(normalizeActivity),
+    [...(props.kegiatans?.data || [])]
+        .sort(comparePublicKegiatan)
+        .map(normalizeActivity),
 );
 
 const featuredActivity = computed(() => {
