@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
+import { useAdminFormDrawer } from '@/Components/Admin/useAdminFormDrawer';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 import { resolveStorageUrl } from '@/utils/storageUrl';
@@ -12,6 +13,7 @@ const props = defineProps({
 
 const editingId = ref(null);
 const showForm = ref(false);
+const { isGridClosed, onDrawerAfterLeave } = useAdminFormDrawer(showForm);
 const imagePreview = ref(null);
 const form = useForm({
     title: '',
@@ -82,7 +84,7 @@ const deleteBanner = async (banner) => {
 </script>
 
 <template>
-    <div class="admin-grid" :class="{ 'form-closed': !showForm }">
+    <div class="admin-grid" :class="{ 'form-closed': isGridClosed }">
             <section class="admin-panel">
                 <div class="admin-panel-heading">
                     <div><h2>Daftar banner</h2><p>{{ banners.total ?? rows.length }} banner tersimpan · satu banner aktif ditampilkan ke pengguna</p></div>
@@ -113,7 +115,7 @@ const deleteBanner = async (banner) => {
                 <Pagination :links="banners.links || []" />
             </section>
 
-            <AdminFormTransition>
+            <AdminFormTransition @after-leave="onDrawerAfterLeave">
                 <aside v-if="showForm" class="admin-panel admin-form-panel">
                     <div class="admin-panel-heading">
                         <div><h2>{{ editingId ? 'Edit banner' : 'Banner baru' }}</h2><p>Isi konten yang akan menjadi sorotan utama.</p></div>

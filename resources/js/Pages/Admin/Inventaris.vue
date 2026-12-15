@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
+import { useAdminFormDrawer } from '@/Components/Admin/useAdminFormDrawer';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import { resolveStorageUrl } from '@/utils/storageUrl';
 import { normalizeWhatsappNumber } from '@/utils/whatsapp';
@@ -19,6 +21,7 @@ const search = ref('');
 const conditionFilter = ref('semua');
 const editingId = ref(null);
 const showItemForm = ref(false);
+const { isGridClosed, onDrawerAfterLeave } = useAdminFormDrawer(showItemForm);
 const imagePreview = ref(null);
 const form = useForm({ nama_barang: '', stok: 0, kondisi: 'baik', gambar_barang: null });
 
@@ -127,7 +130,7 @@ const rentalWhatsappUrl = (phone) => {
             </button>
         </div>
 
-        <div v-if="activeTab === 'inventaris'" class="admin-grid" :class="{ 'form-closed': !showItemForm }">
+        <div v-if="activeTab === 'inventaris'" class="admin-grid" :class="{ 'form-closed': isGridClosed }">
             <section class="admin-panel">
                 <div class="admin-panel-heading"><div><h2>Daftar inventaris</h2><p>Jumlah stok dan kondisi yang tampil untuk pengguna.</p></div></div>
                 <div class="admin-toolbar">
@@ -152,7 +155,7 @@ const rentalWhatsappUrl = (phone) => {
                 <Pagination :links="inventoryItems.links || []" />
             </section>
 
-            <AdminFormTransition>
+            <AdminFormTransition @after-leave="onDrawerAfterLeave">
             <aside v-if="showItemForm" class="admin-panel admin-form-panel">
                 <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit alat' : 'Tambah alat' }}</h2><p>Kolom mengikuti data inventaris yang digunakan aplikasi.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir inventaris" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveItem">

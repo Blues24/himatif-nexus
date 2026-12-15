@@ -1,12 +1,14 @@
 <script setup>
-import { computed, ref } from 'vue';
-import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed, onMounted, ref } from 'vue';
+import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
+import { useAdminFormDrawer } from '@/Components/Admin/useAdminFormDrawer';
 import RichTextEditor from '@/Components/Admin/RichTextEditor.vue';
 import { sanitizeRichText } from '@/Components/Admin/sanitizeRichText';
 import { stripRichText } from '@/utils/formatifContent';
+import { resolveStorageUrl } from '@/utils/storageUrl';
 import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 
 const props = defineProps({
@@ -17,7 +19,9 @@ const search = ref('');
 const statusFilter = ref('semua');
 const editingId = ref(null);
 const showEventForm = ref(false);
+const { isGridClosed, onDrawerAfterLeave } = useAdminFormDrawer(showEventForm);
 const imagePreview = ref(null);
+const fileInput = ref(null);
 const form = useForm({
     nama_kegiatan: '',
     deskripsi_kegiatan: '',
@@ -40,14 +44,38 @@ const rows = computed(() => (props.events.data || []).filter((event) => {
     return matchesSearch && (statusFilter.value === 'semua' || event.status_kegiatan === statusFilter.value);
 }));
 
-const formatDate = (date) => date
-    ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-    : 'Tanggal belum diatur';
+const toInputDate = (date) => {
+    if (!date) {
+        return '';
+    }
+    const raw = String(date).trim();
+    if (!raw.includes('T')) {
+        return raw.slice(0, 10);
+    }
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) {
+        return raw.slice(0, 10);
+    }
+    const year = parsed.getFullYear();
+    const month = String(parsed.getMonth() + 1).padStart(2, '0');
+    const day = String(parsed.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
+
+const formatDate = (date) => {
+    const inputDate = toInputDate(date);
+    return inputDate
+        ? new Date(`${inputDate}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+        : 'Tanggal belum diatur';
+};
 
 const resetForm = () => {
     editingId.value = null;
     showEventForm.value = false;
     imagePreview.value = null;
+    if (fileInput.value) {
+        fileInput.value.value = '';
+    }
     form.transform((data) => data);
     form.clearErrors();
     form.reset();
@@ -64,7 +92,7 @@ const editEvent = (event) => {
     form.clearErrors();
     form.nama_kegiatan = event.nama_kegiatan;
     form.deskripsi_kegiatan = event.deskripsi_kegiatan;
-    form.tanggal_pelaksanaan = String(event.tanggal_pelaksanaan).slice(0, 10);
+    form.tanggal_pelaksanaan = toInputDate(event.tanggal_pelaksanaan);
     form.waktu_pelaksanaan = event.waktu_pelaksanaan || '';
     form.lokasi_kegiatan = event.lokasi_kegiatan || '';
     form.target_sasaran = event.target_sasaran || '';
@@ -74,9 +102,22 @@ const editEvent = (event) => {
     form.tautan_dokumentasi = event.tautan_dokumentasi || '';
     form.status_kegiatan = event.status_kegiatan;
     form.gambar_kegiatan = null;
-    imagePreview.value = event.gambar_kegiatan ? `/storage/${event.gambar_kegiatan}` : null;
+    if (fileInput.value) {
+        fileInput.value.value = '';
+    }
+    imagePreview.value = resolveStorageUrl(event.gambar_kegiatan);
     document.querySelector('.admin-main')?.scrollTo({ top: 0, behavior: 'smooth' });
 };
+
+onMounted(() => {
+    const editId = new URLSearchParams(window.location.search).get('edit');
+    if (editId) {
+        const target = (props.events.data || []).find((event) => String(event.kegiatan_id) === String(editId));
+        if (target) {
+            editEvent(target);
+        }
+    }
+});
 
 const handleImageChange = (event) => {
     const file = event.target.files?.[0] || null;
@@ -132,10 +173,13 @@ const statusClass = (status) => ({
 
     <AdminLayout title="Kegiatan" subtitle="Atur agenda yang akan dilihat pengguna di halaman kegiatan.">
         <template #actions>
-            <button class="admin-button primary" type="button" :aria-expanded="showEventForm" @click="showEventForm ? resetForm() : openNewEventForm()">{{ showEventForm ? 'Tutup formulir' : 'Tambah kegiatan' }}</button>
+            <div class="d-flex flex-wrap gap-2">
+                <Link :href="route('kegiatan.index')" class="admin-button secondary">Lihat Kegiatan</Link>
+                <button class="admin-button primary" type="button" :aria-expanded="showEventForm" @click="showEventForm ? resetForm() : openNewEventForm()">{{ showEventForm ? 'Tutup formulir' : 'Tambah kegiatan' }}</button>
+            </div>
         </template>
 
-        <div class="admin-grid" :class="{ 'form-closed': !showEventForm }">
+        <div class="admin-grid" :class="{ 'form-closed': isGridClosed }">
             <section class="admin-panel">
                 <div class="admin-panel-heading">
                     <div><h2>Daftar kegiatan</h2><p>{{ events.total ?? rows.length }} kegiatan tersimpan</p></div>
@@ -154,10 +198,10 @@ const statusClass = (status) => ({
                         <thead><tr><th>Kegiatan</th><th>Tanggal</th><th>Status</th><th><span class="visually-hidden">Aksi</span></th></tr></thead>
                         <tbody>
                             <tr v-for="event in rows" :key="event.kegiatan_id">
-                                <td><div class="admin-item-with-image"><img v-if="event.gambar_kegiatan" :src="`/storage/${event.gambar_kegiatan}`" :alt="`Foto ${event.nama_kegiatan}`" /><span><strong>{{ event.nama_kegiatan }}</strong><small>{{ stripRichText(event.deskripsi_kegiatan) }}</small></span></div></td>
+                                <td><div class="admin-item-with-image"><img v-if="resolveStorageUrl(event.gambar_kegiatan)" :src="resolveStorageUrl(event.gambar_kegiatan)" :alt="`Foto ${event.nama_kegiatan}`" /><span><strong>{{ event.nama_kegiatan }}</strong><small>{{ stripRichText(event.deskripsi_kegiatan) }}</small></span></div></td>
                                 <td>{{ formatDate(event.tanggal_pelaksanaan) }}</td>
                                 <td><span class="admin-status" :class="statusClass(event.status_kegiatan)">{{ statusLabel(event.status_kegiatan) }}</span></td>
-                                <td class="admin-row-actions"><button class="admin-text-button" type="button" @click="editEvent(event)">Edit</button><button class="admin-text-button danger" type="button" @click="deleteEvent(event)">Hapus</button></td>
+                                <td class="admin-row-actions"><Link :href="route('kegiatan.show', event.kegiatan_id)" class="admin-text-button">Lihat</Link><button class="admin-text-button" type="button" @click="editEvent(event)">Edit</button><button class="admin-text-button danger" type="button" @click="deleteEvent(event)">Hapus</button></td>
                             </tr>
                         </tbody>
                     </table>
@@ -166,7 +210,7 @@ const statusClass = (status) => ({
                 <Pagination :links="events.links || []" />
             </section>
 
-            <AdminFormTransition>
+            <AdminFormTransition @after-leave="onDrawerAfterLeave">
             <aside v-if="showEventForm" class="admin-panel admin-form-panel">
                 <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit kegiatan' : 'Kegiatan baru' }}</h2><p>Nama, tanggal, deskripsi, dan status tampil di halaman publik.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir kegiatan" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveEvent">

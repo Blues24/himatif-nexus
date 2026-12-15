@@ -12,6 +12,29 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue']);
 const editor = ref(null);
+const activeAlign = ref('justifyLeft');
+
+const ALIGN_ACTIONS = [
+    { command: 'justifyLeft', label: 'Rata kiri' },
+    { command: 'justifyCenter', label: 'Rata tengah' },
+    { command: 'justifyRight', label: 'Rata kanan' },
+    { command: 'justifyFull', label: 'Rata kanan kiri (Justify)' },
+];
+
+const updateActiveAlign = () => {
+    if (typeof document.queryCommandState !== 'function') {
+        return;
+    }
+
+    try {
+        const matched = ALIGN_ACTIONS.find((action) => document.queryCommandState(action.command));
+        if (matched) {
+            activeAlign.value = matched.command;
+        }
+    } catch {
+        // Browser atau environment uji tidak mendukung queryCommandState untuk elemen ini.
+    }
+};
 
 const toEditorHtml = (value) => {
     const content = String(value ?? '');
@@ -54,7 +77,13 @@ const emitSanitizedContent = () => {
 
 const applyCommand = (command, value = null) => {
     editor.value?.focus();
-    document.execCommand(command, false, value);
+    if (typeof document.execCommand === 'function') {
+        document.execCommand(command, false, value);
+    }
+    if (ALIGN_ACTIONS.some((action) => action.command === command)) {
+        activeAlign.value = command;
+    }
+    updateActiveAlign();
     emitSanitizedContent();
 };
 
@@ -84,6 +113,32 @@ const cleanEditor = () => {
                 <button type="button" aria-label="Miringkan" title="Miringkan" @mousedown.prevent="applyCommand('italic')" @keydown.enter.prevent="applyCommand('italic')" @keydown.space.prevent="applyCommand('italic')"><em>I</em></button>
                 <button type="button" aria-label="Garis bawah" title="Garis bawah" @mousedown.prevent="applyCommand('underline')" @keydown.enter.prevent="applyCommand('underline')" @keydown.space.prevent="applyCommand('underline')"><u>U</u></button>
                 <span class="rich-text-editor__divider" aria-hidden="true"></span>
+                <button
+                    v-for="align in ALIGN_ACTIONS"
+                    :key="align.command"
+                    type="button"
+                    :aria-label="align.label"
+                    :title="align.label"
+                    :aria-pressed="activeAlign === align.command ? 'true' : 'false'"
+                    :class="{ 'is-active': activeAlign === align.command }"
+                    @mousedown.prevent="applyCommand(align.command)"
+                    @keydown.enter.prevent="applyCommand(align.command)"
+                    @keydown.space.prevent="applyCommand(align.command)"
+                >
+                    <svg v-if="align.command === 'justifyLeft'" class="align-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                        <path d="M2 3.5h12M2 6.5h8M2 9.5h12M2 12.5h9" />
+                    </svg>
+                    <svg v-else-if="align.command === 'justifyCenter'" class="align-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                        <path d="M2 3.5h12M4 6.5h8M2 9.5h12M3.5 12.5h9" />
+                    </svg>
+                    <svg v-else-if="align.command === 'justifyRight'" class="align-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                        <path d="M2 3.5h12M6 6.5h8M2 9.5h12M5 12.5h9" />
+                    </svg>
+                    <svg v-else class="align-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                        <path d="M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12" />
+                    </svg>
+                </button>
+                <span class="rich-text-editor__divider" aria-hidden="true"></span>
                 <button type="button" aria-label="Daftar berpoin" title="Daftar berpoin" @mousedown.prevent="applyCommand('insertUnorderedList')" @keydown.enter.prevent="applyCommand('insertUnorderedList')" @keydown.space.prevent="applyCommand('insertUnorderedList')">• Daftar</button>
                 <button type="button" aria-label="Daftar bernomor" title="Daftar bernomor" @mousedown.prevent="applyCommand('insertOrderedList')" @keydown.enter.prevent="applyCommand('insertOrderedList')" @keydown.space.prevent="applyCommand('insertOrderedList')">1. Daftar</button>
                 <button type="button" aria-label="Sisipkan tautan" title="Sisipkan tautan" @mousedown.prevent="insertLink" @keydown.enter.prevent="insertLink" @keydown.space.prevent="insertLink">Tautan</button>
@@ -101,6 +156,9 @@ const cleanEditor = () => {
                 :aria-describedby="error ? `${id}-error` : undefined"
                 :data-placeholder="placeholder"
                 @input="emitSanitizedContent"
+                @keyup="updateActiveAlign"
+                @mouseup="updateActiveAlign"
+                @focus="updateActiveAlign"
                 @blur="cleanEditor"
             ></div>
         </div>
@@ -149,6 +207,9 @@ const cleanEditor = () => {
 }
 
 .rich-text-editor__toolbar button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-width: 38px;
     min-height: 44px;
     padding: 5px 8px;
@@ -159,6 +220,17 @@ const cleanEditor = () => {
     cursor: pointer;
     font: inherit;
     font-size: 12px;
+}
+
+.align-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.rich-text-editor__toolbar button.is-active {
+    border-color: #fdba74;
+    background: #fff7ed;
+    color: #c2410c;
 }
 
 .rich-text-editor__toolbar button:hover,

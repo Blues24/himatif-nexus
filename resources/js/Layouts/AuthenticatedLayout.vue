@@ -70,7 +70,7 @@ const showingNavigationDropdown = ref(false);
                                 class="inline-flex items-center px-1 pt-1 text-sm font-semibold transition"
                                 :class="
                                     route().current('dashboard') ||
-                                    route().current('beranda')
+                                    route().current('beranda*')
                                         ? 'font-bold text-orange-600'
                                         : 'text-slate-700 hover:text-orange-600'
                                 "
@@ -297,7 +297,7 @@ const showingNavigationDropdown = ref(false);
                             :href="route('beranda')"
                             :active="
                                 route().current('dashboard') ||
-                                route().current('beranda')
+                                route().current('beranda*')
                             "
                         >
                             Beranda
