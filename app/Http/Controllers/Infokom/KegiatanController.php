@@ -37,12 +37,7 @@ class KegiatanController extends Controller
         return Inertia::render('KegiatanDetail', [
             'id' => $id,
             'kegiatan' => $kegiatan,
-            'relatedKegiatans' => fn () => $this->service->all(
-                fn ($query) => $query
-                    ->where('kegiatan_id', '!=', $id)
-                    ->latest()
-                    ->limit(3)
-            ),
+            'relatedKegiatans' => $this->service->related($id),
         ]);
     }
 
