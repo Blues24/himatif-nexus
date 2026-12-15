@@ -20,6 +20,9 @@ class KegiatanService extends BaseService
         'lokasi_kegiatan',
         'target_sasaran',
         'tautan_pendaftaran',
+        'judul_dokumentasi',
+        'deskripsi_dokumentasi',
+        'tautan_dokumentasi',
         'status_kegiatan',
         'gambar_kegiatan',
     ];
@@ -71,6 +74,20 @@ class KegiatanService extends BaseService
             ->orderBy('kegiatan_id')
             ->first()
             ?? Kegiatan::query()->latest('tanggal_pelaksanaan')->latest('kegiatan_id')->first();
+    }
+
+    /**
+     * Get other activities for the detail page recommendations.
+     *
+     * @return Collection<int, Kegiatan>
+     */
+    public function related(int $kegiatanId): Collection
+    {
+        return $this->model::query()
+            ->where('kegiatan_id', '!=', $kegiatanId)
+            ->orderByDesc('tanggal_pelaksanaan')
+            ->limit(3)
+            ->get();
     }
 
     /**

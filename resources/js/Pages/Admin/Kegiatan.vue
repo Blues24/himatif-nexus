@@ -30,6 +30,9 @@ const form = useForm({
     lokasi_kegiatan: '',
     target_sasaran: '',
     tautan_pendaftaran: '',
+    judul_dokumentasi: '',
+    deskripsi_dokumentasi: '',
+    tautan_dokumentasi: '',
     status_kegiatan: 'rencana',
     gambar_kegiatan: null,
     tautan: [],
@@ -108,6 +111,9 @@ const editEvent = (event) => {
     form.lokasi_kegiatan = event.lokasi_kegiatan || '';
     form.target_sasaran = event.target_sasaran || '';
     form.tautan_pendaftaran = event.tautan_pendaftaran || '';
+    form.judul_dokumentasi = event.judul_dokumentasi || '';
+    form.deskripsi_dokumentasi = event.deskripsi_dokumentasi || '';
+    form.tautan_dokumentasi = event.tautan_dokumentasi || '';
     form.status_kegiatan = event.status_kegiatan;
     form.gambar_kegiatan = null;
 

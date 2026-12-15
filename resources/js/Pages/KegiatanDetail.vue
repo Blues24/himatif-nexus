@@ -3,8 +3,10 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
-import { stripRichText } from "@/utils/formatifContent";
-import { resolveStorageUrl } from "@/utils/storageUrl";
+
+const formatDate = (date) => date
+    ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
+    : "Tanggal belum ditentukan";
 
 const props = defineProps({
     id: {
@@ -21,57 +23,8 @@ const props = defineProps({
     },
 });
 
-const page = usePage();
-const canManageKegiatan = computed(() =>
-    ["bph", "infokom"].includes(page.props.auth?.user?.role_slug),
-);
-
-const imageBroken = ref(false);
-
-const formatDate = (date) => {
-    if (!date) {
-        return "Tanggal belum ditentukan";
-    }
-
-    const raw = String(date).trim();
-    const parsed = raw.includes("T")
-        ? new Date(raw)
-        : new Date(`${raw.slice(0, 10)}T00:00:00`);
-
-    if (Number.isNaN(parsed.getTime())) {
-        return "Tanggal belum ditentukan";
-    }
-
-    return parsed.toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-    });
-};
-
-const statusMeta = (status) =>
-    ({
-        rencana: {
-            label: "Akan Datang",
-            badgeClass: "bg-[#F95700] text-white",
-        },
-        berjalan: {
-            label: "Berlangsung",
-            badgeClass: "bg-emerald-600 text-white",
-        },
-        selesai: {
-            label: "Selesai Terlaksana",
-            badgeClass: "bg-slate-800 text-white",
-        },
-    })[status] || {
-        label: status || "Agenda",
-        badgeClass: "bg-[#F95700] text-white",
-    };
-
 const currentKegiatan = computed(() => {
-    const record = props.kegiatan || {};
-    const statusInfo = statusMeta(record.status_kegiatan);
-    const plainDesc = stripRichText(record.deskripsi_kegiatan);
+    const event = props.kegiatan;
 
     // Extract registration links from tautan
     const tautanArray = Array.isArray(record.tautan) ? record.tautan : [];
@@ -136,16 +89,12 @@ const currentKegiatan = computed(() => {
     };
 });
 
-// Program Kerja Lainnya dari Database
-const otherActivities = computed(() =>
-    (props.relatedKegiatans || []).map((rel) => ({
-        id: rel.kegiatan_id,
-        title: rel.nama_kegiatan,
-        category: statusMeta(rel.status_kegiatan).label,
-        date: formatDate(rel.tanggal_pelaksanaan),
-        placeholderIcon: rel.status_kegiatan === "selesai" ? "🎓" : "📋",
-    })),
-);
+const otherActivities = computed(() => props.relatedKegiatans.map((event) => ({
+    id: event.kegiatan_id,
+    title: event.nama_kegiatan,
+    date: formatDate(event.tanggal_pelaksanaan),
+    status: event.status_kegiatan === "selesai" ? "Selesai" : event.status_kegiatan === "berjalan" ? "Berlangsung" : "Rencana",
+})));
 
 // State Salin Tautan
 const isCopied = ref(false);
@@ -231,7 +180,11 @@ const shareToWhatsApp = () => {
                     <div class="flex flex-wrap items-center gap-2">
                         <span
                             class="px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider shadow-xs"
-                            :class="currentKegiatan.statusBadgeClass"
+                            :class="
+                                currentKegiatan.status !== 'selesai'
+                                    ? 'bg-[#F95700] text-white'
+                                    : 'bg-emerald-600 text-white'
+                            "
                         >
                             {{ currentKegiatan.statusLabel }}
                         </span>
@@ -389,21 +342,11 @@ const shareToWhatsApp = () => {
                             v-if="currentKegiatan.documentationLinks.length > 0"
                             class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4"
                         >
-                            <div
-                                class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3"
-                            >
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                                 <div>
-                                    <h3
-                                        class="text-base font-black text-slate-900 flex items-center gap-2"
-                                    >
-                                        <svg
-                                            class="w-5 h-5 text-blue-600 shrink-0"
-                                            viewBox="0 0 24 24"
-                                            fill="currentColor"
-                                        >
-                                            <path
-                                                d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z"
-                                            />
+                                    <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                                        <svg class="w-5 h-5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z" />
                                         </svg>
                                         <span>Dokumentasi Kegiatan (Google Drive)</span>
                                     </h3>
@@ -501,24 +444,16 @@ const shareToWhatsApp = () => {
                             <ul
                                 class="space-y-2.5 text-xs sm:text-sm text-slate-600"
                             >
-                                <li
-                                    v-for="(
-                                        hl, idx
-                                    ) in currentKegiatan.highlights || [
-                                        'Meningkatkan pemahaman praktis di bidang teknologi',
-                                        'Mendapatkan e-sertifikat resmi HIMATIF POLINDRA',
-                                        'Membangun jejaring kolaborasi profesional',
-                                    ]"
-                                    :key="idx"
-                                    class="flex items-start gap-2.5"
-                                >
-                                    <span
-                                        class="text-emerald-500 font-bold text-base leading-none"
-                                        >✓</span
-                                    >
-                                    <span>{{ hl }}</span>
-                                </li>
-                            </ul>
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-xl shrink-0 group-hover:scale-105 group-hover:border-blue-300 transition" aria-hidden="true">📷</div>
+                                    <div class="min-w-0">
+                                        <div class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition truncate">{{ currentKegiatan.documentationLink.title }}</div>
+                                        <p class="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{{ currentKegiatan.documentationLink.desc }}</p>
+                                        <span class="text-[10px] text-blue-600 font-mono font-medium truncate block mt-0.5">{{ currentKegiatan.documentationLink.url }}</span>
+                                    </div>
+                                </div>
+                                <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 group-hover:bg-blue-600 group-hover:text-white group-hover:border-transparent transition shadow-2xs shrink-0">Buka Tautan <span aria-hidden="true">↗</span></span>
+                            </a>
                         </div>
 
                         <!-- Bagikan Kegiatan -->
@@ -636,7 +571,7 @@ const shareToWhatsApp = () => {
 
                         <!-- Kegiatan Lainnya -->
                         <div
-                            v-if="otherActivities.length > 0"
+                            v-if="otherActivities.length"
                             class="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4"
                         >
                             <h4
@@ -656,13 +591,13 @@ const shareToWhatsApp = () => {
                                         <div
                                             class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-lg shrink-0 text-white"
                                         >
-                                            {{ act.placeholderIcon || "📋" }}
+                                            📅
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <div
                                                 class="text-[10px] font-bold text-orange-600 truncate"
                                             >
-                                                {{ act.category }}
+                                                {{ act.status }}
                                             </div>
                                             <div
                                                 class="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition truncate"
