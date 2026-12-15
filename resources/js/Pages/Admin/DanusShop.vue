@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { Head, router, useForm, usePoll } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
 import AdminFormTransition from "@/Components/Admin/AdminFormTransition.vue";
+import { useAdminFormDrawer } from "@/Components/Admin/useAdminFormDrawer";
 import { resolveStorageUrl } from "@/utils/storageUrl";
 import { normalizeWhatsappNumber } from "@/utils/whatsapp";
 import { confirmAdminAction } from "@/Components/Admin/confirmAdminAction";
@@ -20,6 +21,7 @@ const searchQuery = ref("");
 const statusFilter = ref("Semua status");
 const isEditing = ref(false);
 const showProductForm = ref(false);
+const { isGridClosed, onDrawerAfterLeave } = useAdminFormDrawer(showProductForm);
 const imagePreview = ref(null);
 const form = useForm({
     id: null,
@@ -182,7 +184,7 @@ const verifyOrder = async (order) => {
     </div>
 
         <!-- TAB 1: KELOLA PRODUK -->
-    <div v-if="activeTab === 'produk'" class="admin-grid shop-products-grid" :class="{ 'form-closed': !showProductForm }">
+    <div v-if="activeTab === 'produk'" class="admin-grid shop-products-grid" :class="{ 'form-closed': isGridClosed }">
             <!-- Kolom Kiri: Filter & Tabel Produk -->
             <section class="admin-panel">
                 <div class="admin-panel-heading"><div><h2>Daftar produk</h2><p>{{ products.length }} produk dalam katalog</p></div></div>
@@ -336,7 +338,7 @@ const verifyOrder = async (order) => {
             </section>
 
             <!-- Kolom Kanan: Form Tambah / Edit Produk -->
-            <AdminFormTransition>
+            <AdminFormTransition @after-leave="onDrawerAfterLeave">
             <aside v-if="showProductForm" class="admin-panel admin-form-panel">
                     <div class="admin-panel-heading"><div><h2>{{ isEditing ? 'Edit produk' : 'Tambah produk' }}</h2><p>Lengkapi detail produk dan pratinjau fotonya sebelum disimpan.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir produk" @click="resetForm">Tutup</button></div>
 

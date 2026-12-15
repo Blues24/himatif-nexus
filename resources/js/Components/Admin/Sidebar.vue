@@ -1,11 +1,43 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Link } from '@inertiajs/vue3';
+import { animateFadeStagger, clearElementAnimationStyles } from '@/Components/Admin/adminMotion';
 import { useAdminRole } from '@/Components/Admin/useAdminRole';
 
 const { page, userRole, withRoleQuery } = useAdminRole();
 const props = defineProps({ mobileOpen: { type: Boolean, default: false } });
 const emit = defineEmits(['close']);
+const sidebarRef = ref(null);
+let sidebarEntranceAnimation = null;
+
+const stopSidebarEntrance = () => {
+  sidebarEntranceAnimation?.cancel();
+  sidebarEntranceAnimation = null;
+  sidebarRef.value
+    ?.querySelectorAll('.sidebar-link, .sidebar-section-label, .sidebar-footer')
+    .forEach(clearElementAnimationStyles);
+};
+
+onMounted(() => {
+  const navTargets = sidebarRef.value?.querySelectorAll('.sidebar-link, .sidebar-section-label, .sidebar-footer');
+  sidebarEntranceAnimation = animateFadeStagger(navTargets, {
+    x: -8,
+    y: 0,
+    duration: 220,
+    staggerMs: 28,
+  });
+});
+
+watch(
+  () => props.mobileOpen,
+  () => {
+    stopSidebarEntrance();
+  },
+);
+
+onBeforeUnmount(() => {
+  stopSidebarEntrance();
+});
 
 const closeAfterNavigation = (event) => {
   if (event.target.closest('a, .logout-btn')) {
@@ -111,7 +143,7 @@ const isMenuActive = (paths) =>
 </script>
 
 <template>
-  <aside id="admin-sidebar" class="admin-sidebar" :class="{ 'is-mobile-open': props.mobileOpen }" @click="closeAfterNavigation">
+  <aside id="admin-sidebar" ref="sidebarRef" class="admin-sidebar" :class="{ 'is-mobile-open': props.mobileOpen }" @click="closeAfterNavigation">
     <div>
       <!-- Brand HIMATIF with Logo -->
       <div class="d-flex align-items-center gap-3 px-2 mb-4">
@@ -266,7 +298,7 @@ const isMenuActive = (paths) =>
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .sidebar-link:hover {
@@ -300,7 +332,7 @@ const isMenuActive = (paths) =>
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: transparent;
   color: #9FB0C6;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .logout-btn:hover {

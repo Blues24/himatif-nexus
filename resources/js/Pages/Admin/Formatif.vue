@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
+import { useAdminFormDrawer } from '@/Components/Admin/useAdminFormDrawer';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import BannerManager from '@/Components/Admin/BannerManager.vue';
 import RichTextEditor from '@/Components/Admin/RichTextEditor.vue';
@@ -22,6 +24,7 @@ const editingId = ref(null);
 const fileInput = ref(null);
 const imagePreview = ref(null);
 const showArticleForm = ref(false);
+const { isGridClosed, onDrawerAfterLeave } = useAdminFormDrawer(showArticleForm);
 const form = useForm({
     judul: '',
     kategori: '',
@@ -142,7 +145,7 @@ const deleteArticle = async (article) => {
 
         <BannerManager v-if="activeTab === 'banner'" :banners="banners" />
 
-        <div v-else class="admin-grid" :class="{ 'form-closed': !showArticleForm }">
+        <div v-else class="admin-grid" :class="{ 'form-closed': isGridClosed }">
             <section class="admin-panel">
                 <div class="admin-panel-heading"><div><h2>Artikel Formatif</h2><p>{{ articles.total ?? rows.length }} artikel tersimpan</p></div></div>
                 <div class="admin-toolbar">
@@ -182,7 +185,7 @@ const deleteArticle = async (article) => {
                 <Pagination :links="articles.links || []" />
             </section>
 
-            <AdminFormTransition>
+            <AdminFormTransition @after-leave="onDrawerAfterLeave">
             <aside v-if="showArticleForm" class="admin-panel admin-form-panel">
                 <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit artikel' : 'Artikel baru' }}</h2><p>Simpan sebagai draf atau langsung terbitkan.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir artikel" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveArticle">
