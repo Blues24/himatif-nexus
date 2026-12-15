@@ -4,7 +4,9 @@ namespace Tests\Feature\Infokom;
 
 use App\Models\Kegiatan;
 use App\Models\User;
+use Database\Seeders\KegiatanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class KegiatanControllerTest extends TestCase
@@ -145,5 +147,21 @@ class KegiatanControllerTest extends TestCase
 
         $response->assertRedirect(route('kegiatan.index'));
         $this->assertDatabaseMissing('kegiatan', ['kegiatan_id' => $kegiatan->kegiatan_id]);
+    }
+
+    public function test_kegiatan_seeder_is_idempotent_and_copies_images_to_public_storage(): void
+    {
+        Storage::fake('public');
+
+        $this->seed(KegiatanSeeder::class);
+        $this->seed(KegiatanSeeder::class);
+
+        $this->assertDatabaseCount('kegiatan', 5);
+        $this->assertDatabaseHas('kegiatan', [
+            'nama_kegiatan' => 'PKPS 2026',
+            'gambar_kegiatan' => 'kegiatan/pkps-2026.jpg',
+        ]);
+        Storage::disk('public')->assertExists('kegiatan/pkps-2026.jpg');
+        Storage::disk('public')->assertExists('kegiatan/lkmm-m-2026.jpg');
     }
 }
