@@ -4,6 +4,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
+import { useAdminFormDrawer } from '@/Components/Admin/useAdminFormDrawer';
 import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 
 const props = defineProps({
@@ -15,6 +16,7 @@ const page = usePage();
 const search = ref('');
 const editingId = ref(null);
 const showUserForm = ref(false);
+const { isGridClosed, onDrawerAfterLeave } = useAdminFormDrawer(showUserForm);
 const form = useForm({
     nama: '',
     email: '',
@@ -79,7 +81,7 @@ const deleteUser = async (user) => {
     <AdminLayout title="Kelola Akun" subtitle="Kelola akun dan tentukan menu yang dapat diakses setiap pengurus.">
         <template #actions><button class="admin-button primary" type="button" :aria-expanded="showUserForm" @click="showUserForm ? resetForm() : openNewUserForm()">{{ showUserForm ? 'Tutup formulir' : 'Tambah akun' }}</button></template>
 
-        <div class="admin-grid" :class="{ 'form-closed': !showUserForm }">
+        <div class="admin-grid" :class="{ 'form-closed': isGridClosed }">
             <section class="admin-panel">
                 <div class="admin-panel-heading"><div><h2>Akun pengurus</h2><p>{{ users.total ?? rows.length }} akun terdaftar</p></div></div>
                 <div class="admin-toolbar"><label class="admin-search"><span class="visually-hidden">Cari pengguna</span><input v-model="search" type="search" placeholder="Cari nama atau email" /></label></div>
@@ -99,7 +101,7 @@ const deleteUser = async (user) => {
                 <Pagination :links="users.links || []" />
             </section>
 
-            <AdminFormTransition>
+            <AdminFormTransition @after-leave="onDrawerAfterLeave">
             <aside v-if="showUserForm" class="admin-panel admin-form-panel">
                 <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit akun' : 'Buat akun' }}</h2><p>Role menentukan kelompok menu pada panel admin.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir akun" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveUser">

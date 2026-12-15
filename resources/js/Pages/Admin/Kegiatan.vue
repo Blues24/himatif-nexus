@@ -4,6 +4,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
 import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
+import { useAdminFormDrawer } from '@/Components/Admin/useAdminFormDrawer';
 import RichTextEditor from '@/Components/Admin/RichTextEditor.vue';
 import { sanitizeRichText } from '@/Components/Admin/sanitizeRichText';
 import { stripRichText } from '@/utils/formatifContent';
@@ -18,6 +19,7 @@ const search = ref('');
 const statusFilter = ref('semua');
 const editingId = ref(null);
 const showEventForm = ref(false);
+const { isGridClosed, onDrawerAfterLeave } = useAdminFormDrawer(showEventForm);
 const imagePreview = ref(null);
 const fileInput = ref(null);
 const form = useForm({
@@ -171,7 +173,7 @@ const statusClass = (status) => ({
             </div>
         </template>
 
-        <div class="admin-grid" :class="{ 'form-closed': !showEventForm }">
+        <div class="admin-grid" :class="{ 'form-closed': isGridClosed }">
             <section class="admin-panel">
                 <div class="admin-panel-heading">
                     <div><h2>Daftar kegiatan</h2><p>{{ events.total ?? rows.length }} kegiatan tersimpan</p></div>
@@ -202,7 +204,7 @@ const statusClass = (status) => ({
                 <Pagination :links="events.links || []" />
             </section>
 
-            <AdminFormTransition>
+            <AdminFormTransition @after-leave="onDrawerAfterLeave">
             <aside v-if="showEventForm" class="admin-panel admin-form-panel">
                 <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit kegiatan' : 'Kegiatan baru' }}</h2><p>Nama, tanggal, deskripsi, dan status tampil di halaman publik.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir kegiatan" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveEvent">
