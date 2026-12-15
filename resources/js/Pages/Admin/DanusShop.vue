@@ -399,6 +399,18 @@ const verifyOrder = async (order) => {
                             </label>
                         </div>
 
+                        <label>Deskripsi
+                            <textarea
+                                v-model="form.desc"
+                                rows="3"
+                                class="custom-input"
+                                placeholder="Bahan, ukuran, dan keterangan lain"
+                            ></textarea>
+                            <small v-if="form.errors.deskripsi_produk" class="field-error">
+                                {{ form.errors.deskripsi_produk }}
+                            </small>
+                        </label>
+
                         <div class="mb-3">
                           <label class="form-label custom-label">Gambar produk</label>
                           <label class="upload-dropzone d-flex flex-column align-items-center justify-content-center text-center">
