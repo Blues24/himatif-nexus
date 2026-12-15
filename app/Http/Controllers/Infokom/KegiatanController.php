@@ -88,6 +88,7 @@ class KegiatanController extends Controller
                 'tautan_pendaftaran',
                 'status_kegiatan',
                 'gambar_kegiatan',
+                'tautan',
             ]),
         ]);
     }

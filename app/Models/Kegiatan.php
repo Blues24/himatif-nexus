@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Kegiatan extends Model
 {
@@ -30,10 +31,18 @@ class Kegiatan extends Model
         'gambar_kegiatan',
     ];
 
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
             'tanggal_pelaksanaan' => 'date:Y-m-d',
         ];
+    }
+
+    public function tautan(): HasMany
+    {
+        return $this->hasMany(KegiatanTautan::class, 'kegiatan_id', 'kegiatan_id')
+            ->orderBy('urutan')
+            ->orderBy('id');
     }
 }

@@ -73,6 +73,35 @@ const currentKegiatan = computed(() => {
     const statusInfo = statusMeta(record.status_kegiatan);
     const plainDesc = stripRichText(record.deskripsi_kegiatan);
 
+    // Extract registration links from tautan
+    const tautanArray = Array.isArray(record.tautan) ? record.tautan : [];
+    const registrationLinks = tautanArray
+        .filter(t => t.jenis === 'gform')
+        .map(t => ({
+            label: t.label || 'Formulir Pendaftaran',
+            url: t.url,
+        }));
+    // Fallback to tautan_pendaftaran if no gform links
+    if (registrationLinks.length === 0 && record.tautan_pendaftaran) {
+        registrationLinks.push({
+            label: 'Formulir Pendaftaran',
+            url: record.tautan_pendaftaran,
+        });
+    }
+
+    // Extract documentation links from tautan
+    const documentationLinks = tautanArray
+        .filter(t => t.jenis === 'gdrive')
+        .map(t => ({
+            type: 'drive',
+            title: t.label || 'Google Drive',
+            desc: 'Tautan dokumentasi resmi kegiatan.',
+            url: t.url,
+            icon: '📷',
+            badge: 'Google Drive',
+            badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+        }));
+
     return {
         id: record.kegiatan_id || props.id,
         title: record.nama_kegiatan || "Detail Kegiatan HIMATIF",
@@ -85,6 +114,8 @@ const currentKegiatan = computed(() => {
         location: record.lokasi_kegiatan || "Kampus POLINDRA",
         target: record.target_sasaran || "Mahasiswa Teknik Informatika",
         registrationUrl: record.tautan_pendaftaran || null,
+        registrationLinks: registrationLinks,
+        documentationLinks: documentationLinks,
         image: resolveStorageUrl(record.gambar_kegiatan),
         placeholderIcon: record.status_kegiatan === "selesai" ? "🎓" : "📋",
         placeholderLabel:
@@ -98,17 +129,6 @@ const currentKegiatan = computed(() => {
         ),
         pic: record.pic || "Panitia HIMATIF",
         organizer: "Pengurus HIMATIF POLINDRA",
-        documentationLinks: [
-            {
-                type: "drive",
-                title: "Google Drive: Dokumentasi Foto Kegiatan",
-                desc: "Folder arsip foto dokumentasi resmi resolusi tinggi selama kegiatan.",
-                url: "https://drive.google.com/drive/folders/placeholder-foto-kegiatan",
-                icon: "📷",
-                badge: "Google Drive",
-                badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-            },
-        ],
         highlights: [
             "Wadah pengembangan kompetensi dan kepemimpinan mahasiswa",
             "E-Sertifikat dan dokumentasi resmi kegiatan",
@@ -364,8 +384,9 @@ const shareToWhatsApp = () => {
                             <div class="activity-rich-content text-xs sm:text-sm leading-relaxed text-slate-700" v-html="currentKegiatan.descriptionHtml"></div>
                         </div>
 
-                        <!-- Tautan Dokumentasi Foto Kegiatan (Khusus Google Drive) -->
+                        <!-- Kondisi Dokumentasi Google Drive -->
                         <div
+                            v-if="currentKegiatan.documentationLinks.length > 0"
                             class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4"
                         >
                             <div
@@ -384,14 +405,11 @@ const shareToWhatsApp = () => {
                                                 d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z"
                                             />
                                         </svg>
-                                        <span
-                                            >Dokumentasi Foto Kegiatan (Google
-                                            Drive)</span
-                                        >
+                                        <span>Dokumentasi Kegiatan (Google Drive)</span>
                                     </h3>
                                     <p class="text-xs text-slate-400 mt-0.5">
-                                        Akses galeri foto dokumentasi resmi
-                                        kegiatan melalui tautan Google Drive
+                                        Akses galeri foto dokumentasi resmi kegiatan
+                                        melalui tautan Google Drive.
                                     </p>
                                 </div>
                                 <span
@@ -404,7 +422,7 @@ const shareToWhatsApp = () => {
                                 </span>
                             </div>
 
-                            <!-- Link Dokumentasi Foto Google Drive Placeholder -->
+                            <!-- Tautan Dokumentasi Google Drive -->
                             <div class="space-y-3">
                                 <a
                                     v-for="(
@@ -436,7 +454,7 @@ const shareToWhatsApp = () => {
                                                 <span
                                                     class="text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 bg-blue-50 text-blue-700 border-blue-200 hidden sm:inline-block"
                                                 >
-                                                    Google Drive
+                                                    {{ link.badge }}
                                                 </span>
                                             </div>
                                             <p
@@ -444,11 +462,6 @@ const shareToWhatsApp = () => {
                                             >
                                                 {{ link.desc }}
                                             </p>
-                                            <span
-                                                class="text-[10px] text-blue-600 font-mono font-medium truncate block mt-0.5"
-                                            >
-                                                {{ link.url }}
-                                            </span>
                                         </div>
                                     </div>
 
@@ -462,20 +475,17 @@ const shareToWhatsApp = () => {
                                     </div>
                                 </a>
                             </div>
+                        </div>
 
-                            <!-- Catatan Tambahan Placeholder -->
-                            <div
-                                class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/60 flex items-center gap-2.5 text-xs text-slate-500"
-                            >
-                                <span class="text-base">💡</span>
-                                <span>
-                                    Tautan di atas merupakan placeholder folder
-                                    Google Drive untuk dokumentasi foto
-                                    kegiatan. Tautan folder resmi akan
-                                    diperbarui secara langsung oleh pengurus
-                                    HIMATIF POLINDRA.
-                                </span>
-                            </div>
+                        <!-- Empty State: Tidak ada tautan dokumentasi -->
+                        <div
+                            v-else
+                            class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs text-center"
+                        >
+                            <span class="text-3xl mb-2 block">📂</span>
+                            <p class="text-slate-500 text-sm">
+                                Belum ada tautan dokumentasi Google Drive untuk kegiatan ini.
+                            </p>
                         </div>
 
                         <!-- Poin Utama & Manfaat Kegiatan -->
@@ -550,27 +560,33 @@ const shareToWhatsApp = () => {
 
                     <!-- Kolom Kanan: Narahubung & Kegiatan Lainnya -->
                     <aside class="lg:col-span-4 space-y-6">
-                        <!-- Tautan Pendaftaran (jika diisi Admin) -->
+                        <!-- Registrasi (Multiple Tautan Pendaftaran) -->
                         <div
-                            v-if="currentKegiatan.registrationUrl"
+                            v-if="currentKegiatan.registrationLinks.length > 0"
                             class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-md space-y-3"
                         >
                             <span
                                 class="text-[10px] font-black uppercase tracking-wider text-slate-400"
-                                >Formulir Pendaftaran</span
+                                >Tautan Pendaftaran</span
                             >
                             <p class="text-xs text-slate-600 leading-relaxed">
                                 Ikuti kegiatan ini dengan mengisi tautan formulir
                                 pendaftaran resmi di bawah ini.
                             </p>
-                            <a
-                                :href="currentKegiatan.registrationUrl"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="w-full py-3 px-4 rounded-2xl bg-[#F95700] hover:bg-orange-600 text-white font-black text-xs sm:text-sm transition shadow-md text-center block"
-                            >
-                                Buka Tautan Pendaftaran ↗
-                            </a>
+                            <div class="space-y-2">
+                                <a
+                                    v-for="(
+                                        link, idx
+                                    ) in currentKegiatan.registrationLinks"
+                                    :key="idx"
+                                    :href="link.url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="w-full py-3 px-4 rounded-2xl bg-[#F95700] hover:bg-orange-600 text-white font-semibold text-xs sm:text-sm transition shadow-md text-center block"
+                                >
+                                    {{ link.label }} ↗
+                                </a>
+                            </div>
                         </div>
 
                         <!-- Card Narahubung / PIC Panitia -->
