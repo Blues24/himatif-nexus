@@ -1,6 +1,6 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
-import { Head, Link } from "@inertiajs/vue3";
+import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
 
@@ -10,7 +10,7 @@ const formatDate = (date) => date
 
 const props = defineProps({
     id: {
-        type: Number,
+        type: [Number, String],
         default: 1,
     },
     kegiatan: {
@@ -118,13 +118,22 @@ const shareToWhatsApp = () => {
                         </span>
                     </nav>
 
-                    <Link
-                        :href="route('kegiatan.index')"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-orange-600 hover:border-orange-300 shadow-xs transition"
-                    >
-                        <span>←</span>
-                        <span>Kembali ke Semua Kegiatan</span>
-                    </Link>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Link
+                            v-if="canManageKegiatan"
+                            :href="route('admin.kegiatan.index', { edit: currentKegiatan.id })"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition"
+                        >
+                            <span>Edit di Admin →</span>
+                        </Link>
+                        <Link
+                            :href="route('kegiatan.index')"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-orange-600 hover:border-orange-300 shadow-xs transition"
+                        >
+                            <span>←</span>
+                            <span>Kembali ke Semua Kegiatan</span>
+                        </Link>
+                    </div>
                 </div>
 
                 <!-- 2. Header Kegiatan -->
@@ -239,10 +248,11 @@ const shareToWhatsApp = () => {
                         class="relative aspect-[16/8] sm:aspect-[21/9] w-full flex items-center justify-center text-slate-300"
                     >
                         <img
-                            v-if="currentKegiatan.image"
+                            v-if="currentKegiatan.image && !imageBroken"
                             :src="currentKegiatan.image"
                             :alt="currentKegiatan.title"
                             class="w-full h-full object-cover"
+                            @error="imageBroken = true"
                         />
                         <div
                             v-else
@@ -364,6 +374,29 @@ const shareToWhatsApp = () => {
 
                     <!-- Kolom Kanan: Narahubung & Kegiatan Lainnya -->
                     <aside class="lg:col-span-4 space-y-6">
+                        <!-- Tautan Pendaftaran (jika diisi Admin) -->
+                        <div
+                            v-if="currentKegiatan.registrationUrl"
+                            class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-md space-y-3"
+                        >
+                            <span
+                                class="text-[10px] font-black uppercase tracking-wider text-slate-400"
+                                >Formulir Pendaftaran</span
+                            >
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Ikuti kegiatan ini dengan mengisi tautan formulir
+                                pendaftaran resmi di bawah ini.
+                            </p>
+                            <a
+                                :href="currentKegiatan.registrationUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="w-full py-3 px-4 rounded-2xl bg-[#F95700] hover:bg-orange-600 text-white font-black text-xs sm:text-sm transition shadow-md text-center block"
+                            >
+                                Buka Tautan Pendaftaran ↗
+                            </a>
+                        </div>
+
                         <!-- Card Narahubung / PIC Panitia -->
                         <div
                             class="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-3"
@@ -400,8 +433,10 @@ const shareToWhatsApp = () => {
                                         >Sekretariat:</span
                                     >
                                     <span class="font-medium text-slate-600"
-                                        >Gedung Student Center POLINDRA Lt.
-                                        2</span
+                                        >Kampus 1 Politeknik Negeri Indramayu,
+                                        Jl. Lohbener Lama No. 08, Legok,
+                                        Lohbener, Indramayu, Jawa Barat
+                                        45252</span
                                     >
                                 </div>
                             </div>

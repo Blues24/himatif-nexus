@@ -20,11 +20,29 @@ class KegiatanControllerTest extends TestCase
 
     public function test_show_renders_kegiatan(): void
     {
-        $kegiatan = Kegiatan::factory()->create();
+        $other = Kegiatan::factory()->create(['nama_kegiatan' => 'Agenda Lain']);
+        $kegiatan = Kegiatan::factory()->create([
+            'tanggal_pelaksanaan' => '2026-08-12',
+            'waktu_pelaksanaan' => '09:00 - 15:00 WIB',
+            'lokasi_kegiatan' => 'Aula GSC POLINDRA',
+            'target_sasaran' => 'Mahasiswa Umum',
+            'tautan_pendaftaran' => 'https://forms.gle/example',
+        ]);
 
         $response = $this->get('/kegiatan/'.$kegiatan->kegiatan_id);
 
         $response->assertOk();
+        $response->assertInertia(function ($page) use ($kegiatan, $other) {
+            $page->component('KegiatanDetail')
+                ->where('kegiatan.kegiatan_id', $kegiatan->kegiatan_id)
+                ->where('kegiatan.tanggal_pelaksanaan', '2026-08-12')
+                ->where('kegiatan.waktu_pelaksanaan', '09:00 - 15:00 WIB')
+                ->where('kegiatan.lokasi_kegiatan', 'Aula GSC POLINDRA')
+                ->where('kegiatan.target_sasaran', 'Mahasiswa Umum')
+                ->where('kegiatan.tautan_pendaftaran', 'https://forms.gle/example')
+                ->has('relatedKegiatans', 1)
+                ->where('relatedKegiatans.0.kegiatan_id', $other->kegiatan_id);
+        });
     }
 
     public function test_store_creates_kegiatan_when_authenticated(): void
@@ -64,6 +82,10 @@ class KegiatanControllerTest extends TestCase
             'nama_kegiatan' => 'New Name',
             'deskripsi_kegiatan' => 'New Desc',
             'tanggal_pelaksanaan' => now()->toDateString(),
+            'waktu_pelaksanaan' => '13:00 - 16:00 WIB',
+            'lokasi_kegiatan' => 'Lab Jaringan',
+            'target_sasaran' => 'Anggota HIMATIF',
+            'tautan_pendaftaran' => 'https://forms.gle/updated',
             'status_kegiatan' => 'berjalan',
         ];
 
@@ -73,6 +95,10 @@ class KegiatanControllerTest extends TestCase
         $this->assertDatabaseHas('kegiatan', [
             'kegiatan_id' => $kegiatan->kegiatan_id,
             'nama_kegiatan' => 'New Name',
+            'waktu_pelaksanaan' => '13:00 - 16:00 WIB',
+            'lokasi_kegiatan' => 'Lab Jaringan',
+            'target_sasaran' => 'Anggota HIMATIF',
+            'tautan_pendaftaran' => 'https://forms.gle/updated',
         ]);
     }
 
