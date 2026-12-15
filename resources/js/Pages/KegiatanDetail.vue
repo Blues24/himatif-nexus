@@ -26,28 +26,66 @@ const props = defineProps({
 const currentKegiatan = computed(() => {
     const event = props.kegiatan;
 
+    // Extract registration links from tautan
+    const tautanArray = Array.isArray(record.tautan) ? record.tautan : [];
+    const registrationLinks = tautanArray
+        .filter(t => t.jenis === 'gform')
+        .map(t => ({
+            label: t.label || 'Formulir Pendaftaran',
+            url: t.url,
+        }));
+    // Fallback to tautan_pendaftaran if no gform links
+    if (registrationLinks.length === 0 && record.tautan_pendaftaran) {
+        registrationLinks.push({
+            label: 'Formulir Pendaftaran',
+            url: record.tautan_pendaftaran,
+        });
+    }
+
+    // Extract documentation links from tautan
+    const documentationLinks = tautanArray
+        .filter(t => t.jenis === 'gdrive')
+        .map(t => ({
+            type: 'drive',
+            title: t.label || 'Google Drive',
+            desc: 'Tautan dokumentasi resmi kegiatan.',
+            url: t.url,
+            icon: '📷',
+            badge: 'Google Drive',
+            badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+        }));
+
     return {
-        id: event.kegiatan_id,
-        title: event.nama_kegiatan,
-        category: "Kegiatan HIMATIF",
-        status: event.status_kegiatan,
-        statusLabel: event.status_kegiatan === "selesai" ? "Selesai" : event.status_kegiatan === "berjalan" ? "Berlangsung" : "Rencana",
-        date: formatDate(event.tanggal_pelaksanaan),
-        time: event.waktu_pelaksanaan || "Belum ditentukan",
-        location: event.lokasi_kegiatan || "Belum ditentukan",
-        image: event.gambar_kegiatan ? `/storage/${event.gambar_kegiatan}` : null,
-        placeholderIcon: "📅",
-        placeholderLabel: event.status_kegiatan === "selesai" ? "DOKUMENTASI KEGIATAN" : "AGENDA KEGIATAN",
-        placeholderSub: event.nama_kegiatan,
-        target: event.target_sasaran || "Mahasiswa Teknik Informatika",
-        descriptionHtml: sanitizeRichText(event.deskripsi_kegiatan || "Deskripsi kegiatan belum tersedia."),
-        pic: "Panitia kegiatan",
+        id: record.kegiatan_id || props.id,
+        title: record.nama_kegiatan || "Detail Kegiatan HIMATIF",
+        category: record.kategori || "Kegiatan HIMATIF",
+        status: record.status_kegiatan || "rencana",
+        statusLabel: statusInfo.label,
+        statusBadgeClass: statusInfo.badgeClass,
+        date: formatDate(record.tanggal_pelaksanaan),
+        time: record.waktu_pelaksanaan || "08:00 - Selesai WIB",
+        location: record.lokasi_kegiatan || "Kampus POLINDRA",
+        target: record.target_sasaran || "Mahasiswa Teknik Informatika",
+        registrationUrl: record.tautan_pendaftaran || null,
+        registrationLinks: registrationLinks,
+        documentationLinks: documentationLinks,
+        image: resolveStorageUrl(record.gambar_kegiatan),
+        placeholderIcon: record.status_kegiatan === "selesai" ? "🎓" : "📋",
+        placeholderLabel:
+            record.status_kegiatan === "selesai"
+                ? "DOKUMENTASI ARSIP"
+                : "POSTER KEGIATAN",
+        placeholderSub: record.nama_kegiatan || "Kegiatan HIMATIF",
+        desc: plainDesc || "Deskripsi kegiatan belum tersedia.",
+        descriptionHtml: sanitizeRichText(
+            record.deskripsi_kegiatan || "Deskripsi kegiatan belum tersedia.",
+        ),
+        pic: record.pic || "Panitia HIMATIF",
         organizer: "Pengurus HIMATIF POLINDRA",
-        documentationLink: event.tautan_dokumentasi ? {
-            title: event.judul_dokumentasi || `Dokumentasi ${event.nama_kegiatan}`,
-            desc: event.deskripsi_dokumentasi || "Buka tautan dokumentasi kegiatan.",
-            url: event.tautan_dokumentasi,
-        } : null,
+        highlights: [
+            "Wadah pengembangan kompetensi dan kepemimpinan mahasiswa",
+            "E-Sertifikat dan dokumentasi resmi kegiatan",
+        ],
     };
 });
 
@@ -299,9 +337,9 @@ const shareToWhatsApp = () => {
                             <div class="activity-rich-content text-xs sm:text-sm leading-relaxed text-slate-700" v-html="currentKegiatan.descriptionHtml"></div>
                         </div>
 
-                        <!-- Dokumentasi dari pengurus kegiatan -->
+                        <!-- Kondisi Dokumentasi Google Drive -->
                         <div
-                            v-if="currentKegiatan.documentationLink"
+                            v-if="currentKegiatan.documentationLinks.length > 0"
                             class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4"
                         >
                             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
@@ -310,18 +348,101 @@ const shareToWhatsApp = () => {
                                         <svg class="w-5 h-5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                                             <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z" />
                                         </svg>
-                                        <span>Dokumentasi Kegiatan</span>
+                                        <span>Dokumentasi Kegiatan (Google Drive)</span>
                                     </h3>
-                                    <p class="text-xs text-slate-400 mt-0.5">Tautan dokumentasi yang dibagikan oleh pengurus kegiatan.</p>
+                                    <p class="text-xs text-slate-400 mt-0.5">
+                                        Akses galeri foto dokumentasi resmi kegiatan
+                                        melalui tautan Google Drive.
+                                    </p>
                                 </div>
-                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Dokumentasi</span>
+                                <span
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5"
+                                >
+                                    <span
+                                        class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"
+                                    ></span>
+                                    Google Drive
+                                </span>
                             </div>
 
-                            <a
-                                :href="currentKegiatan.documentationLink.url"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-blue-400 hover:bg-blue-50/20 transition group"
+                            <!-- Tautan Dokumentasi Google Drive -->
+                            <div class="space-y-3">
+                                <a
+                                    v-for="(
+                                        link, idx
+                                    ) in currentKegiatan.documentationLinks"
+                                    :key="idx"
+                                    :href="link.url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-blue-400 hover:bg-blue-50/20 transition group"
+                                >
+                                    <div
+                                        class="flex items-center gap-3.5 min-w-0"
+                                    >
+                                        <div
+                                            class="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-xl shrink-0 group-hover:scale-105 group-hover:border-blue-300 transition"
+                                        >
+                                            {{ link.icon }}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div
+                                                class="flex items-center gap-2"
+                                            >
+                                                <span
+                                                    class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition truncate"
+                                                >
+                                                    {{ link.title }}
+                                                </span>
+                                                <span
+                                                    class="text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 bg-blue-50 text-blue-700 border-blue-200 hidden sm:inline-block"
+                                                >
+                                                    {{ link.badge }}
+                                                </span>
+                                            </div>
+                                            <p
+                                                class="text-[11px] text-slate-500 truncate mt-0.5"
+                                            >
+                                                {{ link.desc }}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div class="shrink-0 ml-3">
+                                        <span
+                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 group-hover:bg-blue-600 group-hover:text-white group-hover:border-transparent transition shadow-2xs"
+                                        >
+                                            <span>Buka Drive</span>
+                                            <span class="text-xs">↗</span>
+                                        </span>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Empty State: Tidak ada tautan dokumentasi -->
+                        <div
+                            v-else
+                            class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs text-center"
+                        >
+                            <span class="text-3xl mb-2 block">📂</span>
+                            <p class="text-slate-500 text-sm">
+                                Belum ada tautan dokumentasi Google Drive untuk kegiatan ini.
+                            </p>
+                        </div>
+
+                        <!-- Poin Utama & Manfaat Kegiatan -->
+                        <div
+                            class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-3"
+                        >
+                            <h3
+                                class="text-base font-black text-slate-900 flex items-center gap-2"
+                            >
+                                <span>🌟</span>
+                                <span>Manfaat & Target Luaran Program</span>
+                            </h3>
+                            <ul
+                                class="space-y-2.5 text-xs sm:text-sm text-slate-600"
                             >
                                 <div class="flex items-center gap-3.5 min-w-0">
                                     <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-xl shrink-0 group-hover:scale-105 group-hover:border-blue-300 transition" aria-hidden="true">📷</div>
@@ -374,27 +495,33 @@ const shareToWhatsApp = () => {
 
                     <!-- Kolom Kanan: Narahubung & Kegiatan Lainnya -->
                     <aside class="lg:col-span-4 space-y-6">
-                        <!-- Tautan Pendaftaran (jika diisi Admin) -->
+                        <!-- Registrasi (Multiple Tautan Pendaftaran) -->
                         <div
-                            v-if="currentKegiatan.registrationUrl"
+                            v-if="currentKegiatan.registrationLinks.length > 0"
                             class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-md space-y-3"
                         >
                             <span
                                 class="text-[10px] font-black uppercase tracking-wider text-slate-400"
-                                >Formulir Pendaftaran</span
+                                >Tautan Pendaftaran</span
                             >
                             <p class="text-xs text-slate-600 leading-relaxed">
                                 Ikuti kegiatan ini dengan mengisi tautan formulir
                                 pendaftaran resmi di bawah ini.
                             </p>
-                            <a
-                                :href="currentKegiatan.registrationUrl"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="w-full py-3 px-4 rounded-2xl bg-[#F95700] hover:bg-orange-600 text-white font-black text-xs sm:text-sm transition shadow-md text-center block"
-                            >
-                                Buka Tautan Pendaftaran ↗
-                            </a>
+                            <div class="space-y-2">
+                                <a
+                                    v-for="(
+                                        link, idx
+                                    ) in currentKegiatan.registrationLinks"
+                                    :key="idx"
+                                    :href="link.url"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="w-full py-3 px-4 rounded-2xl bg-[#F95700] hover:bg-orange-600 text-white font-semibold text-xs sm:text-sm transition shadow-md text-center block"
+                                >
+                                    {{ link.label }} ↗
+                                </a>
+                            </div>
                         </div>
 
                         <!-- Card Narahubung / PIC Panitia -->
