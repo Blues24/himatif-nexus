@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import AdminFormTransition from '@/Components/Admin/AdminFormTransition.vue';
@@ -12,6 +12,7 @@ import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 const props = defineProps({
     inventoryItems: { type: Object, default: () => ({ data: [], links: [] }) },
     rentals: { type: Object, default: () => ({ data: [], links: [] }) },
+    editItem: { type: Object, default: null },
 });
 
 const page = usePage();
@@ -58,6 +59,12 @@ const editItem = (item) => {
     imagePreview.value = item.gambar_barang ? `/storage/${item.gambar_barang}` : null;
     document.querySelector('.admin-main')?.scrollTo({ top: 0, behavior: 'smooth' });
 };
+
+onMounted(() => {
+    if (props.editItem) {
+        editItem(props.editItem);
+    }
+});
 
 const handleImageChange = (event) => {
     const file = event.target.files?.[0] || null;

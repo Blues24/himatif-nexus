@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 class KegiatanService extends BaseService
 {
@@ -27,7 +28,7 @@ class KegiatanService extends BaseService
         'gambar_kegiatan',
     ];
 
-    protected array $withRelations = [];
+    protected array $withRelations = ['tautan'];
 
     /** @var array<string> Roles that receive notifications on new kegain. */
     protected array $notifyRoles = ['BPH', 'Infokom'];
@@ -148,6 +149,8 @@ class KegiatanService extends BaseService
      */
     protected function afterCreate(object $record, array $data): void
     {
+        $this->syncTautan($record, $data);
+
         $userIds = $this->getRoleUserIds();
         if (empty($userIds)) {
             return;
@@ -172,6 +175,8 @@ class KegiatanService extends BaseService
      */
     protected function afterUpdate(object $record, array $data): void
     {
+        $this->syncTautan($record, $data);
+
         if (! isset($data['status_kegiatan'])) {
             return;
         }
@@ -201,5 +206,46 @@ class KegiatanService extends BaseService
         ];
 
         app(SseNotificationService::class)->push($creatorId, $notification);
+    }
+
+    /**
+     * Sync tautan (links) for a kegiatan.
+     */
+    protected function syncTautan(Kegiatan $record, array $data): void
+    {
+        // Only sync if tautan is explicitly provided OR sync_tautan is truthy
+        $hasTautan = array_key_exists('tautan', $data);
+        $syncTautan = ! empty($data['sync_tautan']);
+
+        if (! $hasTautan && ! $syncTautan) {
+            return; // Legacy payload - do nothing, keep existing rows
+        }
+
+        $tautanData = $data['tautan'] ?? [];
+
+        // Normalize and sort by urutan
+        $normalizedTautan = collect($tautanData)->sortBy('urutan')->values();
+
+        // If urutan not sequential, assign them
+        foreach ($normalizedTautan as $index => $item) {
+            if (! isset($item['urutan'])) {
+                $item['urutan'] = $index;
+            }
+            $normalizedTautan[$index] = $item;
+        }
+
+        DB::transaction(function () use ($record, $normalizedTautan): void {
+            // Delete existing and create new
+            $record->tautan()->delete();
+            if ($normalizedTautan->isNotEmpty()) {
+                $record->tautan()->createMany($normalizedTautan->toArray());
+            }
+
+            // Sync tautan_pendaftaran with first gform link
+            $firstGform = $normalizedTautan->firstWhere('jenis', 'gform');
+
+            $record->tautan_pendaftaran = $firstGform['url'] ?? null;
+            $record->saveQuietly();
+        });
     }
 }

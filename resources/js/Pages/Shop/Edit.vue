@@ -39,24 +39,24 @@ function submit() {
         <div class="py-12">
             <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
                 <h1
-                    class="text-2xl font-semibold text-gray-900 dark:text-white mb-6"
+                    class="mb-6 text-2xl font-semibold text-slate-900"
                 >
                     Edit Produk
                 </h1>
 
                 <form
                     @submit.prevent="submit"
-                    class="space-y-6 bg-white dark:bg-gray-800 p-6 rounded-lg shadow"
+                    class="shop-product-edit-form space-y-6 rounded-lg bg-white p-6 shadow"
                 >
                     <div>
                         <label
-                            class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                            class="block text-sm font-medium text-slate-700"
                             >Nama Produk</label
                         >
                         <input
                             v-model="form.nama_produk"
                             type="text"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm dark:bg-gray-700 dark:border-gray-600"
+                            class="mt-1 block w-full rounded-md border-slate-300 bg-white text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-orange-500 focus:ring-orange-500"
                         />
                         <p
                             v-if="form.errors.nama_produk"
@@ -68,13 +68,13 @@ function submit() {
 
                     <div>
                         <label
-                            class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                            class="block text-sm font-medium text-slate-700"
                             >Deskripsi</label
                         >
                         <textarea
                             v-model="form.deskripsi_produk"
                             rows="4"
-                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm dark:bg-gray-700 dark:border-gray-600"
+                            class="mt-1 block w-full rounded-md border-slate-300 bg-white text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-orange-500 focus:ring-orange-500"
                         />
                         <p
                             v-if="form.errors.deskripsi_produk"
@@ -87,13 +87,13 @@ function submit() {
                     <div class="grid grid-cols-2 gap-4">
                         <div>
                             <label
-                                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                class="block text-sm font-medium text-slate-700"
                                 >Harga (Rp)</label
                             >
                             <input
                                 v-model="form.harga_produk"
                                 type="number"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm dark:bg-gray-700 dark:border-gray-600"
+                                class="mt-1 block w-full rounded-md border-slate-300 bg-white text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-orange-500 focus:ring-orange-500"
                             />
                             <p
                                 v-if="form.errors.harga_produk"
@@ -104,13 +104,13 @@ function submit() {
                         </div>
                         <div>
                             <label
-                                class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                                class="block text-sm font-medium text-slate-700"
                                 >Stok</label
                             >
                             <input
                                 v-model="form.stok_produk"
                                 type="number"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm dark:bg-gray-700 dark:border-gray-600"
+                                class="mt-1 block w-full rounded-md border-slate-300 bg-white text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-orange-500 focus:ring-orange-500"
                             />
                             <p
                                 v-if="form.errors.stok_produk"
@@ -123,19 +123,19 @@ function submit() {
 
                     <div>
                         <label
-                            class="block text-sm font-medium text-gray-700 dark:text-gray-300"
+                            class="block text-sm font-medium text-slate-700"
                             >Gambar (ganti jika diperlukan)</label
                         >
                         <img
                             v-if="currentImageUrl"
                             :src="currentImageUrl"
                             :alt="props.product.nama_produk"
-                            class="mt-2 h-32 w-32 rounded-lg object-cover border border-gray-200 dark:border-gray-700"
+                            class="mt-2 h-32 w-32 rounded-lg border border-slate-200 object-cover"
                         />
                         <input
                             type="file"
                             accept="image/*"
-                            class="mt-1 block w-full text-sm dark:text-gray-400"
+                            class="mt-1 block w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-orange-50 file:px-3 file:py-2 file:font-medium file:text-orange-800 hover:file:bg-orange-100"
                             @change="
                                 form.gambar_produk = $event.target.files[0]
                             "
@@ -166,3 +166,9 @@ function submit() {
         </div>
     </AuthenticatedLayout>
 </template>
+
+<style scoped>
+.shop-product-edit-form {
+    color-scheme: light;
+}
+</style>

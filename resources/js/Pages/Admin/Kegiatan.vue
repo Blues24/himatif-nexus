@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
 import Pagination from '@/Components/Admin/Pagination.vue';
@@ -35,6 +35,8 @@ const form = useForm({
     tautan_dokumentasi: '',
     status_kegiatan: 'rencana',
     gambar_kegiatan: null,
+    tautan: [],
+    sync_tautan: true,
 });
 
 const rows = computed(() => (props.events.data || []).filter((event) => {
@@ -69,6 +71,12 @@ const formatDate = (date) => {
         : 'Tanggal belum diatur';
 };
 
+const reindexLinks = () => {
+    form.tautan.forEach((link, index) => {
+        link.urutan = index;
+    });
+};
+
 const resetForm = () => {
     editingId.value = null;
     showEventForm.value = false;
@@ -79,11 +87,17 @@ const resetForm = () => {
     form.transform((data) => data);
     form.clearErrors();
     form.reset();
+    form.tautan = [];
+    form.sync_tautan = true;
 };
 
 const openNewEventForm = () => {
     resetForm();
     showEventForm.value = true;
+    nextTick(() => {
+        const firstInput = document.querySelector('.admin-form-panel input, .admin-form-panel select, .admin-form-panel textarea');
+        firstInput?.focus();
+    });
 };
 
 const editEvent = (event) => {
@@ -102,11 +116,34 @@ const editEvent = (event) => {
     form.tautan_dokumentasi = event.tautan_dokumentasi || '';
     form.status_kegiatan = event.status_kegiatan;
     form.gambar_kegiatan = null;
+
+    // Populate tautan from event.tautan, or fallback to tautan_pendaftaran
+    if (event.tautan && event.tautan.length > 0) {
+        form.tautan = event.tautan.map(t => ({
+            jenis: t.jenis,
+            label: t.label,
+            url: t.url,
+            urutan: t.urutan,
+        }));
+    } else if (event.tautan_pendaftaran) {
+        form.tautan = [{
+            jenis: 'gform',
+            label: 'Formulir Pendaftaran',
+            url: event.tautan_pendaftaran,
+            urutan: 0,
+        }];
+    }
+
     if (fileInput.value) {
         fileInput.value.value = '';
     }
     imagePreview.value = resolveStorageUrl(event.gambar_kegiatan);
     document.querySelector('.admin-main')?.scrollTo({ top: 0, behavior: 'smooth' });
+
+    nextTick(() => {
+        const firstInput = document.querySelector('.admin-form-panel input, .admin-form-panel select, .admin-form-panel textarea');
+        firstInput?.focus();
+    });
 };
 
 onMounted(() => {
@@ -132,6 +169,9 @@ const saveEvent = () => {
         return;
     }
 
+    // Reindex before submission to ensure unique sequential urutan values
+    reindexLinks();
+
     const options = { preserveScroll: true, onSuccess: resetForm };
     if (editingId.value) {
         form.transform((data) => {
@@ -150,7 +190,7 @@ const saveEvent = () => {
 };
 
 const deleteEvent = async (event) => {
-    if (await confirmAdminAction({ title: 'Hapus kegiatan?', message: `“${event.nama_kegiatan}” akan dihapus dari daftar kegiatan.` })) {
+    if (await confirmAdminAction({ title: 'Hapus kegiatan?', message: `"${event.nama_kegiatan}" akan dihapus dari daftar kegiatan.` })) {
         router.delete(`/kegiatan/${event.kegiatan_id}`, { preserveScroll: true });
     }
 };
@@ -166,6 +206,43 @@ const statusClass = (status) => ({
     berjalan: 'status-success',
     selesai: 'status-neutral',
 }[status] || 'status-neutral');
+
+// Tautan helpers
+const jenisLabels = {
+    gform: 'Google Form (Pendaftaran)',
+    gdrive: 'Google Drive (Dokumentasi)',
+};
+
+const addLink = () => {
+    form.tautan.push({
+        jenis: 'gform',
+        label: '',
+        url: '',
+        urutan: 0,
+    });
+    reindexLinks();
+};
+
+const removeLink = (index) => {
+    form.tautan.splice(index, 1);
+    reindexLinks();
+};
+
+const moveLinkUp = (index) => {
+    if (index === 0) return;
+    const temp = form.tautan[index - 1];
+    form.tautan[index - 1] = form.tautan[index];
+    form.tautan[index] = temp;
+    reindexLinks();
+};
+
+const moveLinkDown = (index) => {
+    if (index >= form.tautan.length - 1) return;
+    const temp = form.tautan[index + 1];
+    form.tautan[index + 1] = form.tautan[index];
+    form.tautan[index] = temp;
+    reindexLinks();
+};
 </script>
 
 <template>
@@ -212,7 +289,7 @@ const statusClass = (status) => ({
 
             <AdminFormTransition @after-leave="onDrawerAfterLeave">
             <aside v-if="showEventForm" class="admin-panel admin-form-panel">
-                <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit kegiatan' : 'Kegiatan baru' }}</h2><p>Nama, tanggal, deskripsi, dan status tampil di halaman publik.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir kegiatan" @click="resetForm">Tutup</button></div>
+                <div class="admin-panel-heading"><div><h2>{{ editingId ? 'Edit kegiatan' : 'Kegiatan baru' }}</h2><p>Nama, tanggal, deskripsi, tautan Google Form & Drive, dan status tampil di halaman publik.</p></div><button type="button" class="admin-text-button" aria-label="Tutup formulir kegiatan" @click="resetForm">Tutup</button></div>
                 <form class="admin-form" @submit.prevent="saveEvent">
                     <label>Nama kegiatan<input v-model="form.nama_kegiatan" required maxlength="255" /><small v-if="form.errors.nama_kegiatan" class="field-error">{{ form.errors.nama_kegiatan }}</small></label>
                     <RichTextEditor id="event-description" v-model="form.deskripsi_kegiatan" label="Deskripsi" placeholder="Jelaskan kegiatan..." :error="form.errors.deskripsi_kegiatan" />
@@ -222,19 +299,63 @@ const statusClass = (status) => ({
                         <label>Target sasaran<input v-model="form.target_sasaran" type="text" maxlength="255" placeholder="Mahasiswa Teknik Informatika" /><small v-if="form.errors.target_sasaran" class="field-error">{{ form.errors.target_sasaran }}</small></label>
                     </div>
                     <label>Lokasi kegiatan<input v-model="form.lokasi_kegiatan" type="text" maxlength="255" placeholder="Kampus POLINDRA" /><small v-if="form.errors.lokasi_kegiatan" class="field-error">{{ form.errors.lokasi_kegiatan }}</small></label>
-                    <label>Link/Form<input v-model="form.tautan_pendaftaran" type="url" maxlength="2048" placeholder="https://..." /><small v-if="form.errors.tautan_pendaftaran" class="field-error">{{ form.errors.tautan_pendaftaran }}</small><small>Opsional. Tempel tautan yang terkait dengan kegiatan.</small></label>
-                    <div class="admin-form-section">
-                        <div>
-                            <h3>Dokumentasi kegiatan</h3>
-                            <p>Isi bagian ini agar tautan dokumentasi muncul di halaman detail kegiatan.</p>
+
+                    <!-- Tautan Google Form & Google Drive -->
+                    <div class="tautan-section">
+                        <div class="section-header">
+                            <h3>Tautan Google Form & Drive</h3>
+                            <button type="button" class="admin-text-button" @click="addLink">
+                                + Tambah tautan
+                            </button>
                         </div>
-                        <label>Judul dokumentasi<input v-model="form.judul_dokumentasi" maxlength="255" placeholder="Dokumentasi foto kegiatan" /><small v-if="form.errors.judul_dokumentasi" class="field-error">{{ form.errors.judul_dokumentasi }}</small></label>
-                        <label>Keterangan dokumentasi<textarea v-model="form.deskripsi_dokumentasi" rows="3" maxlength="1000" placeholder="Kumpulan foto kegiatan..." /><small v-if="form.errors.deskripsi_dokumentasi" class="field-error">{{ form.errors.deskripsi_dokumentasi }}</small></label>
-                        <label>Link dokumentasi<input v-model="form.tautan_dokumentasi" type="url" maxlength="2048" placeholder="https://drive.google.com/..." /><small v-if="form.errors.tautan_dokumentasi" class="field-error">{{ form.errors.tautan_dokumentasi }}</small><small>Gunakan tautan publik yang bisa dibuka oleh pengguna.</small></label>
+
+                        <div v-if="form.tautan.length > 0" class="tautan-list">
+                            <div v-for="(tautan, idx) in form.tautan" :key="idx" class="tautan-item">
+                                <select v-model="tautan.jenis">
+                                    <option value="gform">Google Form (Pendaftaran)</option>
+                                    <option value="gdrive">Google Drive (Dokumentasi)</option>
+                                </select>
+                                <small v-if="form.errors[`tautan.${idx}.jenis`]" class="field-error">{{ form.errors[`tautan.${idx}.jenis`] }}</small>
+
+                                <input
+                                    v-model="tautan.label"
+                                    type="text"
+                                    maxlength="120"
+                                    placeholder="Label tautan"
+                                />
+                                <small v-if="form.errors[`tautan.${idx}.label`]" class="field-error">{{ form.errors[`tautan.${idx}.label`] }}</small>
+
+                                <input
+                                    v-model="tautan.url"
+                                    type="url"
+                                    maxlength="2048"
+                                    placeholder="https://..."
+                                />
+                                <small v-if="form.errors[`tautan.${idx}.url`]" class="field-error">{{ form.errors[`tautan.${idx}.url`] }}</small>
+
+                                <div class="tautan-actions">
+                                    <button type="button" class="admin-text-button" @click="moveLinkUp(idx)" :disabled="idx === 0">↑</button>
+                                    <button type="button" class="admin-text-button" @click="moveLinkDown(idx)" :disabled="idx === form.tautan.length - 1">↓</button>
+                                    <button type="button" class="admin-text-button danger" @click="removeLink(idx)">×</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="form.tautan.length === 0" class="tautan-empty">
+                            <p class="text-slate-500 text-sm">Belum ada tautan. Tambahkan tautan untuk formulir pendaftaran atau dokumentasi.</p>
+                        </div>
                     </div>
-                    <label>Foto kegiatan<input type="file" accept="image/jpeg,image/png,image/webp" @change="handleImageChange" /><small v-if="form.errors.gambar_kegiatan" class="field-error">{{ form.errors.gambar_kegiatan }}</small><small>JPG, PNG, atau WebP; maksimal 2 MB.</small></label>
+
+                    <label>Foto kegiatan<input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" @change="handleImageChange" /><small v-if="form.errors.gambar_kegiatan" class="field-error">{{ form.errors.gambar_kegiatan }}</small><small>JPG, PNG, atau WebP; maksimal 2 MB.</small></label>
                     <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau foto kegiatan" class="admin-upload-preview" />
-                    <label>Status<select v-model="form.status_kegiatan" required><option value="rencana">Rencana</option><option value="berjalan">Berjalan</option><option value="selesai">Selesai</option></select><small v-if="form.errors.status_kegiatan" class="field-error">{{ form.errors.status_kegiatan }}</small></label>
+                    <label>Status
+                        <select v-model="form.status_kegiatan" required>
+                            <option value="rencana">Rencana</option>
+                            <option value="berjalan">Berjalan</option>
+                            <option value="selesai">Selesai</option>
+                        </select>
+                        <small v-if="form.errors.status_kegiatan" class="field-error">{{ form.errors.status_kegiatan }}</small>
+                    </label>
                     <div class="admin-form-actions">
                         <button class="admin-button primary" type="submit" :disabled="form.processing">{{ form.processing ? 'Menyimpan…' : editingId ? 'Simpan perubahan' : 'Simpan kegiatan' }}</button>
                         <button v-if="editingId" class="admin-button secondary" type="button" @click="resetForm">Batal</button>
@@ -245,3 +366,62 @@ const statusClass = (status) => ({
         </div>
     </AdminLayout>
 </template>
+
+<style scoped>
+.tautan-section {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid #e5e7eb;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.section-header h3 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.tautan-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.tautan-item {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr) 120px 200px 1fr);
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    background: #f9fafb;
+}
+
+.tautan-item select {
+    width: 100%;
+}
+
+.tautan-item input {
+    width: 100%;
+}
+
+.tautan-actions {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.tautan-empty {
+    text-align: center;
+    padding: 1rem;
+    background: #f3f4f6;
+    border-radius: 0.5rem;
+}
+</style>
