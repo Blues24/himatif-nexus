@@ -26,6 +26,9 @@ const form = useForm({
     lokasi_kegiatan: '',
     target_sasaran: '',
     tautan_pendaftaran: '',
+    judul_dokumentasi: '',
+    deskripsi_dokumentasi: '',
+    tautan_dokumentasi: '',
     status_kegiatan: 'rencana',
     gambar_kegiatan: null,
 });
@@ -66,6 +69,9 @@ const editEvent = (event) => {
     form.lokasi_kegiatan = event.lokasi_kegiatan || '';
     form.target_sasaran = event.target_sasaran || '';
     form.tautan_pendaftaran = event.tautan_pendaftaran || '';
+    form.judul_dokumentasi = event.judul_dokumentasi || '';
+    form.deskripsi_dokumentasi = event.deskripsi_dokumentasi || '';
+    form.tautan_dokumentasi = event.tautan_dokumentasi || '';
     form.status_kegiatan = event.status_kegiatan;
     form.gambar_kegiatan = null;
     imagePreview.value = event.gambar_kegiatan ? `/storage/${event.gambar_kegiatan}` : null;
@@ -172,7 +178,16 @@ const statusClass = (status) => ({
                         <label>Target sasaran<input v-model="form.target_sasaran" type="text" maxlength="255" placeholder="Mahasiswa Teknik Informatika" /><small v-if="form.errors.target_sasaran" class="field-error">{{ form.errors.target_sasaran }}</small></label>
                     </div>
                     <label>Lokasi kegiatan<input v-model="form.lokasi_kegiatan" type="text" maxlength="255" placeholder="Kampus POLINDRA" /><small v-if="form.errors.lokasi_kegiatan" class="field-error">{{ form.errors.lokasi_kegiatan }}</small></label>
-                    <label>Link pendaftaran / formulir<input v-model="form.tautan_pendaftaran" type="url" maxlength="2048" placeholder="https://forms.gle/..." /><small v-if="form.errors.tautan_pendaftaran" class="field-error">{{ form.errors.tautan_pendaftaran }}</small><small>Opsional. Tempel link Google Form atau halaman pendaftaran.</small></label>
+                    <label>Link/Form<input v-model="form.tautan_pendaftaran" type="url" maxlength="2048" placeholder="https://..." /><small v-if="form.errors.tautan_pendaftaran" class="field-error">{{ form.errors.tautan_pendaftaran }}</small><small>Opsional. Tempel tautan yang terkait dengan kegiatan.</small></label>
+                    <div class="admin-form-section">
+                        <div>
+                            <h3>Dokumentasi kegiatan</h3>
+                            <p>Isi bagian ini agar tautan dokumentasi muncul di halaman detail kegiatan.</p>
+                        </div>
+                        <label>Judul dokumentasi<input v-model="form.judul_dokumentasi" maxlength="255" placeholder="Dokumentasi foto kegiatan" /><small v-if="form.errors.judul_dokumentasi" class="field-error">{{ form.errors.judul_dokumentasi }}</small></label>
+                        <label>Keterangan dokumentasi<textarea v-model="form.deskripsi_dokumentasi" rows="3" maxlength="1000" placeholder="Kumpulan foto kegiatan..." /><small v-if="form.errors.deskripsi_dokumentasi" class="field-error">{{ form.errors.deskripsi_dokumentasi }}</small></label>
+                        <label>Link dokumentasi<input v-model="form.tautan_dokumentasi" type="url" maxlength="2048" placeholder="https://drive.google.com/..." /><small v-if="form.errors.tautan_dokumentasi" class="field-error">{{ form.errors.tautan_dokumentasi }}</small><small>Gunakan tautan publik yang bisa dibuka oleh pengguna.</small></label>
+                    </div>
                     <label>Foto kegiatan<input type="file" accept="image/jpeg,image/png,image/webp" @change="handleImageChange" /><small v-if="form.errors.gambar_kegiatan" class="field-error">{{ form.errors.gambar_kegiatan }}</small><small>JPG, PNG, atau WebP; maksimal 2 MB.</small></label>
                     <img v-if="imagePreview" :src="imagePreview" alt="Pratinjau foto kegiatan" class="admin-upload-preview" />
                     <label>Status<select v-model="form.status_kegiatan" required><option value="rencana">Rencana</option><option value="berjalan">Berjalan</option><option value="selesai">Selesai</option></select><small v-if="form.errors.status_kegiatan" class="field-error">{{ form.errors.status_kegiatan }}</small></label>

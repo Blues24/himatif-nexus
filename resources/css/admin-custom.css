@@ -186,13 +186,13 @@ body {
 
 .admin-button.primary {
     background: var(--admin-green);
-    color: #052f3b;
+    color: #fff;
 }
 
 .admin-button.primary:hover {
     background: var(--admin-green-hover);
-    color: #052f3b;
-    box-shadow: inset 0 0 0 2px rgb(5 47 59 / 18%);
+    color: #fff;
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 18%);
 }
 
 .admin-button.blue {
@@ -257,7 +257,7 @@ body {
 
 .admin-tabs button.active {
     background: var(--admin-green);
-    color: #052f3b;
+    color: #fff;
     box-shadow: 0 1px 3px rgb(16 35 31 / 10%);
 }
 
@@ -285,7 +285,7 @@ body {
 
 .tab-switcher .tab-btn.active {
     background: var(--admin-green);
-    color: #052f3b;
+    color: #fff;
 }
 
 .admin-upload-preview {
@@ -322,7 +322,7 @@ body {
 .admin-editor-toolbar button.active {
     border-color: var(--admin-green);
     background: var(--admin-green);
-    color: #052f3b;
+    color: #fff;
 }
 
 .admin-editor-toolbar button:focus-visible,
@@ -665,6 +665,30 @@ body {
     gap: 14px;
 }
 
+.admin-form-section {
+    display: grid;
+    grid-column: 1 / -1;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+    background: #f8faf9;
+}
+
+.admin-form-section h3 {
+    margin: 0 0 4px;
+    color: var(--admin-ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.admin-form-section p {
+    margin: 0;
+    color: var(--admin-muted);
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
 .admin-form label {
     display: grid;
     gap: 6px;
@@ -769,7 +793,7 @@ body {
 .admin-pagination-link.active {
     border-color: var(--admin-green);
     background: var(--admin-green);
-    color: #052f3b;
+    color: #fff;
 }
 
 .admin-pagination-link.disabled {

@@ -276,7 +276,7 @@ const isMenuActive = (paths) =>
 
 .sidebar-link.active {
   background-color: #FE6504;
-  color: #052f3b;
+  color: #FFFFFF;
   font-weight: 600;
 }
 
@@ -289,7 +289,7 @@ const isMenuActive = (paths) =>
   height: 34px;
   border-radius: 50%;
   background-color: #FE6504;
-  color: #052f3b;
+  color: #FFFFFF;
   font-size: 12px;
 }
 

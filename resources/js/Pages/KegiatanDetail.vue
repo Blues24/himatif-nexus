@@ -3,7 +3,10 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
-import { stripRichText } from "@/utils/formatifContent";
+
+const formatDate = (date) => date
+    ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
+    : "Tanggal belum ditentukan";
 
 const props = defineProps({
     id: {
@@ -14,222 +17,46 @@ const props = defineProps({
         type: Object,
         default: null,
     },
+    relatedKegiatans: {
+        type: Array,
+        default: () => [],
+    },
 });
 
-// Master Data Program Kerja HIMATIF (Placeholder Master Items)
-const masterActivities = [
-    {
-        id: 1,
-        title: "Nama Program Kerja Mendatang (Placeholder)",
-        category: "Seminar & Edukasi",
-        status: "akan_datang",
-        statusLabel: "Akan Datang",
-        statusBadgeClass: "bg-[#F95700] text-white",
-        date: "DD Bulan YYYY",
-        time: "08:00 - Selesai WIB",
-        location: "Lokasi Pelaksanaan Kegiatan",
-        image: null,
-        placeholderIcon: "💡",
-        placeholderLabel: "Poster Agenda",
-        placeholderSub: "Agenda Placeholder #1",
-        target: "Sasaran Peserta Kegiatan (Mahasiswa POLINDRA & Umum)",
-        desc: "Program kerja ini dirancang untuk membekali mahasiswa dengan wawasan teknologi mutakhir, kompetensi praktis, dan jejaring profesional dalam menghadapi tantangan dunia industri digital.",
-        pic: "Panitia Penyelenggara HIMATIF (+62 812-3456-7890)",
-        organizer: "Divisi Riset dan Teknologi",
-        documentationLinks: [
-            {
-                type: "drive",
-                title: "Google Drive: Dokumentasi Foto Kegiatan",
-                desc: "Folder arsip foto dokumentasi resmi resolusi tinggi selama kegiatan berlangsung.",
-                url: "https://drive.google.com/drive/folders/placeholder-foto-kegiatan",
-                icon: "📷",
-                badge: "Google Drive",
-                badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-            },
-        ],
-        highlights: [
-            "Pemahaman wawasan teknologi terapan langsung dari praktisi industri",
-            "Sesi interaktif tanya jawab serta studi kasus implementasi riil",
-            "E-Sertifikat resmi ber-SKP dan merchandise eksklusif kegiatan",
-            "Peluang jejaring kolaborasi antarmahasiswa dan komunitas IT",
-        ],
-        actionText: "Daftar Kegiatan Sekarang",
-    },
-    {
-        id: 3,
-        title: "Nama Program Kerja Terlaksana (Placeholder 1)",
-        category: "Kaderisasi & Pengenalan",
-        status: "selesai",
-        statusLabel: "Selesai Terlaksana",
-        statusBadgeClass: "bg-emerald-600 text-white",
-        date: "DD Bulan YYYY",
-        time: "08:00 - Selesai WIB",
-        location: "Gedung Direktorat & Lab TI POLINDRA",
-        image: null,
-        placeholderIcon: "🎓",
-        placeholderLabel: "Dokumentasi Arsip",
-        placeholderSub: "Arsip Placeholder #2",
-        target: "Mahasiswa Baru Teknik Informatika POLINDRA",
-        desc: "Arsip dokumentasi program kerja pengenalan kehidupan kampus dan kultur jurusan bagi mahasiswa baru guna menumbuhkan integritas, kebersamaan, dan wawasan akademik.",
-        pic: "Divisi PSDM (Subdivisi Kaderisasi)",
-        organizer: "Divisi Pengembangan Sumber Daya Manusia (PSDM)",
-        documentationLinks: [
-            {
-                type: "drive",
-                title: "Google Drive: Dokumentasi Foto PKPS TI",
-                desc: "Folder arsip foto dokumentasi kegiatan pengenalan prodi dan inisiasi mahasiswa baru.",
-                url: "https://drive.google.com/drive/folders/placeholder-foto-pkps",
-                icon: "📷",
-                badge: "Google Drive",
-                badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-            },
-        ],
-        highlights: [
-            "Pengenalan etika akademik, sarana prasarana, dan sistem perkuliahan",
-            "Pembangunan karakter, solidaritas angkatan, dan kepemimpinan mahasiswa",
-            "Dokumentasi arsip foto, video, dan evaluasi ketercapaian program",
-        ],
-        actionText: "Lihat Arsip",
-    },
-    {
-        id: 4,
-        title: "Nama Program Kerja Terlaksana (Placeholder 2)",
-        category: "Edukasi & Media",
-        status: "selesai",
-        statusLabel: "Selesai Terlaksana",
-        statusBadgeClass: "bg-emerald-600 text-white",
-        date: "DD Bulan YYYY",
-        time: "19:30 - Selesai WIB",
-        location: "Studio Multimedia HIMATIF (Streaming YouTube)",
-        image: null,
-        placeholderIcon: "🎙️",
-        placeholderLabel: "Dokumentasi Arsip",
-        placeholderSub: "Arsip Placeholder #3",
-        target: "Mahasiswa & Pegiat Teknologi Informatika",
-        desc: "Seri bincang inspiratif santai seputar tren rekayasa perangkat lunak, tips magang di startup, dan perjalanan karir alumni informatika di berbagai korporasi ternama.",
-        pic: "Divisi Humas (Subdivisi INFOKOM)",
-        organizer: "Divisi Humas HIMATIF",
-        documentationLinks: [
-            {
-                type: "drive",
-                title: "Google Drive: Dokumentasi Foto IT Cast Series",
-                desc: "Folder arsip foto dokumentasi behind the scene sesi rekaman podcast.",
-                url: "https://drive.google.com/drive/folders/placeholder-foto-podcast",
-                icon: "📷",
-                badge: "Google Drive",
-                badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-            },
-        ],
-        highlights: [
-            "Wawasan seputar rekrutmen karir teknologi dan persiapan CV/portfolio",
-            "Tips praktis adaptasi teknologi baru bagi mahasiswa aktif",
-            "Rekaman tayangan ulang tersedia di kanal YouTube resmi HIMATIF",
-        ],
-        actionText: "Lihat Arsip",
-    },
-    {
-        id: 5,
-        title: "Nama Program Kerja Terlaksana (Placeholder 3)",
-        category: "Kaderisasi & Organisasi",
-        status: "selesai",
-        statusLabel: "Selesai Terlaksana",
-        statusBadgeClass: "bg-emerald-600 text-white",
-        date: "DD Bulan YYYY",
-        time: "07:30 - Selesai WIB",
-        location: "Bumi Perkemahan & Aula Pertemuan Kampus",
-        image: null,
-        placeholderIcon: "👥",
-        placeholderLabel: "Dokumentasi Arsip",
-        placeholderSub: "Arsip Placeholder #4",
-        target: "Pengurus & Calon Pengurus HIMATIF POLINDRA",
-        desc: "Pelatihan manajemen mahasiswa tingkat dasar untuk mengasah kepemimpinan, manajemen waktu, dinamika kelompok, serta problem-solving dalam tata kelola organisasi.",
-        pic: "Divisi PSDM (Subdivisi Kaderisasi)",
-        organizer: "Divisi Pengembangan Sumber Daya Manusia (PSDM)",
-        documentationLinks: [
-            {
-                type: "drive",
-                title: "Google Drive: Dokumentasi Foto LKMM-D TI",
-                desc: "Folder arsip foto simulasi sidang, dinamika kelompok, dan sesi outbound.",
-                url: "https://drive.google.com/drive/folders/placeholder-foto-lkmmd",
-                icon: "📷",
-                badge: "Google Drive",
-                badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-            },
-        ],
-        highlights: [
-            "Pembekalan soft skills kepemimpinan dan manajemen organisasi mahasiswa",
-            "Simulasi penyusunan proposal kegiatan dan manajemen risiko event",
-            "Evaluasi kepengurusan dan rencana tindak lanjut program kerja",
-        ],
-        actionText: "Lihat Arsip",
-    },
-];
-
-// Cari kegiatan berdasarkan data database atau master placeholder
 const currentKegiatan = computed(() => {
-    if (props.kegiatan && props.kegiatan.kegiatan_id) {
-        return {
-            id: props.kegiatan.kegiatan_id,
-            title: props.kegiatan.nama_kegiatan,
-            category: props.kegiatan.kategori || "Kegiatan HIMATIF",
-            status: props.kegiatan.status_kegiatan === "selesai" ? "selesai" : "akan_datang",
-            statusLabel:
-                props.kegiatan.status_kegiatan === "selesai"
-                    ? "Selesai Terlaksana"
-                    : "Akan Datang",
-            statusBadgeClass:
-                props.kegiatan.status_kegiatan === "selesai"
-                    ? "bg-emerald-600 text-white"
-                    : "bg-[#F95700] text-white",
-            date: props.kegiatan.tanggal_pelaksanaan || "Tanggal belum ditentukan",
-            time: props.kegiatan.waktu || "08:00 - Selesai WIB",
-            location: props.kegiatan.lokasi || "Kampus POLINDRA",
-            image: props.kegiatan.gambar_kegiatan ? `/storage/${props.kegiatan.gambar_kegiatan}` : null,
-            placeholderIcon: "📋",
-            placeholderLabel:
-                props.kegiatan.status_kegiatan === "selesai"
-                    ? "DOKUMENTASI ARSIP"
-                    : "POSTER KEGIATAN",
-            placeholderSub: props.kegiatan.nama_kegiatan,
-            target: props.kegiatan.sasaran || "Mahasiswa Teknik Informatika",
-            desc:
-                stripRichText(props.kegiatan.deskripsi_kegiatan) ||
-                "Deskripsi kegiatan belum tersedia.",
-            descriptionHtml: sanitizeRichText(props.kegiatan.deskripsi_kegiatan || "Deskripsi kegiatan belum tersedia."),
-            pic: props.kegiatan.pic || "Panitia HIMATIF",
-            organizer: "Pengurus HIMATIF POLINDRA",
-            documentationLinks: [
-                {
-                    type: "drive",
-                    title: "Google Drive: Dokumentasi Foto Kegiatan",
-                    desc: "Folder arsip foto dokumentasi resmi resolusi tinggi selama kegiatan.",
-                    url: "https://drive.google.com/drive/folders/placeholder-foto-kegiatan",
-                    icon: "📷",
-                    badge: "Google Drive",
-                    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-                },
-            ],
-            highlights: [
-                "Wadah pengembangan kompetensi dan kepemimpinan mahasiswa",
-                "E-Sertifikat dan dokumentasi resmi kegiatan",
-            ],
-            actionText:
-                props.kegiatan.status_kegiatan === "selesai"
-                    ? "Lihat Detail"
-                    : "Daftar Kegiatan",
-        };
-    }
+    const event = props.kegiatan;
 
-    const found = masterActivities.find((item) => item.id === Number(props.id));
-    return found || masterActivities[0];
+    return {
+        id: event.kegiatan_id,
+        title: event.nama_kegiatan,
+        category: "Kegiatan HIMATIF",
+        status: event.status_kegiatan,
+        statusLabel: event.status_kegiatan === "selesai" ? "Selesai" : event.status_kegiatan === "berjalan" ? "Berlangsung" : "Rencana",
+        date: formatDate(event.tanggal_pelaksanaan),
+        time: event.waktu_pelaksanaan || "Belum ditentukan",
+        location: event.lokasi_kegiatan || "Belum ditentukan",
+        image: event.gambar_kegiatan ? `/storage/${event.gambar_kegiatan}` : null,
+        placeholderIcon: "📅",
+        placeholderLabel: event.status_kegiatan === "selesai" ? "DOKUMENTASI KEGIATAN" : "AGENDA KEGIATAN",
+        placeholderSub: event.nama_kegiatan,
+        target: event.target_sasaran || "Mahasiswa Teknik Informatika",
+        descriptionHtml: sanitizeRichText(event.deskripsi_kegiatan || "Deskripsi kegiatan belum tersedia."),
+        pic: "Panitia kegiatan",
+        organizer: "Pengurus HIMATIF POLINDRA",
+        documentationLink: event.tautan_dokumentasi ? {
+            title: event.judul_dokumentasi || `Dokumentasi ${event.nama_kegiatan}`,
+            desc: event.deskripsi_dokumentasi || "Buka tautan dokumentasi kegiatan.",
+            url: event.tautan_dokumentasi,
+        } : null,
+    };
 });
 
-// Program Kerja Lainnya (Rekomendasi)
-const otherActivities = computed(() => {
-    return masterActivities
-        .filter((item) => item.id !== currentKegiatan.value.id)
-        .slice(0, 3);
-});
+const otherActivities = computed(() => props.relatedKegiatans.map((event) => ({
+    id: event.kegiatan_id,
+    title: event.nama_kegiatan,
+    date: formatDate(event.tanggal_pelaksanaan),
+    status: event.status_kegiatan === "selesai" ? "Selesai" : event.status_kegiatan === "berjalan" ? "Berlangsung" : "Rencana",
+})));
 
 // State Salin Tautan
 const isCopied = ref(false);
@@ -307,7 +134,7 @@ const shareToWhatsApp = () => {
                         <span
                             class="px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider shadow-xs"
                             :class="
-                                currentKegiatan.status === 'akan_datang'
+                                currentKegiatan.status !== 'selesai'
                                     ? 'bg-[#F95700] text-white'
                                     : 'bg-emerald-600 text-white'
                             "
@@ -462,151 +289,40 @@ const shareToWhatsApp = () => {
                             <div class="activity-rich-content text-xs sm:text-sm leading-relaxed text-slate-700" v-html="currentKegiatan.descriptionHtml"></div>
                         </div>
 
-                        <!-- Tautan Dokumentasi Foto Kegiatan (Khusus Google Drive) -->
+                        <!-- Dokumentasi dari pengurus kegiatan -->
                         <div
+                            v-if="currentKegiatan.documentationLink"
                             class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4"
                         >
-                            <div
-                                class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3"
-                            >
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                                 <div>
-                                    <h3
-                                        class="text-base font-black text-slate-900 flex items-center gap-2"
-                                    >
-                                        <svg
-                                            class="w-5 h-5 text-blue-600 shrink-0"
-                                            viewBox="0 0 24 24"
-                                            fill="currentColor"
-                                        >
-                                            <path
-                                                d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z"
-                                            />
+                                    <h3 class="text-base font-black text-slate-900 flex items-center gap-2">
+                                        <svg class="w-5 h-5 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95C8.08 7.14 9.94 6 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11c1.56.1 2.78 1.41 2.78 2.96 0 1.65-1.35 3-3 3z" />
                                         </svg>
-                                        <span
-                                            >Dokumentasi Foto Kegiatan (Google
-                                            Drive)</span
-                                        >
+                                        <span>Dokumentasi Kegiatan</span>
                                     </h3>
-                                    <p class="text-xs text-slate-400 mt-0.5">
-                                        Akses galeri foto dokumentasi resmi
-                                        kegiatan melalui tautan Google Drive
-                                    </p>
+                                    <p class="text-xs text-slate-400 mt-0.5">Tautan dokumentasi yang dibagikan oleh pengurus kegiatan.</p>
                                 </div>
-                                <span
-                                    class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 flex items-center gap-1.5"
-                                >
-                                    <span
-                                        class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"
-                                    ></span>
-                                    Google Drive
-                                </span>
+                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">Dokumentasi</span>
                             </div>
 
-                            <!-- Link Dokumentasi Foto Google Drive Placeholder -->
-                            <div class="space-y-3">
-                                <a
-                                    v-for="(
-                                        link, idx
-                                    ) in currentKegiatan.documentationLinks"
-                                    :key="idx"
-                                    :href="link.url"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-blue-400 hover:bg-blue-50/20 transition group"
-                                >
-                                    <div
-                                        class="flex items-center gap-3.5 min-w-0"
-                                    >
-                                        <div
-                                            class="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-xl shrink-0 group-hover:scale-105 group-hover:border-blue-300 transition"
-                                        >
-                                            {{ link.icon }}
-                                        </div>
-                                        <div class="min-w-0">
-                                            <div
-                                                class="flex items-center gap-2"
-                                            >
-                                                <span
-                                                    class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition truncate"
-                                                >
-                                                    {{ link.title }}
-                                                </span>
-                                                <span
-                                                    class="text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 bg-blue-50 text-blue-700 border-blue-200 hidden sm:inline-block"
-                                                >
-                                                    Google Drive
-                                                </span>
-                                            </div>
-                                            <p
-                                                class="text-[11px] text-slate-500 truncate mt-0.5"
-                                            >
-                                                {{ link.desc }}
-                                            </p>
-                                            <span
-                                                class="text-[10px] text-blue-600 font-mono font-medium truncate block mt-0.5"
-                                            >
-                                                {{ link.url }}
-                                            </span>
-                                        </div>
+                            <a
+                                :href="currentKegiatan.documentationLink.url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="flex items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-blue-400 hover:bg-blue-50/20 transition group"
+                            >
+                                <div class="flex items-center gap-3.5 min-w-0">
+                                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-xl shrink-0 group-hover:scale-105 group-hover:border-blue-300 transition" aria-hidden="true">📷</div>
+                                    <div class="min-w-0">
+                                        <div class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition truncate">{{ currentKegiatan.documentationLink.title }}</div>
+                                        <p class="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{{ currentKegiatan.documentationLink.desc }}</p>
+                                        <span class="text-[10px] text-blue-600 font-mono font-medium truncate block mt-0.5">{{ currentKegiatan.documentationLink.url }}</span>
                                     </div>
-
-                                    <div class="shrink-0 ml-3">
-                                        <span
-                                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 group-hover:bg-blue-600 group-hover:text-white group-hover:border-transparent transition shadow-2xs"
-                                        >
-                                            <span>Buka Drive</span>
-                                            <span class="text-xs">↗</span>
-                                        </span>
-                                    </div>
-                                </a>
-                            </div>
-
-                            <!-- Catatan Tambahan Placeholder -->
-                            <div
-                                class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/60 flex items-center gap-2.5 text-xs text-slate-500"
-                            >
-                                <span class="text-base">💡</span>
-                                <span>
-                                    Tautan di atas merupakan placeholder folder
-                                    Google Drive untuk dokumentasi foto
-                                    kegiatan. Tautan folder resmi akan
-                                    diperbarui secara langsung oleh pengurus
-                                    HIMATIF POLINDRA.
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Poin Utama & Manfaat Kegiatan -->
-                        <div
-                            class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-3"
-                        >
-                            <h3
-                                class="text-base font-black text-slate-900 flex items-center gap-2"
-                            >
-                                <span>🌟</span>
-                                <span>Manfaat & Target Luaran Program</span>
-                            </h3>
-                            <ul
-                                class="space-y-2.5 text-xs sm:text-sm text-slate-600"
-                            >
-                                <li
-                                    v-for="(
-                                        hl, idx
-                                    ) in currentKegiatan.highlights || [
-                                        'Meningkatkan pemahaman praktis di bidang teknologi',
-                                        'Mendapatkan e-sertifikat resmi HIMATIF POLINDRA',
-                                        'Membangun jejaring kolaborasi profesional',
-                                    ]"
-                                    :key="idx"
-                                    class="flex items-start gap-2.5"
-                                >
-                                    <span
-                                        class="text-emerald-500 font-bold text-base leading-none"
-                                        >✓</span
-                                    >
-                                    <span>{{ hl }}</span>
-                                </li>
-                            </ul>
+                                </div>
+                                <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 group-hover:bg-blue-600 group-hover:text-white group-hover:border-transparent transition shadow-2xs shrink-0">Buka Tautan <span aria-hidden="true">↗</span></span>
+                            </a>
                         </div>
 
                         <!-- Bagikan Kegiatan -->
@@ -693,6 +409,7 @@ const shareToWhatsApp = () => {
 
                         <!-- Kegiatan Lainnya -->
                         <div
+                            v-if="otherActivities.length"
                             class="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4"
                         >
                             <h4
@@ -712,13 +429,13 @@ const shareToWhatsApp = () => {
                                         <div
                                             class="w-12 h-12 rounded-xl bg-slate-800 flex items-center justify-center text-lg shrink-0 text-white"
                                         >
-                                            {{ act.placeholderIcon || "📋" }}
+                                            📅
                                         </div>
                                         <div class="min-w-0 flex-1">
                                             <div
                                                 class="text-[10px] font-bold text-orange-600 truncate"
                                             >
-                                                {{ act.category }}
+                                                {{ act.status }}
                                             </div>
                                             <div
                                                 class="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition truncate"
