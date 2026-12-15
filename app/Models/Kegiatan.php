@@ -26,6 +26,9 @@ class Kegiatan extends Model
         'lokasi_kegiatan',
         'target_sasaran',
         'tautan_pendaftaran',
+        'judul_dokumentasi',
+        'deskripsi_dokumentasi',
+        'tautan_dokumentasi',
         'status_kegiatan',
         'gambar_kegiatan',
     ];
