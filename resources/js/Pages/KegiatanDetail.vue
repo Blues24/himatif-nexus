@@ -1,46 +1,108 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
-import { Head, Link } from "@inertiajs/vue3";
+import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
 import { stripRichText } from "@/utils/formatifContent";
+import { resolveStorageUrl } from "@/utils/storageUrl";
 
 const props = defineProps({
     id: {
-        type: Number,
+        type: [Number, String],
         default: 1,
     },
     kegiatan: {
         type: Object,
         default: null,
     },
+    relatedKegiatans: {
+        type: Array,
+        default: () => [],
+    },
 });
 
-// Master Data Program Kerja HIMATIF (Placeholder Master Items)
-const masterActivities = [
-    {
-        id: 1,
-        title: "Nama Program Kerja Mendatang (Placeholder)",
-        category: "Seminar & Edukasi",
-        status: "akan_datang",
-        statusLabel: "Akan Datang",
-        statusBadgeClass: "bg-[#F95700] text-white",
-        date: "DD Bulan YYYY",
-        time: "08:00 - Selesai WIB",
-        location: "Lokasi Pelaksanaan Kegiatan",
-        image: null,
-        placeholderIcon: "💡",
-        placeholderLabel: "Poster Agenda",
-        placeholderSub: "Agenda Placeholder #1",
-        target: "Sasaran Peserta Kegiatan (Mahasiswa POLINDRA & Umum)",
-        desc: "Program kerja ini dirancang untuk membekali mahasiswa dengan wawasan teknologi mutakhir, kompetensi praktis, dan jejaring profesional dalam menghadapi tantangan dunia industri digital.",
-        pic: "Panitia Penyelenggara HIMATIF (+62 812-3456-7890)",
-        organizer: "Divisi Riset dan Teknologi",
+const page = usePage();
+const canManageKegiatan = computed(() =>
+    ["bph", "infokom"].includes(page.props.auth?.user?.role_slug),
+);
+
+const imageBroken = ref(false);
+
+const formatDate = (date) => {
+    if (!date) {
+        return "Tanggal belum ditentukan";
+    }
+
+    const raw = String(date).trim();
+    const parsed = raw.includes("T")
+        ? new Date(raw)
+        : new Date(`${raw.slice(0, 10)}T00:00:00`);
+
+    if (Number.isNaN(parsed.getTime())) {
+        return "Tanggal belum ditentukan";
+    }
+
+    return parsed.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+    });
+};
+
+const statusMeta = (status) =>
+    ({
+        rencana: {
+            label: "Akan Datang",
+            badgeClass: "bg-[#F95700] text-white",
+        },
+        berjalan: {
+            label: "Berlangsung",
+            badgeClass: "bg-emerald-600 text-white",
+        },
+        selesai: {
+            label: "Selesai Terlaksana",
+            badgeClass: "bg-slate-800 text-white",
+        },
+    })[status] || {
+        label: status || "Agenda",
+        badgeClass: "bg-[#F95700] text-white",
+    };
+
+const currentKegiatan = computed(() => {
+    const record = props.kegiatan || {};
+    const statusInfo = statusMeta(record.status_kegiatan);
+    const plainDesc = stripRichText(record.deskripsi_kegiatan);
+
+    return {
+        id: record.kegiatan_id || props.id,
+        title: record.nama_kegiatan || "Detail Kegiatan HIMATIF",
+        category: record.kategori || "Kegiatan HIMATIF",
+        status: record.status_kegiatan || "rencana",
+        statusLabel: statusInfo.label,
+        statusBadgeClass: statusInfo.badgeClass,
+        date: formatDate(record.tanggal_pelaksanaan),
+        time: record.waktu_pelaksanaan || "08:00 - Selesai WIB",
+        location: record.lokasi_kegiatan || "Kampus POLINDRA",
+        target: record.target_sasaran || "Mahasiswa Teknik Informatika",
+        registrationUrl: record.tautan_pendaftaran || null,
+        image: resolveStorageUrl(record.gambar_kegiatan),
+        placeholderIcon: record.status_kegiatan === "selesai" ? "🎓" : "📋",
+        placeholderLabel:
+            record.status_kegiatan === "selesai"
+                ? "DOKUMENTASI ARSIP"
+                : "POSTER KEGIATAN",
+        placeholderSub: record.nama_kegiatan || "Kegiatan HIMATIF",
+        desc: plainDesc || "Deskripsi kegiatan belum tersedia.",
+        descriptionHtml: sanitizeRichText(
+            record.deskripsi_kegiatan || "Deskripsi kegiatan belum tersedia.",
+        ),
+        pic: record.pic || "Panitia HIMATIF",
+        organizer: "Pengurus HIMATIF POLINDRA",
         documentationLinks: [
             {
                 type: "drive",
                 title: "Google Drive: Dokumentasi Foto Kegiatan",
-                desc: "Folder arsip foto dokumentasi resmi resolusi tinggi selama kegiatan berlangsung.",
+                desc: "Folder arsip foto dokumentasi resmi resolusi tinggi selama kegiatan.",
                 url: "https://drive.google.com/drive/folders/placeholder-foto-kegiatan",
                 icon: "📷",
                 badge: "Google Drive",
@@ -48,188 +110,22 @@ const masterActivities = [
             },
         ],
         highlights: [
-            "Pemahaman wawasan teknologi terapan langsung dari praktisi industri",
-            "Sesi interaktif tanya jawab serta studi kasus implementasi riil",
-            "E-Sertifikat resmi ber-SKP dan merchandise eksklusif kegiatan",
-            "Peluang jejaring kolaborasi antarmahasiswa dan komunitas IT",
+            "Wadah pengembangan kompetensi dan kepemimpinan mahasiswa",
+            "E-Sertifikat dan dokumentasi resmi kegiatan",
         ],
-        actionText: "Daftar Kegiatan Sekarang",
-    },
-    {
-        id: 3,
-        title: "Nama Program Kerja Terlaksana (Placeholder 1)",
-        category: "Kaderisasi & Pengenalan",
-        status: "selesai",
-        statusLabel: "Selesai Terlaksana",
-        statusBadgeClass: "bg-emerald-600 text-white",
-        date: "DD Bulan YYYY",
-        time: "08:00 - Selesai WIB",
-        location: "Gedung Direktorat & Lab TI POLINDRA",
-        image: null,
-        placeholderIcon: "🎓",
-        placeholderLabel: "Dokumentasi Arsip",
-        placeholderSub: "Arsip Placeholder #2",
-        target: "Mahasiswa Baru Teknik Informatika POLINDRA",
-        desc: "Arsip dokumentasi program kerja pengenalan kehidupan kampus dan kultur jurusan bagi mahasiswa baru guna menumbuhkan integritas, kebersamaan, dan wawasan akademik.",
-        pic: "Divisi PSDM (Subdivisi Kaderisasi)",
-        organizer: "Divisi Pengembangan Sumber Daya Manusia (PSDM)",
-        documentationLinks: [
-            {
-                type: "drive",
-                title: "Google Drive: Dokumentasi Foto PKPS TI",
-                desc: "Folder arsip foto dokumentasi kegiatan pengenalan prodi dan inisiasi mahasiswa baru.",
-                url: "https://drive.google.com/drive/folders/placeholder-foto-pkps",
-                icon: "📷",
-                badge: "Google Drive",
-                badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-            },
-        ],
-        highlights: [
-            "Pengenalan etika akademik, sarana prasarana, dan sistem perkuliahan",
-            "Pembangunan karakter, solidaritas angkatan, dan kepemimpinan mahasiswa",
-            "Dokumentasi arsip foto, video, dan evaluasi ketercapaian program",
-        ],
-        actionText: "Lihat Arsip",
-    },
-    {
-        id: 4,
-        title: "Nama Program Kerja Terlaksana (Placeholder 2)",
-        category: "Edukasi & Media",
-        status: "selesai",
-        statusLabel: "Selesai Terlaksana",
-        statusBadgeClass: "bg-emerald-600 text-white",
-        date: "DD Bulan YYYY",
-        time: "19:30 - Selesai WIB",
-        location: "Studio Multimedia HIMATIF (Streaming YouTube)",
-        image: null,
-        placeholderIcon: "🎙️",
-        placeholderLabel: "Dokumentasi Arsip",
-        placeholderSub: "Arsip Placeholder #3",
-        target: "Mahasiswa & Pegiat Teknologi Informatika",
-        desc: "Seri bincang inspiratif santai seputar tren rekayasa perangkat lunak, tips magang di startup, dan perjalanan karir alumni informatika di berbagai korporasi ternama.",
-        pic: "Divisi Humas (Subdivisi INFOKOM)",
-        organizer: "Divisi Humas HIMATIF",
-        documentationLinks: [
-            {
-                type: "drive",
-                title: "Google Drive: Dokumentasi Foto IT Cast Series",
-                desc: "Folder arsip foto dokumentasi behind the scene sesi rekaman podcast.",
-                url: "https://drive.google.com/drive/folders/placeholder-foto-podcast",
-                icon: "📷",
-                badge: "Google Drive",
-                badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-            },
-        ],
-        highlights: [
-            "Wawasan seputar rekrutmen karir teknologi dan persiapan CV/portfolio",
-            "Tips praktis adaptasi teknologi baru bagi mahasiswa aktif",
-            "Rekaman tayangan ulang tersedia di kanal YouTube resmi HIMATIF",
-        ],
-        actionText: "Lihat Arsip",
-    },
-    {
-        id: 5,
-        title: "Nama Program Kerja Terlaksana (Placeholder 3)",
-        category: "Kaderisasi & Organisasi",
-        status: "selesai",
-        statusLabel: "Selesai Terlaksana",
-        statusBadgeClass: "bg-emerald-600 text-white",
-        date: "DD Bulan YYYY",
-        time: "07:30 - Selesai WIB",
-        location: "Bumi Perkemahan & Aula Pertemuan Kampus",
-        image: null,
-        placeholderIcon: "👥",
-        placeholderLabel: "Dokumentasi Arsip",
-        placeholderSub: "Arsip Placeholder #4",
-        target: "Pengurus & Calon Pengurus HIMATIF POLINDRA",
-        desc: "Pelatihan manajemen mahasiswa tingkat dasar untuk mengasah kepemimpinan, manajemen waktu, dinamika kelompok, serta problem-solving dalam tata kelola organisasi.",
-        pic: "Divisi PSDM (Subdivisi Kaderisasi)",
-        organizer: "Divisi Pengembangan Sumber Daya Manusia (PSDM)",
-        documentationLinks: [
-            {
-                type: "drive",
-                title: "Google Drive: Dokumentasi Foto LKMM-D TI",
-                desc: "Folder arsip foto simulasi sidang, dinamika kelompok, dan sesi outbound.",
-                url: "https://drive.google.com/drive/folders/placeholder-foto-lkmmd",
-                icon: "📷",
-                badge: "Google Drive",
-                badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-            },
-        ],
-        highlights: [
-            "Pembekalan soft skills kepemimpinan dan manajemen organisasi mahasiswa",
-            "Simulasi penyusunan proposal kegiatan dan manajemen risiko event",
-            "Evaluasi kepengurusan dan rencana tindak lanjut program kerja",
-        ],
-        actionText: "Lihat Arsip",
-    },
-];
-
-// Cari kegiatan berdasarkan data database atau master placeholder
-const currentKegiatan = computed(() => {
-    if (props.kegiatan && props.kegiatan.kegiatan_id) {
-        return {
-            id: props.kegiatan.kegiatan_id,
-            title: props.kegiatan.nama_kegiatan,
-            category: props.kegiatan.kategori || "Kegiatan HIMATIF",
-            status: props.kegiatan.status_kegiatan === "selesai" ? "selesai" : "akan_datang",
-            statusLabel:
-                props.kegiatan.status_kegiatan === "selesai"
-                    ? "Selesai Terlaksana"
-                    : "Akan Datang",
-            statusBadgeClass:
-                props.kegiatan.status_kegiatan === "selesai"
-                    ? "bg-emerald-600 text-white"
-                    : "bg-[#F95700] text-white",
-            date: props.kegiatan.tanggal_pelaksanaan || "Tanggal belum ditentukan",
-            time: props.kegiatan.waktu || "08:00 - Selesai WIB",
-            location: props.kegiatan.lokasi || "Kampus POLINDRA",
-            image: props.kegiatan.gambar_kegiatan ? `/storage/${props.kegiatan.gambar_kegiatan}` : null,
-            placeholderIcon: "📋",
-            placeholderLabel:
-                props.kegiatan.status_kegiatan === "selesai"
-                    ? "DOKUMENTASI ARSIP"
-                    : "POSTER KEGIATAN",
-            placeholderSub: props.kegiatan.nama_kegiatan,
-            target: props.kegiatan.sasaran || "Mahasiswa Teknik Informatika",
-            desc:
-                stripRichText(props.kegiatan.deskripsi_kegiatan) ||
-                "Deskripsi kegiatan belum tersedia.",
-            descriptionHtml: sanitizeRichText(props.kegiatan.deskripsi_kegiatan || "Deskripsi kegiatan belum tersedia."),
-            pic: props.kegiatan.pic || "Panitia HIMATIF",
-            organizer: "Pengurus HIMATIF POLINDRA",
-            documentationLinks: [
-                {
-                    type: "drive",
-                    title: "Google Drive: Dokumentasi Foto Kegiatan",
-                    desc: "Folder arsip foto dokumentasi resmi resolusi tinggi selama kegiatan.",
-                    url: "https://drive.google.com/drive/folders/placeholder-foto-kegiatan",
-                    icon: "📷",
-                    badge: "Google Drive",
-                    badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
-                },
-            ],
-            highlights: [
-                "Wadah pengembangan kompetensi dan kepemimpinan mahasiswa",
-                "E-Sertifikat dan dokumentasi resmi kegiatan",
-            ],
-            actionText:
-                props.kegiatan.status_kegiatan === "selesai"
-                    ? "Lihat Detail"
-                    : "Daftar Kegiatan",
-        };
-    }
-
-    const found = masterActivities.find((item) => item.id === Number(props.id));
-    return found || masterActivities[0];
+    };
 });
 
-// Program Kerja Lainnya (Rekomendasi)
-const otherActivities = computed(() => {
-    return masterActivities
-        .filter((item) => item.id !== currentKegiatan.value.id)
-        .slice(0, 3);
-});
+// Program Kerja Lainnya dari Database
+const otherActivities = computed(() =>
+    (props.relatedKegiatans || []).map((rel) => ({
+        id: rel.kegiatan_id,
+        title: rel.nama_kegiatan,
+        category: statusMeta(rel.status_kegiatan).label,
+        date: formatDate(rel.tanggal_pelaksanaan),
+        placeholderIcon: rel.status_kegiatan === "selesai" ? "🎓" : "📋",
+    })),
+);
 
 // State Salin Tautan
 const isCopied = ref(false);
@@ -291,13 +187,22 @@ const shareToWhatsApp = () => {
                         </span>
                     </nav>
 
-                    <Link
-                        :href="route('kegiatan.index')"
-                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-orange-600 hover:border-orange-300 shadow-xs transition"
-                    >
-                        <span>←</span>
-                        <span>Kembali ke Semua Kegiatan</span>
-                    </Link>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Link
+                            v-if="canManageKegiatan"
+                            :href="route('admin.kegiatan.index', { edit: currentKegiatan.id })"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition"
+                        >
+                            <span>Edit di Admin →</span>
+                        </Link>
+                        <Link
+                            :href="route('kegiatan.index')"
+                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:text-orange-600 hover:border-orange-300 shadow-xs transition"
+                        >
+                            <span>←</span>
+                            <span>Kembali ke Semua Kegiatan</span>
+                        </Link>
+                    </div>
                 </div>
 
                 <!-- 2. Header Kegiatan -->
@@ -306,11 +211,7 @@ const shareToWhatsApp = () => {
                     <div class="flex flex-wrap items-center gap-2">
                         <span
                             class="px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider shadow-xs"
-                            :class="
-                                currentKegiatan.status === 'akan_datang'
-                                    ? 'bg-[#F95700] text-white'
-                                    : 'bg-emerald-600 text-white'
-                            "
+                            :class="currentKegiatan.statusBadgeClass"
                         >
                             {{ currentKegiatan.statusLabel }}
                         </span>
@@ -412,10 +313,11 @@ const shareToWhatsApp = () => {
                         class="relative aspect-[16/8] sm:aspect-[21/9] w-full flex items-center justify-center text-slate-300"
                     >
                         <img
-                            v-if="currentKegiatan.image"
+                            v-if="currentKegiatan.image && !imageBroken"
                             :src="currentKegiatan.image"
                             :alt="currentKegiatan.title"
                             class="w-full h-full object-cover"
+                            @error="imageBroken = true"
                         />
                         <div
                             v-else
@@ -648,6 +550,29 @@ const shareToWhatsApp = () => {
 
                     <!-- Kolom Kanan: Narahubung & Kegiatan Lainnya -->
                     <aside class="lg:col-span-4 space-y-6">
+                        <!-- Tautan Pendaftaran (jika diisi Admin) -->
+                        <div
+                            v-if="currentKegiatan.registrationUrl"
+                            class="p-5 sm:p-6 rounded-3xl bg-white border border-slate-200/90 shadow-md space-y-3"
+                        >
+                            <span
+                                class="text-[10px] font-black uppercase tracking-wider text-slate-400"
+                                >Formulir Pendaftaran</span
+                            >
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                Ikuti kegiatan ini dengan mengisi tautan formulir
+                                pendaftaran resmi di bawah ini.
+                            </p>
+                            <a
+                                :href="currentKegiatan.registrationUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="w-full py-3 px-4 rounded-2xl bg-[#F95700] hover:bg-orange-600 text-white font-black text-xs sm:text-sm transition shadow-md text-center block"
+                            >
+                                Buka Tautan Pendaftaran ↗
+                            </a>
+                        </div>
+
                         <!-- Card Narahubung / PIC Panitia -->
                         <div
                             class="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-3"
@@ -684,8 +609,10 @@ const shareToWhatsApp = () => {
                                         >Sekretariat:</span
                                     >
                                     <span class="font-medium text-slate-600"
-                                        >Gedung Student Center POLINDRA Lt.
-                                        2</span
+                                        >Kampus 1 Politeknik Negeri Indramayu,
+                                        Jl. Lohbener Lama No. 08, Legok,
+                                        Lohbener, Indramayu, Jawa Barat
+                                        45252</span
                                     >
                                 </div>
                             </div>
@@ -693,6 +620,7 @@ const shareToWhatsApp = () => {
 
                         <!-- Kegiatan Lainnya -->
                         <div
+                            v-if="otherActivities.length > 0"
                             class="p-5 rounded-3xl bg-white border border-slate-200/90 shadow-xs space-y-4"
                         >
                             <h4

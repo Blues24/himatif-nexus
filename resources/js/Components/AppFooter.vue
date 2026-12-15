@@ -248,7 +248,7 @@ const scrollToTop = () => {
                                 >📍</span
                             >
                             <span class="leading-relaxed">
-                                Gedung Student Center POLINDRA Lt. 2<br />
+                                Kampus 1 Politeknik Negeri Indramayu<br />
                                 Jl. Lohbener Lama No. 08, Legok, Lohbener,
                                 Indramayu, Jawa Barat 45252
                             </span>
