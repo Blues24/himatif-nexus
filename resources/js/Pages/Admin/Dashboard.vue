@@ -1,7 +1,8 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AdminLayout from '@/Layouts/AdminLayout.vue';
+import { animateFadeStagger, animateNumericValue, prefersReducedMotion } from '@/Components/Admin/adminMotion';
 import { useAdminRole } from '@/Components/Admin/useAdminRole';
 import { confirmAdminAction } from '@/Components/Admin/confirmAdminAction';
 
@@ -53,10 +54,117 @@ const cards = computed(() => {
     };
 
     return (definitions[userRole.value] || definitions.bph).map(([label, key, hint]) => ({
+        key,
         label,
-        value: stats[key] ?? 0,
+        value: Number(stats[key] ?? 0),
         hint,
     }));
+});
+
+const statGridRef = ref(null);
+const displayedStats = reactive({});
+const activeCounterAnimations = new Map();
+let activeEntranceAnimations = [];
+let hasMounted = false;
+
+const stopEntranceAnimations = () => {
+    activeEntranceAnimations.forEach((anim) => anim?.cancel());
+    activeEntranceAnimations = [];
+};
+
+const stopCounterAnimations = () => {
+    activeCounterAnimations.forEach((anim) => anim?.cancel());
+    activeCounterAnimations.clear();
+};
+
+const syncDisplayedStat = (key, targetValue, initialFrom = null) => {
+    const target = Number(targetValue ?? 0);
+    const prevAnim = activeCounterAnimations.get(key);
+    if (prevAnim) {
+        prevAnim.cancel();
+        activeCounterAnimations.delete(key);
+    }
+
+    const from = initialFrom !== null ? initialFrom : Number(displayedStats[key] ?? target);
+
+    if (prefersReducedMotion() || from === target) {
+        displayedStats[key] = target;
+        return;
+    }
+
+    displayedStats[key] = from;
+    const anim = animateNumericValue({
+        from,
+        to: target,
+        duration: 520,
+        onUpdate: (value) => {
+            displayedStats[key] = value;
+        },
+        onComplete: () => {
+            activeCounterAnimations.delete(key);
+        },
+    });
+
+    if (anim) {
+        activeCounterAnimations.set(key, anim);
+    }
+};
+
+const runDashboardEntrance = () => {
+    stopEntranceAnimations();
+
+    const statCards = statGridRef.value?.querySelectorAll('.admin-stat-card');
+    const cardAnim = animateFadeStagger(statCards, {
+        y: 10,
+        duration: 240,
+        staggerMs: 45,
+    });
+    if (cardAnim) {
+        activeEntranceAnimations.push(cardAnim);
+    }
+
+    const sectionPanels = statGridRef.value?.parentElement?.querySelectorAll('.admin-module-link, .dashboard-section');
+    const panelAnim = animateFadeStagger(sectionPanels, {
+        y: 10,
+        duration: 240,
+        staggerMs: 35,
+        startDelay: 70,
+    });
+    if (panelAnim) {
+        activeEntranceAnimations.push(panelAnim);
+    }
+};
+
+onMounted(() => {
+    hasMounted = true;
+    runDashboardEntrance();
+    cards.value.forEach((card) => {
+        syncDisplayedStat(card.key, card.value, 0);
+    });
+});
+
+watch(
+    [cards, userRole],
+    async ([nextCards, nextRole], [, prevRole]) => {
+        if (!hasMounted) {
+            return;
+        }
+
+        const roleChanged = nextRole !== prevRole;
+        if (roleChanged) {
+            await nextTick();
+            runDashboardEntrance();
+        }
+
+        nextCards.forEach((card) => {
+            syncDisplayedStat(card.key, card.value, roleChanged ? 0 : null);
+        });
+    },
+);
+
+onBeforeUnmount(() => {
+    stopEntranceAnimations();
+    stopCounterAnimations();
 });
 
 const formatRupiah = (amount) => new Intl.NumberFormat('id-ID', {
@@ -93,9 +201,9 @@ const rejectRental = async (rental) => {
             <Link v-else href="/admin/hak-akses" class="admin-button secondary">Kelola akun</Link>
         </template>
 
-        <section class="admin-stat-grid" :aria-label="`Ringkasan ${userRole}`">
-            <article v-for="card in cards" :key="card.label" class="admin-stat-card">
-                <span>{{ card.label }}</span><strong>{{ card.value }}</strong><small>{{ card.hint }}</small>
+        <section ref="statGridRef" class="admin-stat-grid" :aria-label="`Ringkasan ${userRole}`">
+            <article v-for="card in cards" :key="card.key" class="admin-stat-card">
+                <span>{{ card.label }}</span><strong>{{ displayedStats[card.key] ?? card.value }}</strong><small>{{ card.hint }}</small>
             </article>
         </section>
 
