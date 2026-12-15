@@ -53,14 +53,12 @@ class InventarisController extends Controller
             ->with('success', 'Inventaris berhasil ditambahkan.');
     }
 
-    public function edit(int $id): Response
+    public function edit(int $id): RedirectResponse
     {
         $item = $this->service->findOrFail($id);
         $this->authorize('update', $item);
 
-        return Inertia::render('Inventory/Edit', [
-            'item' => $item->only(['inventaris_id', 'nama_barang', 'stok', 'kondisi', 'gambar_barang']),
-        ]);
+        return redirect()->route('admin.inventaris.index', ['edit' => $id]);
     }
 
     public function update(InventarisUpdateRequest $request, int $id): RedirectResponse

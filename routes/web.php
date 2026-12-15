@@ -19,6 +19,7 @@ use App\Services\KegiatanService;
 use App\Services\PenyewaanAlatService;
 use App\Services\ProdukService;
 use App\Services\TransaksiService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -223,10 +224,22 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
 
     // Danus & BPH: Penjualan / Danus Shop
     Route::middleware('admin:BPH,Danus')->group(function () {
-        $renderShop = function (ProdukService $produkService, TransaksiService $transaksiService) {
+        $renderShop = function (Request $request, ProdukService $produkService, TransaksiService $transaksiService) {
+            $editProductId = $request->query('edit');
+
             return Inertia::render('Admin/DanusShop', [
                 'products' => $produkService->paginate()->withQueryString(),
                 'orders' => $transaksiService->paginate()->withQueryString(),
+                'editProduct' => filled($editProductId) && ctype_digit((string) $editProductId)
+                    ? $produkService->findOrFail((int) $editProductId)->only([
+                        'produk_id',
+                        'nama_produk',
+                        'deskripsi_produk',
+                        'harga_produk',
+                        'stok_produk',
+                        'gambar_produk',
+                    ])
+                    : null,
                 'pendingOrdersCount' => $transaksiService->count(
                     fn ($query) => $query->where('status_transaksi', 'menunggu')
                 ),
@@ -259,10 +272,21 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
 
     // Manset & BPH: Penyewaan & Inventaris
     Route::middleware('admin:BPH,Manset')->group(function () {
-        $renderInventory = function (InventarisService $inventarisService, PenyewaanAlatService $penyewaanService) {
+        $renderInventory = function (Request $request, InventarisService $inventarisService, PenyewaanAlatService $penyewaanService) {
+            $editItemId = $request->query('edit');
+
             return Inertia::render('Admin/Inventaris', [
                 'inventoryItems' => $inventarisService->paginate()->withQueryString(),
                 'rentals' => $penyewaanService->paginate()->withQueryString(),
+                'editItem' => filled($editItemId) && ctype_digit((string) $editItemId)
+                    ? $inventarisService->findOrFail((int) $editItemId)->only([
+                        'inventaris_id',
+                        'nama_barang',
+                        'stok',
+                        'kondisi',
+                        'gambar_barang',
+                    ])
+                    : null,
             ]);
         };
 

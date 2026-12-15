@@ -146,7 +146,7 @@ const conditionLabel = computed(() => ({
 
                                 <div v-if="canEditInventory" class="pt-2">
                                     <Link
-                                        :href="route('inventaris.edit', item.inventaris_id)"
+                                        :href="route('admin.inventaris.index', { edit: item.inventaris_id })"
                                         class="inline-flex items-center px-4 py-2.5 bg-amber-500 text-white font-bold text-xs sm:text-sm rounded-xl hover:bg-amber-600 transition"
                                     >
                                         Edit Alat

@@ -143,7 +143,7 @@ const mappedProduct = computed(() => ({
 
                                 <div v-if="canEditProducts" class="pt-2">
                                     <Link
-                                        :href="route('produk.edit', product.produk_id)"
+                                        :href="route('admin.penjualan.index', { edit: product.produk_id })"
                                         class="inline-flex items-center px-4 py-2.5 bg-amber-500 text-white font-bold text-xs sm:text-sm rounded-xl hover:bg-amber-600 transition"
                                     >
                                         Edit Produk

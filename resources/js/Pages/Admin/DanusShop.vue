@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { Head, router, useForm, usePoll } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
 import { resolveStorageUrl } from "@/utils/storageUrl";
@@ -10,6 +10,7 @@ const props = defineProps({
     products: { type: Object, default: () => ({ data: [] }) },
     orders: { type: Object, default: () => ({ data: [] }) },
     pendingOrdersCount: { type: Number, default: 0 },
+    editProduct: { type: Object, default: null },
 });
 
 usePoll(5000, { only: ["orders", "pendingOrdersCount"] });
@@ -110,6 +111,21 @@ const editProduct = (product) => {
     form.gambar_produk = null;
     imagePreview.value = product.image || null;
 };
+
+onMounted(() => {
+    if (!props.editProduct) {
+        return;
+    }
+
+    editProduct({
+        id: props.editProduct.produk_id,
+        name: props.editProduct.nama_produk,
+        desc: props.editProduct.deskripsi_produk || "",
+        price: Number(props.editProduct.harga_produk),
+        stock: Number(props.editProduct.stok_produk),
+        image: resolveStorageUrl(props.editProduct.gambar_produk),
+    });
+});
 
 const saveProduct = () => {
     if (!form.name.trim()) return;
