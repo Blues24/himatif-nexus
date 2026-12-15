@@ -87,4 +87,29 @@ describe("homeFeed", () => {
         ]);
         expect(buildHomeActivities([], [], "semua", 4)).toEqual([]);
     });
+
+    it("keeps upcoming kegiatan ahead of newly added completed ones and sorts dates cleanly", () => {
+        const unsorted = [
+            {
+                kegiatan_id: 30,
+                nama_kegiatan: "LKMMD Oktober",
+                deskripsi_kegiatan: "Oktober",
+                tanggal_pelaksanaan: "2026-10-24",
+                status_kegiatan: "selesai",
+            },
+            {
+                kegiatan_id: 31,
+                nama_kegiatan: "Seminar November",
+                deskripsi_kegiatan: "November",
+                tanggal_pelaksanaan: "2026-11-14",
+                status_kegiatan: "selesai",
+            },
+            kegiatans[1],
+            kegiatans[0],
+        ];
+
+        const result = buildHomeActivities(unsorted, [], "kegiatan", 4);
+
+        expect(result.map((item) => item.id)).toEqual([10, 11, 31, 30]);
+    });
 });

@@ -31,9 +31,7 @@ use Inertia\Inertia;
 
 $renderBeranda = function (KegiatanService $kegiatanService, FormatifService $formatifService) {
     return Inertia::render('Dashboard', [
-        'latestKegiatans' => fn () => $kegiatanService->all(
-            fn ($query) => $query->latest()->limit(4)
-        ),
+        'latestKegiatans' => fn () => $kegiatanService->recentForBeranda(4),
         'latestArticles' => fn () => $formatifService->all(
             fn ($query) => $query
                 ->where('status', 'publish')

@@ -22,9 +22,9 @@ class KegiatanController extends Controller
         $status = $request->query('status');
 
         return Inertia::render('Kegiatan', [
-            'kegiatans' => fn () => filled($status)
-                ? $this->service->byStatus($status)->withQueryString()
-                : $this->service->paginate()->withQueryString(),
+            'kegiatans' => fn () => $this->service->paginateForPublic(
+                filled($status) ? (string) $status : null
+            )->withQueryString(),
             'upcoming' => fn () => $this->service->upcoming(),
             'filters' => ['status' => $status],
         ]);

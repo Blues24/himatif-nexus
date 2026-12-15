@@ -119,13 +119,40 @@ export function normalizeInformasiCard(item) {
  * @param {number} limit
  * @returns {Array<object>}
  */
+const toSortDateKey = (value) => {
+    if (!value) {
+        return "";
+    }
+    return String(value).trim().slice(0, 10);
+};
+
+export function comparePublicKegiatan(a, b) {
+    const aDone = a?.status_kegiatan === "selesai";
+    const bDone = b?.status_kegiatan === "selesai";
+
+    if (aDone !== bDone) {
+        return aDone ? 1 : -1;
+    }
+
+    const dateA = toSortDateKey(a?.tanggal_pelaksanaan);
+    const dateB = toSortDateKey(b?.tanggal_pelaksanaan);
+
+    if (dateA && dateB && dateA !== dateB) {
+        return aDone ? dateB.localeCompare(dateA) : dateA.localeCompare(dateB);
+    }
+
+    return 0;
+}
+
 export function buildHomeActivities(
     latestKegiatans = [],
     latestArticles = [],
     filter = "semua",
     limit = 4,
 ) {
-    const kegiatans = (latestKegiatans || []).map(normalizeKegiatanCard);
+    const kegiatans = [...(latestKegiatans || [])]
+        .sort(comparePublicKegiatan)
+        .map(normalizeKegiatanCard);
     const articles = (latestArticles || []).map(normalizeInformasiCard);
 
     if (filter === "kegiatan") {

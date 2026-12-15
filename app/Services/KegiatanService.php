@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Kegiatan;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -50,6 +51,45 @@ class KegiatanService extends BaseService
     }
 
     /**
+     * Apply public ordering so active and upcoming activities always precede completed ones.
+     */
+    public function applyPublicOrdering(Builder $query): Builder
+    {
+        return $query->reorder()
+            ->orderByRaw("CASE WHEN status_kegiatan = 'selesai' THEN 1 ELSE 0 END ASC")
+            ->orderByRaw("CASE WHEN status_kegiatan != 'selesai' THEN tanggal_pelaksanaan END ASC")
+            ->orderByRaw("CASE WHEN status_kegiatan = 'selesai' THEN tanggal_pelaksanaan END DESC")
+            ->orderByDesc('created_at')
+            ->orderByDesc('kegiatan_id');
+    }
+
+    /**
+     * Paginate kegiatan for public listing with upcoming/ongoing items kept on the left.
+     */
+    public function paginateForPublic(?string $status = null): LengthAwarePaginator
+    {
+        return $this->paginate(function (Builder $query) use ($status): Builder {
+            if ($status !== null && $status !== '') {
+                $query->where('status_kegiatan', $status);
+            }
+
+            return $this->applyPublicOrdering($query);
+        });
+    }
+
+    /**
+     * Fetch recent kegiatan for the public home feed prioritizing upcoming/ongoing activities.
+     *
+     * @return Collection<int, Kegiatan>
+     */
+    public function recentForBeranda(int $limit = 4): Collection
+    {
+        return $this->applyPublicOrdering($this->model::query())
+            ->limit($limit)
+            ->get();
+    }
+
+    /**
      * Get upcoming kegain sorted by date.
      *
      * @return Collection<int, Kegiatan>
@@ -57,6 +97,7 @@ class KegiatanService extends BaseService
     public function upcoming(): Collection
     {
         return $this->model::query()
+            ->where('status_kegiatan', '!=', 'selesai')
             ->where('tanggal_pelaksanaan', '>=', now()->toDateString())
             ->orderBy('tanggal_pelaksanaan', 'asc')
             ->get();

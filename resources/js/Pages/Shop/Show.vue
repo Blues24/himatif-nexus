@@ -52,47 +52,54 @@ const mappedProduct = computed(() => ({
                 </Link>
 
                 <div
-                    class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden"
+                    class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-8"
                 >
-                    <div class="md:flex">
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 items-start">
                         <!-- Image -->
-                        <div
-                            class="md:w-1/2 min-h-[320px] md:min-h-[420px] bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center relative"
-                        >
-                            <img
-                                v-if="imageUrl && !imageBroken"
-                                :src="imageUrl"
-                                :alt="product.nama_produk"
-                                class="w-full h-full object-cover"
-                                @error="imageBroken = true"
-                            />
+                        <div class="md:col-span-5 md:sticky md:top-24">
                             <div
-                                v-else
-                                class="flex flex-col items-center justify-center text-center p-6 text-slate-300"
-                            >
-                                <span class="text-5xl mb-2">🛍️</span>
-                                <span class="text-xs font-black tracking-wider uppercase text-white">
-                                    OFFICIAL MERCH
-                                </span>
-                                <span class="text-xs text-slate-400 mt-1">
-                                    Danus HIMATIF
-                                </span>
-                            </div>
-
-                            <span
-                                class="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-sm"
+                                class="relative aspect-square w-full overflow-hidden rounded-2xl border border-slate-200/80 flex items-center justify-center"
                                 :class="
-                                    product.stok_produk > 0
-                                        ? 'bg-emerald-600 text-white'
-                                        : 'bg-red-600 text-white'
+                                    imageUrl && !imageBroken
+                                        ? 'bg-slate-50 p-3 sm:p-4'
+                                        : 'bg-gradient-to-br from-slate-800 to-slate-900'
                                 "
                             >
-                                {{ product.stok_produk > 0 ? "Tersedia" : "Habis" }}
-                            </span>
+                                <img
+                                    v-if="imageUrl && !imageBroken"
+                                    :src="imageUrl"
+                                    :alt="product.nama_produk"
+                                    class="max-h-full max-w-full w-auto h-auto object-contain rounded-xl"
+                                    @error="imageBroken = true"
+                                />
+                                <div
+                                    v-else
+                                    class="flex flex-col items-center justify-center text-center p-6 text-slate-300"
+                                >
+                                    <span class="text-5xl mb-2">🛍️</span>
+                                    <span class="text-xs font-black tracking-wider uppercase text-white">
+                                        OFFICIAL MERCH
+                                    </span>
+                                    <span class="text-xs text-slate-400 mt-1">
+                                        Danus HIMATIF
+                                    </span>
+                                </div>
+
+                                <span
+                                    class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-sm"
+                                    :class="
+                                        product.stok_produk > 0
+                                            ? 'bg-emerald-600 text-white'
+                                            : 'bg-red-600 text-white'
+                                    "
+                                >
+                                    {{ product.stok_produk > 0 ? "Tersedia" : "Habis" }}
+                                </span>
+                            </div>
                         </div>
 
                         <!-- Details & Interactive Order -->
-                        <div class="md:w-1/2 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+                        <div class="md:col-span-7 flex flex-col justify-between space-y-6">
                             <div class="space-y-4">
                                 <div>
                                     <span class="text-xs font-black tracking-widest text-[#F95700] uppercase block">

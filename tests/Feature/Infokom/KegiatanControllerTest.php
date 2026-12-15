@@ -18,6 +18,40 @@ class KegiatanControllerTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_index_keeps_upcoming_kegiatan_before_newly_created_completed_kegiatan(): void
+    {
+        $upcomingSoon = Kegiatan::factory()->create([
+            'nama_kegiatan' => 'LKMM-M Akan Datang',
+            'tanggal_pelaksanaan' => '2026-12-19',
+            'status_kegiatan' => 'rencana',
+            'created_at' => now()->subDays(3),
+        ]);
+
+        $completedOlderDateNewerRecord = Kegiatan::factory()->create([
+            'nama_kegiatan' => 'LKMMD Oktober',
+            'tanggal_pelaksanaan' => '2026-10-24',
+            'status_kegiatan' => 'selesai',
+            'created_at' => now(),
+        ]);
+
+        $completedNewerDateOlderRecord = Kegiatan::factory()->create([
+            'nama_kegiatan' => 'Seminar November',
+            'tanggal_pelaksanaan' => '2026-11-14',
+            'status_kegiatan' => 'selesai',
+            'created_at' => now()->subDay(),
+        ]);
+
+        $response = $this->get('/kegiatan');
+
+        $response->assertOk();
+        $response->assertInertia(function ($page) use ($upcomingSoon, $completedNewerDateOlderRecord, $completedOlderDateNewerRecord) {
+            $page->component('Kegiatan')
+                ->where('kegiatans.data.0.kegiatan_id', $upcomingSoon->kegiatan_id)
+                ->where('kegiatans.data.1.kegiatan_id', $completedNewerDateOlderRecord->kegiatan_id)
+                ->where('kegiatans.data.2.kegiatan_id', $completedOlderDateNewerRecord->kegiatan_id);
+        });
+    }
+
     public function test_show_renders_kegiatan(): void
     {
         $other = Kegiatan::factory()->create(['nama_kegiatan' => 'Agenda Lain']);
