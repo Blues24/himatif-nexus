@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { Head, router, useForm, usePoll } from "@inertiajs/vue3";
 import AdminLayout from "@/Layouts/AdminLayout.vue";
 import AdminFormTransition from "@/Components/Admin/AdminFormTransition.vue";
@@ -12,6 +12,7 @@ const props = defineProps({
     products: { type: Object, default: () => ({ data: [] }) },
     orders: { type: Object, default: () => ({ data: [] }) },
     pendingOrdersCount: { type: Number, default: 0 },
+    editProduct: { type: Object, default: null },
 });
 
 usePoll(5000, { only: ["orders", "pendingOrdersCount"] });
@@ -113,6 +114,21 @@ const editProduct = (product) => {
     form.gambar_produk = null;
     imagePreview.value = product.image || null;
 };
+
+onMounted(() => {
+    if (!props.editProduct) {
+        return;
+    }
+
+    editProduct({
+        id: props.editProduct.produk_id,
+        name: props.editProduct.nama_produk,
+        desc: props.editProduct.deskripsi_produk || "",
+        price: Number(props.editProduct.harga_produk),
+        stock: Number(props.editProduct.stok_produk),
+        image: resolveStorageUrl(props.editProduct.gambar_produk),
+    });
+});
 
 const saveProduct = () => {
     if (!form.name.trim()) return;
@@ -382,6 +398,18 @@ const verifyOrder = async (order) => {
                                 </small>
                             </label>
                         </div>
+
+                        <label>Deskripsi
+                            <textarea
+                                v-model="form.desc"
+                                rows="3"
+                                class="custom-input"
+                                placeholder="Bahan, ukuran, dan keterangan lain"
+                            ></textarea>
+                            <small v-if="form.errors.deskripsi_produk" class="field-error">
+                                {{ form.errors.deskripsi_produk }}
+                            </small>
+                        </label>
 
                         <div class="mb-3">
                           <label class="form-label custom-label">Gambar produk</label>

@@ -73,17 +73,12 @@ class ProdukController extends Controller
             ->with('success', 'Produk berhasil ditambahkan.');
     }
 
-    public function edit(int $id): Response
+    public function edit(int $id): RedirectResponse
     {
         $product = $this->service->findOrFail($id);
         $this->authorize('update', $product);
 
-        return Inertia::render('Shop/Edit', [
-            'product' => $product->only([
-                'produk_id', 'nama_produk', 'deskripsi_produk',
-                'harga_produk', 'stok_produk', 'gambar_produk',
-            ]),
-        ]);
+        return redirect()->route('admin.penjualan.index', ['edit' => $id]);
     }
 
     public function update(ProdukUpdateRequest $request, int $id): RedirectResponse
