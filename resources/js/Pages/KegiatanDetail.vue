@@ -444,16 +444,24 @@ const shareToWhatsApp = () => {
                             <ul
                                 class="space-y-2.5 text-xs sm:text-sm text-slate-600"
                             >
-                                <div class="flex items-center gap-3.5 min-w-0">
-                                    <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-xl shrink-0 group-hover:scale-105 group-hover:border-blue-300 transition" aria-hidden="true">📷</div>
-                                    <div class="min-w-0">
-                                        <div class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-600 transition truncate">{{ currentKegiatan.documentationLink.title }}</div>
-                                        <p class="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{{ currentKegiatan.documentationLink.desc }}</p>
-                                        <span class="text-[10px] text-blue-600 font-mono font-medium truncate block mt-0.5">{{ currentKegiatan.documentationLink.url }}</span>
-                                    </div>
-                                </div>
-                                <span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 group-hover:bg-blue-600 group-hover:text-white group-hover:border-transparent transition shadow-2xs shrink-0">Buka Tautan <span aria-hidden="true">↗</span></span>
-                            </a>
+                                <li
+                                    v-for="(
+                                        hl, idx
+                                    ) in currentKegiatan.highlights || [
+                                        'Meningkatkan pemahaman praktis di bidang teknologi',
+                                        'Mendapatkan e-sertifikat resmi HIMATIF POLINDRA',
+                                        'Membangun jejaring kolaborasi profesional',
+                                    ]"
+                                    :key="idx"
+                                    class="flex items-start gap-2.5"
+                                >
+                                    <span
+                                        class="text-emerald-500 font-bold text-base leading-none"
+                                        >✓</span
+                                    >
+                                    <span>{{ hl }}</span>
+                                </li>
+                            </ul>
                         </div>
 
                         <!-- Bagikan Kegiatan -->
