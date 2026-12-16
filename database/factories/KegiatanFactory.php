@@ -22,6 +22,7 @@ class KegiatanFactory extends Factory
             'deskripsi_kegiatan' => $this->faker->paragraph(),
             'tanggal_pelaksanaan' => $this->faker->dateTimeBetween('now', '+1 year'),
             'status_kegiatan' => $this->faker->randomElement(['rencana', 'berjalan', 'selesai']),
+            'tautan_pendaftaran' => $this->faker->optional()->url(),
         ];
     }
 }
