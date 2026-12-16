@@ -3,10 +3,8 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
-
-const formatDate = (date) => date
-    ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
-    : "Tanggal belum ditentukan";
+import { stripRichText } from "@/utils/formatifContent";
+import { resolveStorageUrl } from "@/utils/storageUrl";
 
 const props = defineProps({
     id: {
@@ -23,37 +21,97 @@ const props = defineProps({
     },
 });
 
+const page = usePage();
+const canManageKegiatan = computed(() =>
+    ["bph", "infokom"].includes(page.props.auth?.user?.role_slug),
+);
+
+const imageBroken = ref(false);
+
+const formatDate = (date) => {
+    if (!date) {
+        return "Tanggal belum ditentukan";
+    }
+
+    const raw = String(date).trim();
+    const parsed = raw.includes("T")
+        ? new Date(raw)
+        : new Date(`${raw.slice(0, 10)}T00:00:00`);
+
+    if (Number.isNaN(parsed.getTime())) {
+        return "Tanggal belum ditentukan";
+    }
+
+    return parsed.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+    });
+};
+
+const statusMeta = (status) =>
+    ({
+        rencana: {
+            label: "Akan Datang",
+            badgeClass: "bg-[#F95700] text-white",
+        },
+        berjalan: {
+            label: "Berlangsung",
+            badgeClass: "bg-emerald-600 text-white",
+        },
+        selesai: {
+            label: "Selesai Terlaksana",
+            badgeClass: "bg-slate-800 text-white",
+        },
+    })[status] || {
+        label: status || "Agenda",
+        badgeClass: "bg-[#F95700] text-white",
+    };
+
 const currentKegiatan = computed(() => {
-    const event = props.kegiatan;
+    const record = props.kegiatan || {};
+    const statusInfo = statusMeta(record.status_kegiatan);
+    const plainDesc = stripRichText(record.deskripsi_kegiatan);
 
     // Extract registration links from tautan
     const tautanArray = Array.isArray(record.tautan) ? record.tautan : [];
     const registrationLinks = tautanArray
-        .filter(t => t.jenis === 'gform')
-        .map(t => ({
-            label: t.label || 'Formulir Pendaftaran',
+        .filter((t) => t.jenis === "gform")
+        .map((t) => ({
+            label: t.label || "Formulir Pendaftaran",
             url: t.url,
         }));
     // Fallback to tautan_pendaftaran if no gform links
     if (registrationLinks.length === 0 && record.tautan_pendaftaran) {
         registrationLinks.push({
-            label: 'Formulir Pendaftaran',
+            label: "Formulir Pendaftaran",
             url: record.tautan_pendaftaran,
         });
     }
 
     // Extract documentation links from tautan
     const documentationLinks = tautanArray
-        .filter(t => t.jenis === 'gdrive')
-        .map(t => ({
-            type: 'drive',
-            title: t.label || 'Google Drive',
-            desc: 'Tautan dokumentasi resmi kegiatan.',
+        .filter((t) => t.jenis === "gdrive")
+        .map((t) => ({
+            type: "drive",
+            title: t.label || "Google Drive",
+            desc: "Tautan dokumentasi resmi kegiatan.",
             url: t.url,
-            icon: '📷',
-            badge: 'Google Drive',
-            badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+            icon: "📷",
+            badge: "Google Drive",
+            badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
         }));
+    if (documentationLinks.length === 0 && record.tautan_dokumentasi) {
+        documentationLinks.push({
+            type: "drive",
+            title: record.judul_dokumentasi || "Google Drive: Dokumentasi Foto Kegiatan",
+            desc: record.deskripsi_dokumentasi || "Tautan dokumentasi resmi kegiatan.",
+            url: record.tautan_dokumentasi,
+            icon: "📷",
+            badge: "Google Drive",
+            badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+        });
+    }
 
     return {
         id: record.kegiatan_id || props.id,
