@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             UserSeeder::class,
             KegiatanSeeder::class,
+            FormatifSeeder::class,
         ]);
 
         if (! User::query()->where('email', 'test@example.com')->exists()) {

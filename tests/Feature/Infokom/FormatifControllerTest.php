@@ -4,6 +4,7 @@ namespace Tests\Feature\Infokom;
 
 use App\Models\Formatif;
 use App\Models\User;
+use Database\Seeders\FormatifSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -152,5 +153,31 @@ class FormatifControllerTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('success');
         $this->assertDatabaseMissing('formatif', ['formatif_id' => $formatif->formatif_id]);
+    }
+
+    public function test_formatif_seeder_is_idempotent_and_copies_images_to_public_storage(): void
+    {
+        Storage::fake('public');
+
+        $this->seed(FormatifSeeder::class);
+        $this->seed(FormatifSeeder::class);
+
+        $this->assertDatabaseCount('formatif', 3);
+        $this->assertDatabaseCount('banners', 1);
+        $this->assertDatabaseHas('formatif', [
+            'slug' => 'ai-di-era-digital-memperkuat-kompetensi-bukan-sekadar-menggantikan',
+            'thumbnail_path' => 'formatif/ai-era-digital.jpg',
+            'status' => 'publish',
+        ]);
+        $this->assertDatabaseHas('banners', [
+            'title' => 'Open Registration: IT Competition 2026',
+            'image_path' => 'banners/it-competition-2026.jpg',
+            'is_active' => true,
+        ]);
+
+        Storage::disk('public')->assertExists('formatif/ai-era-digital.jpg');
+        Storage::disk('public')->assertExists('formatif/gpu-komputasi-modern.jpg');
+        Storage::disk('public')->assertExists('formatif/domain-hosting.jpg');
+        Storage::disk('public')->assertExists('banners/it-competition-2026.jpg');
     }
 }
