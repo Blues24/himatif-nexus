@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Inventaris;
+use App\Support\MediaStorage;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 
 class InventarisSeeder extends Seeder
 {
@@ -55,7 +55,7 @@ class InventarisSeeder extends Seeder
             $storagePath = "inventaris/{$imageFile}";
 
             if (File::exists($sourcePath)) {
-                Storage::disk('public')->put($storagePath, File::get($sourcePath));
+                MediaStorage::put($storagePath, File::get($sourcePath));
                 $item['gambar_barang'] = $storagePath;
             }
 

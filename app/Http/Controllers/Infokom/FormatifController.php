@@ -7,6 +7,7 @@ use App\Http\Requests\FormatifStoreRequest;
 use App\Http\Requests\FormatifUpdateRequest;
 use App\Models\Formatif;
 use App\Services\FormatifService;
+use App\Support\MediaStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -51,7 +52,7 @@ class FormatifController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('thumbnail_path')) {
-            $data['thumbnail_path'] = $request->file('thumbnail_path')->store('formatif', 'public');
+            $data['thumbnail_path'] = MediaStorage::store($request->file('thumbnail_path'), 'formatif');
         }
 
         $data['user_id'] = $request->user()->user_uuid;
@@ -80,7 +81,7 @@ class FormatifController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('thumbnail_path')) {
-            $data['thumbnail_path'] = $request->file('thumbnail_path')->store('formatif', 'public');
+            $data['thumbnail_path'] = MediaStorage::store($request->file('thumbnail_path'), 'formatif');
         } else {
             unset($data['thumbnail_path']);
         }
@@ -88,7 +89,7 @@ class FormatifController extends Controller
         $this->service->update($id, $data);
 
         if (isset($data['thumbnail_path']) && $formatif->thumbnail_path) {
-            \Storage::disk('public')->delete($formatif->thumbnail_path);
+            MediaStorage::delete($formatif->thumbnail_path);
         }
 
         return back()
@@ -103,7 +104,7 @@ class FormatifController extends Controller
         $this->service->delete($formatif->formatif_id);
 
         if ($formatif->thumbnail_path) {
-            \Storage::disk('public')->delete($formatif->thumbnail_path);
+            MediaStorage::delete($formatif->thumbnail_path);
         }
 
         return back()->with('success', 'Formatif berhasil dihapus.');
