@@ -94,9 +94,9 @@ class SseNotificationServiceTest extends TestCase
     {
         config(['notifications.max_stored' => 3]);
         // Use a unique user ID to avoid stale data from other tests.
-        $userId = 'user-limit-' . uniqid();
+        $userId = 'user-limit-'.uniqid();
         // Clear any prior data via the same prefix the service uses.
-        \Illuminate\Support\Facades\Cache::store()->forget('notifications_user_' . $userId);
+        Cache::store()->forget('notifications_user_'.$userId);
 
         // Create a fresh service so it picks up the updated config value
         // (the setUp() instance captured the default max_stored of 50).

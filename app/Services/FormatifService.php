@@ -6,7 +6,6 @@ use App\Helpers\AutoSlugHelper;
 use App\Models\Formatif;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 
 class FormatifService extends BaseService
 {
@@ -89,7 +88,7 @@ class FormatifService extends BaseService
 
         $notification = [
             'type' => 'formatif',
-            'title' => 'Artikel Baru: ' . ($record->judul ?? ''),
+            'title' => 'Artikel Baru: '.($record->judul ?? ''),
             'message' => "Artikel \"{$record->judul}\" telah dibuat.",
             'data' => [
                 'formatif_id' => $record->formatif_id,
