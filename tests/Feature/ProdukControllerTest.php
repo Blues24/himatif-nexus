@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Produk;
 use App\Models\User;
+use Database\Seeders\ProdukSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -188,5 +189,23 @@ class ProdukControllerTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('success');
         $this->assertDatabaseMissing('produk', ['produk_id' => $product->produk_id]);
+    }
+
+    public function test_produk_seeder_is_idempotent_and_copies_images_to_public_storage(): void
+    {
+        Storage::fake('public');
+
+        $this->seed(ProdukSeeder::class);
+        $this->seed(ProdukSeeder::class);
+
+        $this->assertDatabaseCount('produk', 3);
+        $this->assertDatabaseHas('produk', [
+            'nama_produk' => 'Kaos Orange',
+            'gambar_produk' => 'produk/kaos-orange.jpg',
+        ]);
+
+        Storage::disk('public')->assertExists('produk/kaos-orange.jpg');
+        Storage::disk('public')->assertExists('produk/ganci-lkmm-m.jpg');
+        Storage::disk('public')->assertExists('produk/syal-himatif.png');
     }
 }

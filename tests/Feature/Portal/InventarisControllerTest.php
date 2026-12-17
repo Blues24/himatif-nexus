@@ -4,7 +4,9 @@ namespace Tests\Feature\Portal;
 
 use App\Models\Inventaris;
 use App\Models\User;
+use Database\Seeders\InventarisSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class InventarisControllerTest extends TestCase
@@ -107,5 +109,25 @@ class InventarisControllerTest extends TestCase
         $response->assertRedirect();
         $response->assertSessionHas('success');
         $this->assertDatabaseMissing('inventaris_alat', ['inventaris_id' => $item->inventaris_id]);
+    }
+
+    public function test_inventaris_seeder_is_idempotent_and_copies_images_to_public_storage(): void
+    {
+        Storage::fake('public');
+
+        $this->seed(InventarisSeeder::class);
+        $this->seed(InventarisSeeder::class);
+
+        $this->assertDatabaseCount('inventaris_alat', 5);
+        $this->assertDatabaseHas('inventaris_alat', [
+            'nama_barang' => 'Handy Talky (HT)',
+            'gambar_barang' => 'inventaris/handy-talky.jpg',
+        ]);
+
+        Storage::disk('public')->assertExists('inventaris/handy-talky.jpg');
+        Storage::disk('public')->assertExists('inventaris/proyektor-epson.webp');
+        Storage::disk('public')->assertExists('inventaris/megaphone.webp');
+        Storage::disk('public')->assertExists('inventaris/baterai-kamera.jpg');
+        Storage::disk('public')->assertExists('inventaris/kamera-canon.jpg');
     }
 }
