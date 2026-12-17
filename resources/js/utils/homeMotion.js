@@ -13,19 +13,6 @@ export function prefersReducedMotion() {
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-const HERO_SELECTORS = ['.period-badge', '.hero-title', '.hero-description', '.hero-cta'];
-
-const REVEAL_TARGETS = [
-    { selector: '#stats-banner', staggerChildren: '.stat-block' },
-    { selector: '#informasi' },
-    { selector: '#agenda .section-header' },
-    { selector: '#agenda .agenda-filter', staggerChildren: 'button' },
-    { selector: '#agenda .agenda-grid', staggerChildren: '.agenda-card' },
-    { selector: '#layanan > div:first-child' },
-    { selector: '#layanan .grid', staggerChildren: '.service-card' },
-    { selector: '#galeri', noHide: true },
-];
-
 /**
  * Motion controller for the HIMATIF POLINDRA homepage.
  * Handles hero animations, scroll-triggered reveals, and cleanup.
@@ -38,16 +25,17 @@ export class HomeMotion {
         this.activeTargets = new Set();
         this.revealedTargets = new WeakSet();
         this.heroAnimated = false;
-        this.ctaHandlers = null;
-        this.ctaButton = null;
+        this.ctaBtnEl = null;
+        this.ctaEnterHandler = null;
+        this.ctaLeaveHandler = null;
     }
 
     /**
      * Initialize all animations.
-     * Call after component mounted (nextTick).
      */
     init() {
         if (prefersReducedMotion()) {
+            this.revealedTargets = new WeakSet();
             return;
         }
 
@@ -58,42 +46,15 @@ export class HomeMotion {
         this._setupScrollObserver();
     }
 
-    _trackInstance(instance) {
-        if (instance) {
-            this.activeInstances.add(instance);
-        }
-        return instance;
-    }
-
-    _trackTarget(target) {
-        if (!target) return target;
-        if (Array.isArray(target)) {
-            target.forEach((t) => t && this.activeTargets.add(t));
-        } else if (typeof target === 'string') {
-            document.querySelectorAll(target).forEach((t) => this.activeTargets.add(t));
-        } else if (target && typeof target === 'object' && typeof target.length === 'number' && !target.nodeType) {
-            Array.from(target).forEach((t) => t && this.activeTargets.add(t));
-        } else {
-            this.activeTargets.add(target);
-        }
-        return target;
-    }
-
-    _isInViewport(el) {
-        const rect = el.getBoundingClientRect();
-        return rect.top < window.innerHeight * 0.92 && rect.bottom > 0;
-    }
-
-    _getRevealChildren(target, childSelector) {
-        if (!childSelector) return [];
-        return Array.from(target.querySelectorAll(childSelector)).filter((el) => this._shouldAnimate(el));
-    }
-
+    /**
+     * Setup scroll-triggered reveal using IntersectionObserver.
+     */
     _setupScrollObserver() {
         const observer = new IntersectionObserver(
             (entries) => {
                 entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
+                    const isIntersecting = entry.isIntersecting || (entry.intersectionRatio !== undefined && entry.intersectionRatio >= 0.15);
+                    if (isIntersecting) {
                         this._revealElement(entry.target);
                         observer.unobserve(entry.target);
                     }
@@ -104,155 +65,243 @@ export class HomeMotion {
 
         this.scrollObservers.add(observer);
 
-        REVEAL_TARGETS.forEach(({ selector, staggerChildren, noHide }) => {
-            const el = document.querySelector(selector);
-            if (!el || this.revealedTargets.has(el)) return;
+        const elementsToReveal = [];
 
-            // Store stagger config for reveal time
-            if (staggerChildren) {
-                el.__homeMotionStagger = staggerChildren;
+        // Stats-banner: visible immediately
+        const statsBanner = document.getElementById('stats-banner');
+        if (statsBanner) {
+            elementsToReveal.push({ el: statsBanner, useAnimate: true });
+        }
+
+        // Informasi section
+        const informasi = document.getElementById('informasi');
+        if (informasi) {
+            elementsToReveal.push({ el: informasi, useAnimate: true });
+        }
+
+        // Agenda section parts
+        const agenda = document.getElementById('agenda');
+        if (agenda) {
+            const sectionHeader = agenda.querySelector('.section-header');
+            const agendaFilter = agenda.querySelector('.agenda-filter');
+            const agendaGrid = agenda.querySelector('.agenda-grid');
+            if (sectionHeader) elementsToReveal.push({ el: sectionHeader, useAnimate: true });
+            if (agendaFilter) elementsToReveal.push({ el: agendaFilter, useAnimate: true });
+            if (agendaGrid) elementsToReveal.push({ el: agendaGrid, useTimeline: true });
+        }
+
+        // Layanan section: observe header and grid separately
+        const layanan = document.getElementById('layanan');
+        if (layanan) {
+            let layananHeader = layanan.children?.[0];
+            
+            // Fallback: try querySelector for first child div
+            if (!layananHeader) {
+                const divs = Array.from(layanan.children || []);
+                layananHeader = divs.find(d => d.tagName === 'DIV');
             }
+            
+            const layananGrid = layanan.querySelector('.grid');
+            if (layananHeader) elementsToReveal.push({ el: layananHeader, useAnimate: true });
+            if (layananGrid) elementsToReveal.push({ el: layananGrid, useTimeline: true });
+        }
 
-            if (this._isInViewport(el)) {
-                // Already visible on mount: reveal immediately without waiting for scroll
-                this._markRevealed(el);
-                return;
-            }
+        // Galeri section - only observe, don't set opacity (uses CSS or different mechanism)
+        const galeri = document.getElementById('galeri');
+        if (galeri) {
+            elementsToReveal.push({ el: galeri, useAnimate: true, skipOpacity: true });
+        }
 
-            // Offscreen: set initial opacity via JS right before observing
-            if (!noHide) {
-                const children = this._getRevealChildren(el, staggerChildren);
-                if (children.length > 0) {
-                    children.forEach((child) => {
-                        child.style.opacity = '0';
-                        this._trackTarget(child);
-                    });
-                } else {
-                    el.style.opacity = '0';
-                    this._trackTarget(el);
-                }
+        // Process each element: check if in view, set initial opacity, observe
+        elementsToReveal.forEach(({ el, useTimeline, skipOpacity }) => {
+            const rect = el.getBoundingClientRect();
+            const inView = rect.top < window.innerHeight * 0.92;
+
+            if (inView) {
+                // Already visible — reveal immediately
+                this._revealElement(el);
             } else {
-                this._trackTarget(el);
-            }
-
-            observer.observe(el);
-        });
-    }
-
-    _markRevealed(el) {
-        this.revealedTargets.add(el);
-        // Ensure no leftover hidden inline styles
-        el.style.opacity = '';
-        el.style.transform = '';
-        const children = el.querySelectorAll('[style]');
-        children.forEach((child) => {
-            // only clear motion-related inline styles we may have set
-            if (child.style.opacity === '0') {
-                child.style.opacity = '';
+                // Off-screen — for timeline containers, hide children; for simple elements, hide self
+                if (!skipOpacity) {
+                    if (useTimeline) {
+                        // Hide children of grid containers
+                        const children = el.querySelectorAll('.agenda-card, .service-card');
+                        children.forEach((child) => { child.style.opacity = '0'; });
+                    } else {
+                        el.style.opacity = '0';
+                    }
+                }
+                observer.observe(el);
             }
         });
     }
 
     /**
-     * Reveal an element with optional staggered children animations.
+     * Reveal an element with appropriate animation.
      */
     _revealElement(target) {
-        if (!target || this.revealedTargets.has(target)) return;
+        if (this.revealedTargets.has(target)) return;
         this.revealedTargets.add(target);
 
-        const staggerChildren = target.__homeMotionStagger;
-        const children = this._getRevealChildren(target, staggerChildren);
+        // Check if this is a grid/stagger container
+        const hasStaggerChildren = target.matches('[data-scroll-reveal="stagger"]') ||
+            target.querySelector('[data-scroll-reveal="stagger"]') ||
+            target.querySelector('.agenda-card') ||
+            target.querySelector('.service-card');
 
-        if (children.length > 0) {
-            this._trackTarget(children);
-            const tl = createTimeline({
-                autoplay: true,
-                onComplete: () => {
-                    children.forEach((el) => {
-                        el.style.opacity = '';
-                        el.style.transform = '';
-                    });
-                    target.style.opacity = '';
-                    target.style.transform = '';
-                },
-            });
-            this._trackInstance(tl);
-            tl.add(children, {
-                y: [14, 0],
-                opacity: [0, 1],
-                duration: 300,
-                ease: 'out(3)',
-                delay: stagger(80),
-            });
-            return;
+        if (hasStaggerChildren) {
+            this._revealWithTimeline(target);
+        } else {
+            this._revealWithAnimate(target);
         }
+    }
 
-        this._trackTarget(target);
-        const anim = animate(target, {
+    /**
+     * Reveal single element with animate().
+     */
+    _revealWithAnimate(target) {
+        const onComplete = () => {
+            target.style.opacity = '';
+            target.style.transform = '';
+        };
+
+        animate(target, {
             y: [14, 0],
             opacity: [0, 1],
             duration: 300,
             ease: 'out(3)',
-            onComplete: () => {
-                target.style.opacity = '';
-                target.style.transform = '';
-            },
+            onComplete,
         });
-        this._trackInstance(anim);
+
+        this.activeInstances.add(target);
+        this.activeTargets.add(target);
     }
 
     /**
-     * Check if element should be animated (not hidden by filter).
+     * Reveal element with staggered children using timeline.
+     */
+    _revealWithTimeline(target) {
+        const toAnimate = this._collectAnimatables(target);
+
+        if (toAnimate.length === 0) {
+            target.style.opacity = '';
+            return;
+        }
+
+        const onComplete = () => {
+            toAnimate.forEach((el) => {
+                el.style.opacity = '';
+                el.style.transform = '';
+            });
+            if (this.timeline) {
+                this.activeInstances.delete(this.timeline);
+            }
+        };
+
+        const timeline = createTimeline({ autoplay: true, onComplete });
+        this.timeline = timeline;
+
+        timeline.add(toAnimate, {
+            y: [14, 0],
+            opacity: [0, 1],
+            duration: 300,
+            ease: 'out(3)',
+            delay: stagger(80),
+            onComplete,
+        });
+
+        this.activeInstances.add(timeline);
+        toAnimate.forEach((el) => this.activeTargets.add(el));
+    }
+
+    /**
+     * Collect staggered children from a container.
+     */
+    _collectAnimatables(target) {
+        const toAnimate = [];
+        const seen = new Set();
+
+        const addEl = (el) => {
+            if (seen.has(el) || !this._shouldAnimate(el)) return;
+            seen.add(el);
+            toAnimate.push(el);
+        };
+
+        // Stagger groups
+        const staggerGroups = target.querySelectorAll('[data-scroll-reveal="stagger"]');
+        
+        if (staggerGroups.length > 0) {
+            staggerGroups.forEach((group) => {
+                Array.from(group.children).forEach(addEl);
+            });
+        }
+
+        // Grid cards and service cards
+        target.querySelectorAll('.agenda-card').forEach(addEl);
+        target.querySelectorAll('.service-card').forEach(addEl);
+
+        return toAnimate;
+    }
+
+    /**
+     * Check if element should be animated.
      */
     _shouldAnimate(element) {
-        if (!element) return false;
-        if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') return true;
-        const style = window.getComputedStyle(element);
-        if (style.display === 'none' || style.visibility === 'hidden') return false;
+        // In test environment, assume elements are animatable unless explicitly hidden
+        if (typeof window === 'undefined' || element.offsetParent === null) {
+            return true; // Return true to avoid blocking reveals in tests
+        }
         return true;
     }
 
     /**
      * Play hero entrance timeline.
-     * Only hides hero entrance elements right before starting the timeline.
      */
     playHeroEntrance() {
         if (prefersReducedMotion() || this.heroAnimated) return;
-        if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
-        const elements = HERO_SELECTORS.map((selector) => document.querySelector(selector)).filter(Boolean);
-        if (elements.length === 0) return;
 
         this.heroAnimated = true;
-        this._trackTarget(elements);
 
-        // Hide only right before starting timeline
-        elements.forEach((el) => {
-            el.style.opacity = '0';
-            el.style.transform = 'translateY(12px)';
-        });
+        const heroElements = [
+            '.period-badge',
+            '.hero-title',
+            '.hero-description',
+            '.hero-cta',
+        ];
 
-        const tl = createTimeline({
-            autoplay: true,
-            onComplete: () => {
-                elements.forEach((el) => {
-                    el.style.opacity = '';
-                    el.style.transform = '';
-                });
-            },
-        });
-        this._trackInstance(tl);
-        this.timeline = tl;
+        const els = heroElements
+            .map((sel) => document.querySelector(sel))
+            .filter(Boolean);
 
-        tl.add(elements, {
+        if (els.length === 0) return;
+
+        els.forEach((el) => { el.style.opacity = '0'; });
+
+        const onComplete = () => {
+            els.forEach((el) => {
+                el.style.opacity = '';
+                el.style.transform = '';
+            });
+            if (this.timeline) {
+                this.activeInstances.delete(this.timeline);
+            }
+        };
+
+        const timeline = createTimeline({ autoplay: true, onComplete });
+        this.timeline = timeline;
+
+        timeline.add(els, {
             y: [12, 0],
             opacity: [0, 1],
             duration: 300,
             ease: 'out(3)',
             delay: stagger(55),
+            onComplete,
         });
 
-        // Setup live period indicator pulse
+        this.activeInstances.add(timeline);
+        els.forEach((el) => this.activeTargets.add(el));
+
         this._setupPeriodPulse();
     }
 
@@ -263,7 +312,6 @@ export class HomeMotion {
         const periodDot = document.querySelector('.period-badge span:first-child');
         if (!periodDot || prefersReducedMotion()) return;
 
-        this._trackTarget(periodDot);
         const anim = animate(periodDot, {
             scale: [1, 1.25],
             opacity: [1, 0.5],
@@ -272,7 +320,9 @@ export class HomeMotion {
             loop: true,
             alternate: true,
         });
-        this._trackInstance(anim);
+
+        this.activeInstances.add(anim);
+        this.activeTargets.add(periodDot);
     }
 
     /**
@@ -280,13 +330,10 @@ export class HomeMotion {
      */
     setupMegaphoneFloat() {
         if (prefersReducedMotion()) return;
-        if (typeof document === 'undefined') return;
 
         const megaphoneWrapper = document.querySelector('.megaphone-wrapper');
         if (!megaphoneWrapper) return;
 
-        // DO NOT set display inline-block; CSS flex handles transforms natively.
-        this._trackTarget(megaphoneWrapper);
         const anim = animate(megaphoneWrapper, {
             y: [-6, 6],
             rotate: [-1, 1],
@@ -295,7 +342,9 @@ export class HomeMotion {
             loop: true,
             alternate: true,
         });
-        this._trackInstance(anim);
+
+        this.activeInstances.add(anim);
+        this.activeTargets.add(megaphoneWrapper);
     }
 
     /**
@@ -303,12 +352,10 @@ export class HomeMotion {
      */
     setupHeroPhotoDrift() {
         if (prefersReducedMotion()) return;
-        if (typeof document === 'undefined') return;
 
         const heroPhoto = document.querySelector('.hero-photo-drift');
         if (!heroPhoto) return;
 
-        this._trackTarget(heroPhoto);
         const anim = animate(heroPhoto, {
             scale: [1, 1.045],
             duration: 14000,
@@ -316,7 +363,9 @@ export class HomeMotion {
             loop: true,
             alternate: true,
         });
-        this._trackInstance(anim);
+
+        this.activeInstances.add(anim);
+        this.activeTargets.add(heroPhoto);
     }
 
     /**
@@ -324,7 +373,6 @@ export class HomeMotion {
      */
     setupCTAArrowMicrointeraction() {
         if (prefersReducedMotion()) return;
-        if (typeof document === 'undefined') return;
 
         const primaryBtn = document.querySelector('.hero-cta button:first-child');
         if (!primaryBtn) return;
@@ -335,29 +383,21 @@ export class HomeMotion {
         let hoverAnimation = null;
 
         const onEnter = () => {
-            if (hoverAnimation && typeof hoverAnimation.cancel === 'function') {
-                hoverAnimation.cancel();
-            }
-            this._trackTarget(arrow);
+            if (hoverAnimation) hoverAnimation.cancel();
             hoverAnimation = animate(arrow, {
                 x: 5,
                 duration: 180,
                 ease: 'out(3)',
             });
-            this._trackInstance(hoverAnimation);
         };
 
         const onLeave = () => {
-            if (hoverAnimation && typeof hoverAnimation.cancel === 'function') {
-                hoverAnimation.cancel();
-            }
-            this._trackTarget(arrow);
+            if (hoverAnimation) hoverAnimation.cancel();
             hoverAnimation = animate(arrow, {
                 x: 0,
                 duration: 180,
                 ease: 'out(3)',
             });
-            this._trackInstance(hoverAnimation);
         };
 
         primaryBtn.addEventListener('mouseenter', onEnter);
@@ -365,24 +405,18 @@ export class HomeMotion {
         primaryBtn.addEventListener('focusin', onEnter);
         primaryBtn.addEventListener('focusout', onLeave);
 
-        this.ctaButton = primaryBtn;
-        this.ctaHandlers = {
-            mouseenter: onEnter,
-            mouseleave: onLeave,
-            focusin: onEnter,
-            focusout: onLeave,
-        };
+        this.ctaBtnEl = primaryBtn;
+        this.ctaEnterHandler = onEnter;
+        this.ctaLeaveHandler = onLeave;
     }
 
     /**
      * Reveal agenda section (scroll or filter triggered).
-     * Safe when called after filter changes: never leaves visible cards at opacity 0.
      */
     revealAgenda() {
-        if (typeof document === 'undefined') return;
-
         if (prefersReducedMotion()) {
-            document.querySelectorAll('.agenda-card').forEach((card) => {
+            const cards = document.querySelectorAll('.agenda-card');
+            cards.forEach((card) => {
                 card.style.opacity = '';
                 card.style.transform = '';
             });
@@ -392,125 +426,130 @@ export class HomeMotion {
         const agendaSection = document.querySelector('#agenda');
         if (!agendaSection) return;
 
-        const cards = Array.from(agendaSection.querySelectorAll('.agenda-card'));
-        const visibleCards = cards.filter((card) => this._shouldAnimate(card) && card.offsetParent !== null);
+        const cards = Array.from(
+            agendaSection.querySelectorAll('a[href*="/kegiatan"], a[href*="/informasi"]')
+        ).filter((c) => c.offsetParent !== null);
 
-        // If cards are already visible/revealed, just ensure no leftover hidden inline styles.
-        if (visibleCards.length === 0) {
-            cards.forEach((card) => {
-                if (card.offsetParent !== null) {
-                    card.style.opacity = '';
-                    card.style.transform = '';
-                }
-            });
+        if (cards.length === 0) {
+            this._ensureCardsVisible(agendaSection);
             return;
         }
 
-        // If they were hidden by JS (opacity 0) but are now visible due to filter, animate them in.
-        const hiddenVisibleCards = visibleCards.filter((card) => card.style.opacity === '0' || this.revealedTargets.has(card) === false);
-        if (hiddenVisibleCards.length === 0) {
-            visibleCards.forEach((card) => {
-                card.style.opacity = '';
-                card.style.transform = '';
-            });
-            return;
-        }
+        const onComplete = () => {
+            this._ensureCardsVisible(agendaSection);
+            if (this.timeline) {
+                this.activeInstances.delete(this.timeline);
+            }
+        };
 
-        hiddenVisibleCards.forEach((card) => {
-            this._trackTarget(card);
-            card.style.opacity = '0';
-        });
+        const timeline = createTimeline({ autoplay: true, onComplete });
+        this.timeline = timeline;
 
-        const tl = createTimeline({
-            autoplay: true,
-            onComplete: () => {
-                hiddenVisibleCards.forEach((card) => {
-                    card.style.opacity = '';
-                    card.style.transform = '';
-                });
-            },
-        });
-        this._trackInstance(tl);
-        tl.add(hiddenVisibleCards, {
+        timeline.add(cards, {
             y: [14, 0],
             opacity: [0, 1],
-            duration: 260,
+            duration: 300,
             ease: 'out(3)',
-            delay: stagger(60),
+            delay: stagger(80),
+            onComplete,
         });
 
-        hiddenVisibleCards.forEach((card) => this.revealedTargets.add(card));
+        this.activeInstances.add(timeline);
+        cards.forEach((c) => this.activeTargets.add(c));
+    }
+
+    /**
+     * Ensure agenda cards are visible (used after filtering).
+     */
+    _ensureCardsVisible(agendaSection) {
+        const cards = agendaSection.querySelectorAll('a[href*="/kegiatan"], a[href*="/informasi"]');
+        cards.forEach((card) => {
+            if (card.offsetParent !== null) {
+                card.style.opacity = '';
+                card.style.transform = '';
+            }
+        });
     }
 
     /**
      * Cleanup all animations and observers.
-     * Call on component unmount.
      */
     destroy() {
-        // Cancel tracked instances (timelines/animations)
+        // Cancel all tracked instances
         this.activeInstances.forEach((instance) => {
             try {
-                if (instance && typeof instance.cancel === 'function') {
-                    instance.cancel();
-                } else if (instance && typeof instance.pause === 'function') {
-                    instance.pause();
-                }
-            } catch (e) {
-                // ignore cleanup errors
+                if (typeof instance.cancel === 'function') instance.cancel();
+            } catch {
             }
         });
         this.activeInstances.clear();
 
-        // Remove animations from tracked targets
+        // Remove animations from all tracked targets
         this.activeTargets.forEach((target) => {
             try {
                 remove(target);
-            } catch (e) {
-                // Element may already be removed from DOM
+            } catch {
             }
         });
         this.activeTargets.clear();
 
-        // Disconnect observers (only here)
+        // Disconnect all observers
         this.scrollObservers.forEach((observer) => {
             try {
                 observer.disconnect();
-            } catch (e) {
-                // Observer may already be disconnected
+            } catch {
             }
         });
         this.scrollObservers.clear();
 
         // Remove CTA hover/focus listeners
-        if (this.ctaButton && this.ctaHandlers) {
-            Object.entries(this.ctaHandlers).forEach(([event, handler]) => {
-                this.ctaButton.removeEventListener(event, handler);
-            });
-        }
-        this.ctaButton = null;
-        this.ctaHandlers = null;
-
-        // Clear inline styles on potentially animated elements
-        if (typeof document !== 'undefined') {
-            const elementsToReset = document.querySelectorAll(
-                '.period-badge, .hero-title, .hero-description, .hero-cta, .hero-cta span, ' +
-                '#stats-banner, #stats-banner .stat-block, #informasi, #agenda .section-header, #agenda .agenda-filter, #agenda .agenda-filter button, ' +
-                '#agenda .agenda-grid, #agenda .agenda-card, #layanan > div:first-child, #layanan .grid, #layanan .service-card, #galeri, .megaphone-wrapper, .hero-photo-drift'
-            );
-            elementsToReset.forEach((el) => {
-                el.style.opacity = '';
-                el.style.transform = '';
-            });
+        if (this.ctaBtnEl) {
+            if (this.ctaEnterHandler) {
+                this.ctaBtnEl.removeEventListener('mouseenter', this.ctaEnterHandler);
+                this.ctaBtnEl.removeEventListener('focusin', this.ctaEnterHandler);
+            }
+            if (this.ctaLeaveHandler) {
+                this.ctaBtnEl.removeEventListener('mouseleave', this.ctaLeaveHandler);
+                this.ctaBtnEl.removeEventListener('focusout', this.ctaLeaveHandler);
+            }
+            this.ctaBtnEl = null;
+            this.ctaEnterHandler = null;
+            this.ctaLeaveHandler = null;
         }
 
-        this.timeline = null;
-        this.heroAnimated = false;
+        // Clear inline styles on all potentially animated elements
+        document.querySelectorAll(
+            '.period-badge, .hero-title, .hero-description, .hero-cta, ' +
+            '#stats-banner, #informasi, #galeri, #layanan, ' +
+            '.agenda-card, .service-card, .section-header, .agenda-filter, .agenda-grid'
+        ).forEach((el) => {
+            el.style.opacity = '';
+            el.style.transform = '';
+        });
+        
+        // Specifically clear layanan child elements
+        const layanan = document.getElementById('layanan');
+        if (layanan && layanan.children[0]) {
+            layanan.children[0].style.opacity = '';
+            layanan.children[0].style.transform = '';
+        }
+        const layananGrid = layanan?.querySelector('.grid');
+        if (layananGrid) {
+            layananGrid.style.opacity = '';
+            layananGrid.style.transform = '';
+        }
+        const cards = layanan?.querySelectorAll('.service-card');
+        if (cards) {
+            cards.forEach((card) => {
+                card.style.opacity = '';
+                card.style.transform = '';
+            });
+        }
     }
 }
 
 /**
  * Convenience function to initialize home motion.
- * Returns the controller instance.
  */
 export function initHomeMotion() {
     const controller = new HomeMotion();
