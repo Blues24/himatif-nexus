@@ -13,6 +13,14 @@ chown -R www-data:www-data storage bootstrap/cache
 # Create storage symlink if not already linked
 php artisan storage:link --no-interaction || true
 
+# Guard against malformed APP_URL (e.g. "https://" when referenced domain variable is empty)
+case "${APP_URL:-}" in
+    ""|"http://"|"https://")
+        echo "WARNING: APP_URL ('${APP_URL:-}') is empty or missing a host; falling back to http://localhost." >&2
+        export APP_URL="http://localhost"
+        ;;
+esac
+
 # Warn if APP_KEY is missing
 if [ -z "${APP_KEY:-}" ]; then
     echo "WARNING: APP_KEY is empty. Migrations may fail until APP_KEY is set." >&2

@@ -29,6 +29,7 @@ services:
       SESSION_DRIVER: "${SESSION_DRIVER:-redis}"
       QUEUE_CONNECTION: "${QUEUE_CONNECTION:-redis}"
       FILESYSTEM_DISK: "${FILESYSTEM_DISK:-local}"
+      MEDIA_DISK: "${MEDIA_DISK:-public}"
       RUN_MIGRATIONS: "${RUN_MIGRATIONS:-true}"
     volumes:
       - app_storage:/var/www/html/storage/app/public

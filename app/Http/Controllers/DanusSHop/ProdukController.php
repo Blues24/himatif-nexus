@@ -8,6 +8,7 @@ use App\Http\Requests\ProdukStoreRequest;
 use App\Http\Requests\ProdukUpdateRequest;
 use App\Models\Produk;
 use App\Services\ProdukService;
+use App\Support\MediaStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -64,7 +65,7 @@ class ProdukController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('gambar_produk')) {
-            $data['gambar_produk'] = $request->file('gambar_produk')->store('produk', 'public');
+            $data['gambar_produk'] = MediaStorage::store($request->file('gambar_produk'), 'produk');
         }
 
         $this->service->create($data);
@@ -89,7 +90,7 @@ class ProdukController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('gambar_produk')) {
-            $data['gambar_produk'] = $request->file('gambar_produk')->store('produk', 'public');
+            $data['gambar_produk'] = MediaStorage::store($request->file('gambar_produk'), 'produk');
         } else {
             unset($data['gambar_produk']);
         }
@@ -97,7 +98,7 @@ class ProdukController extends Controller
         $this->service->update($id, $data);
 
         if (isset($data['gambar_produk']) && $produk->gambar_produk) {
-            \Storage::disk('public')->delete($produk->gambar_produk);
+            MediaStorage::delete($produk->gambar_produk);
         }
 
         return back()
@@ -112,7 +113,7 @@ class ProdukController extends Controller
         $this->service->delete($id);
 
         if ($produk->gambar_produk) {
-            \Storage::disk('public')->delete($produk->gambar_produk);
+            MediaStorage::delete($produk->gambar_produk);
         }
 
         return back()->with('success', 'Produk berhasil dihapus.');

@@ -7,6 +7,7 @@ use App\Http\Controllers\DanusSHop\ProdukController;
 use App\Http\Controllers\DanusSHop\TransaksiController;
 use App\Http\Controllers\Infokom\FormatifController;
 use App\Http\Controllers\Infokom\KegiatanController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotificationStreamController;
 use App\Http\Controllers\Portal\InventarisController;
 use App\Http\Controllers\Portal\PenyewaanAlatController;
@@ -44,6 +45,10 @@ $renderBeranda = function (KegiatanService $kegiatanService, FormatifService $fo
 Route::get('/', $renderBeranda)->name('beranda');
 
 Route::get('/beranda', $renderBeranda)->name('beranda.alt');
+
+Route::get('/storage/{path}', MediaController::class)
+    ->where('path', '.*')
+    ->name('media.show');
 
 Route::get('/dashboard', function (Request $request) {
     $user = $request->user()?->loadMissing('role');
