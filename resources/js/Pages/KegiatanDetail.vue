@@ -1,12 +1,33 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
+import { resolveStorageUrl } from "@/utils/storageUrl";
+import { stripRichText } from "@/utils/formatifContent";
 
 const formatDate = (date) => date
     ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
     : "Tanggal belum ditentukan";
+
+const statusMeta = (status) =>
+    ({
+        rencana: {
+            label: "Akan Datang",
+            badgeClass: "bg-[#F95700] text-white",
+        },
+        berjalan: {
+            label: "Berlangsung",
+            badgeClass: "bg-emerald-600 text-white",
+        },
+        selesai: {
+            label: "Selesai Terlaksana",
+            badgeClass: "bg-slate-800 text-white",
+        },
+    }[status] || {
+        label: status || "Agenda",
+        badgeClass: "bg-[#F95700] text-white",
+    });
 
 const props = defineProps({
     id: {
@@ -23,8 +44,23 @@ const props = defineProps({
     },
 });
 
+const page = usePage();
+const canManageKegiatan = computed(() =>
+    ["bph", "infokom"].includes(page.props.auth?.user?.role_slug),
+);
+
+const imageBroken = ref(false);
+watch(
+    () => props.kegiatan?.gambar_kegiatan,
+    () => {
+        imageBroken.value = false;
+    },
+);
+
 const currentKegiatan = computed(() => {
-    const event = props.kegiatan;
+    const record = props.kegiatan ?? {};
+    const statusInfo = statusMeta(record.status_kegiatan);
+    const plainDesc = stripRichText(record.deskripsi_kegiatan || "");
 
     // Extract registration links from tautan
     const tautanArray = Array.isArray(record.tautan) ? record.tautan : [];
@@ -120,9 +156,8 @@ const shareToWhatsApp = () => {
 </script>
 
 <template>
-    <Head :title="`${currentKegiatan.title} - HIMATIF POLINDRA`" />
-
     <AuthenticatedLayout>
+        <Head :title="`${currentKegiatan.title} - HIMATIF POLINDRA`" />
         <div
             class="bg-gradient-to-b from-white via-slate-50 to-slate-100 min-h-screen pb-24"
         >
