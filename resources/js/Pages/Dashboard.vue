@@ -1,8 +1,9 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
-import { computed, ref, onMounted, onUnmounted } from "vue";
+import { computed, ref, onMounted, onUnmounted, nextTick, watch } from "vue";
 import { buildHomeActivities } from "@/utils/homeFeed";
+import { initHomeMotion, prefersReducedMotion } from "@/utils/homeMotion";
 
 const props = defineProps({
     latestKegiatans: { type: Array, default: () => [] },
@@ -73,37 +74,14 @@ let autoScrollTimer = null;
 
 const scrollNext = () => {
     if (!galleryContainer.value) return;
-    const container = galleryContainer.value;
-    const maxScroll = container.scrollWidth - container.clientWidth;
-    const cardWidth = container.firstElementChild?.clientWidth || 340;
-    const gap = 20;
-    const step = cardWidth + gap;
-
-    if (container.scrollLeft + step >= maxScroll - 15) {
-        // Kembali ke foto pertama jika sudah di ujung kanan
-        container.scrollTo({ left: 0, behavior: "smooth" });
-        currentSlideIndex.value = 0;
-    } else {
-        container.scrollBy({ left: step, behavior: "smooth" });
-        currentSlideIndex.value =
-            (currentSlideIndex.value + 1) % galleryPhotos.length;
-    }
+    const nextIndex = (currentSlideIndex.value + 1) % galleryPhotos.length;
+    scrollToSlide(nextIndex);
 };
 
 const scrollPrev = () => {
     if (!galleryContainer.value) return;
-    const container = galleryContainer.value;
-    const cardWidth = container.firstElementChild?.clientWidth || 340;
-    const gap = 20;
-    const step = cardWidth + gap;
-
-    if (container.scrollLeft - step <= 10) {
-        container.scrollTo({ left: container.scrollWidth, behavior: "smooth" });
-        currentSlideIndex.value = galleryPhotos.length - 1;
-    } else {
-        container.scrollBy({ left: -step, behavior: "smooth" });
-        currentSlideIndex.value = Math.max(0, currentSlideIndex.value - 1);
-    }
+    const prevIndex = (currentSlideIndex.value - 1 + galleryPhotos.length) % galleryPhotos.length;
+    scrollToSlide(prevIndex);
 };
 
 const scrollToSlide = (index) => {
@@ -131,12 +109,34 @@ const stopAutoScroll = () => {
     }
 };
 
+let motionController = null;
+
 onMounted(() => {
     startAutoScroll();
+    nextTick(() => {
+        if (typeof window === 'undefined') return;
+        motionController = initHomeMotion();
+        motionController.playHeroEntrance();
+        motionController.setupMegaphoneFloat();
+        motionController.setupHeroPhotoDrift();
+        motionController.setupCTAArrowMicrointeraction();
+    });
 });
 
 onUnmounted(() => {
     stopAutoScroll();
+    if (motionController) {
+        motionController.destroy();
+        motionController = null;
+    }
+});
+
+// Keep agenda cards visible after filter changes.
+watch(activityFilter, async () => {
+    await nextTick();
+    if (motionController) {
+        motionController.revealAgenda();
+    }
 });
 
 // Smooth Scroll ke Fitur / Layanan
@@ -265,7 +265,7 @@ const activityFilterOptions = computed(() => [
                         <img
                             src="/images/hero-pengurus.jpg"
                             alt="Background Pengurus HIMATIF"
-                            class="w-full h-full object-cover object-center opacity-40 select-none pointer-events-none"
+                            class="hero-photo-drift w-full h-full object-cover object-center opacity-40 select-none pointer-events-none"
                         />
                         <!-- Soft White Gradient Wash agar teks di atasnya sangat kontras & terbaca jelas -->
                         <div
@@ -283,7 +283,7 @@ const activityFilterOptions = computed(() => [
                         >
                             <!-- Pill Badge -->
                             <div
-                                class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 border border-slate-300 shadow-xs backdrop-blur-xs"
+                                class="period-badge inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 border border-slate-300 shadow-xs backdrop-blur-xs"
                             >
                                 <span
                                     class="w-2.5 h-2.5 rounded-full bg-[#F95700]"
@@ -297,7 +297,7 @@ const activityFilterOptions = computed(() => [
 
                             <!-- Judul Utama -->
                             <h1
-                                class="text-3xl sm:text-5xl lg:text-[54px] font-black text-slate-900 tracking-tight leading-none"
+                                class="hero-title text-3xl sm:text-5xl lg:text-[54px] font-black text-slate-900 tracking-tight leading-none"
                             >
                                 Himpunan Mahasiswa
                                 <span class="block text-[#F95700] mt-1 sm:mt-2"
@@ -307,7 +307,7 @@ const activityFilterOptions = computed(() => [
 
                             <!-- Deskripsi Singkat -->
                             <p
-                                class="text-xs sm:text-sm lg:text-base text-slate-600 max-w-xl font-normal leading-relaxed"
+                                class="hero-description text-xs sm:text-sm lg:text-base text-slate-600 max-w-xl font-normal leading-relaxed"
                             >
                                 Wadah kolaborasi, akselerasi riset terapan, dan
                                 pemberdayaan talenta teknologi mahasiswa
@@ -317,7 +317,7 @@ const activityFilterOptions = computed(() => [
                             </p>
 
                             <!-- Tombol Aksi Hero -->
-                            <div class="pt-2 flex flex-wrap gap-3 sm:gap-4 items-center">
+                            <div class="hero-cta pt-2 flex flex-wrap gap-3 sm:gap-4 items-center">
                                 <button
                                     type="button"
                                     @click="scrollToLayanan"
@@ -337,7 +337,7 @@ const activityFilterOptions = computed(() => [
 
                         <!-- Kolom Kanan: Grafis Megafon 3D dengan floating icons -->
                         <div
-                            class="hidden md:flex md:col-span-4 lg:col-span-4 justify-center items-center"
+                            class="megaphone-wrapper hidden md:flex md:col-span-4 lg:col-span-4 justify-center items-center"
                         >
                             <img
                                 src="/images/megaphone-illustration.png"
@@ -349,16 +349,15 @@ const activityFilterOptions = computed(() => [
                 </div>
 
                 <!-- 2. Orange Stats Banner (Sesuai Desain Mockup) -->
-                <div class="relative z-10 -mt-2 sm:-mt-4">
+                <div id="stats-banner" class="relative z-10 -mt-2 sm:-mt-4">
                     <div
                         class="bg-gradient-to-r from-[#FF5500] via-[#F95700] to-[#FF5E00] rounded-2xl sm:rounded-3xl shadow-xl shadow-orange-500/25 p-5 sm:py-6 sm:px-8"
                     >
                         <div
-                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-6 lg:gap-0 lg:divide-x lg:divide-white/25"
-                        >
+                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-6 lg:gap-0 lg:divide-x lg:divide-white/25" >
                             <!-- 1. 500+ Anggota Mahasiswa -->
                             <div
-                                class="flex items-center gap-3.5 sm:gap-4 lg:pr-6"
+                                class="stat-block flex items-center gap-3.5 sm:gap-4 lg:pr-6"
                             >
                                 <div
                                     class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white shadow-md flex items-center justify-center shrink-0"
@@ -400,7 +399,7 @@ const activityFilterOptions = computed(() => [
 
                             <!-- 2. 12 Program Kerja Tahunan -->
                             <div
-                                class="flex items-center gap-3.5 sm:gap-4 lg:px-6"
+                                class="stat-block flex items-center gap-3.5 sm:gap-4 lg:px-6"
                             >
                                 <div
                                     class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white shadow-md flex items-center justify-center shrink-0"
@@ -444,7 +443,7 @@ const activityFilterOptions = computed(() => [
 
                             <!-- 3. 3 Divisi Pilar Organisasi -->
                             <div
-                                class="flex items-center gap-3.5 sm:gap-4 lg:px-6"
+                                class="stat-block flex items-center gap-3.5 sm:gap-4 lg:px-6"
                             >
                                 <div
                                     class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white shadow-md flex items-center justify-center shrink-0"
@@ -498,7 +497,7 @@ const activityFilterOptions = computed(() => [
 
                             <!-- 4. Baik Sekali Akreditasi Prodi -->
                             <div
-                                class="flex items-center gap-3.5 sm:gap-4 lg:pl-6"
+                                class="stat-block flex items-center gap-3.5 sm:gap-4 lg:pl-6"
                             >
                                 <div
                                     class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white shadow-md flex items-center justify-center shrink-0"
@@ -538,7 +537,7 @@ const activityFilterOptions = computed(() => [
                 <!-- 3. Profile Organisasi (Sesuai Mockup Desain) -->
                 <div
                     id="informasi"
-                    class="rounded-3xl bg-[#090F24] border border-slate-800 p-6 sm:p-10 lg:p-12 shadow-2xl text-white"
+                    class="rounded-3xl bg-[#090F24] border border-slate-800 p-6 sm:p-10 lg:p-12 shadow-2xl text-white section-scroll"
                 >
                     <!-- Pill Badge Header -->
                     <div class="mb-6 sm:mb-8">
@@ -755,7 +754,7 @@ const activityFilterOptions = computed(() => [
                 <div id="agenda" class="space-y-6 pt-4">
                     <!-- Section Header -->
                     <div
-                        class="flex flex-col md:flex-row md:items-end justify-between gap-4"
+                        class="section-header flex flex-col md:flex-row md:items-end justify-between gap-4"
                     >
                         <div>
                             <span
@@ -795,7 +794,7 @@ const activityFilterOptions = computed(() => [
 
                     <!-- Filter Pills -->
                     <div
-                        class="flex items-center gap-2 overflow-x-auto pb-1 select-none"
+                        class="agenda-filter flex items-center gap-2 overflow-x-auto pb-1 select-none"
                     >
                         <button
                             v-for="option in activityFilterOptions"
@@ -816,7 +815,7 @@ const activityFilterOptions = computed(() => [
                     <!-- 4 Cards Grid -->
                     <div
                         v-if="activities.length > 0"
-                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6"
+                        class="agenda-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6"
                     >
                         <Link
                             v-for="item in activities"
@@ -826,7 +825,7 @@ const activityFilterOptions = computed(() => [
                                     ? route('kegiatan.show', item.id)
                                     : route('informasi.show', item.id)
                             "
-                            class="bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer"
+                            class="agenda-card bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 overflow-hidden flex flex-col justify-between group cursor-pointer"
                         >
                             <div>
                                 <!-- Image Thumbnail -->
@@ -975,7 +974,7 @@ const activityFilterOptions = computed(() => [
                 </div>
 
                 <!-- 5. FITUR YANG TERSEDIA (Layanan HIMATIF - Sesuai Mockup) -->
-                <div id="layanan" class="pt-6 space-y-6 scroll-mt-24">
+                <div id="layanan" class="pt-6 space-y-6 scroll-mt-24 section-scroll">
                     <div>
                         <span
                             class="text-xs sm:text-sm font-black tracking-widest text-[#F95700] uppercase"
@@ -991,12 +990,11 @@ const activityFilterOptions = computed(() => [
 
                     <!-- 4 Kolom Grid untuk Layanan HIMATIF (Sesuai Mockup Referensi) -->
                     <div
-                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-                    >
+                        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" >
                         <div
                             v-for="service in himatifServices"
                             :key="service.title"
-                            class="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 flex flex-col justify-between group"
+                            class="service-card bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-xs hover:shadow-xl hover:border-orange-300 transition-all duration-300 flex flex-col justify-between group"
                         >
                             <div>
                                 <!-- Kotak Ikon Peach/Oranye -->
@@ -1109,6 +1107,7 @@ const activityFilterOptions = computed(() => [
 
                 <!-- 6. Galeri Dokumentasi (Bangga Menjadi Bagian Dari Kami - Auto Scroll 2 Detik & Manual Scroll) -->
                 <div
+                    id="galeri"
                     class="rounded-3xl bg-[#090F24] border border-slate-800 p-6 sm:p-10 shadow-2xl overflow-hidden relative"
                     @mouseenter="isHovering = true"
                     @mouseleave="isHovering = false"

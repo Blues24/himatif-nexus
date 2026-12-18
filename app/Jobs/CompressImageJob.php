@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Services\ImageOptimizer;
+use App\Support\MediaStorage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -31,6 +32,10 @@ class CompressImageJob implements ShouldQueue
      */
     public function handle(ImageOptimizer $optimizer): void
     {
+        if (MediaStorage::diskName() !== 'public') {
+            return;
+        }
+
         $fullInput = storage_path('app/public/'.$this->storagePath);
 
         if (! is_file($fullInput)) {

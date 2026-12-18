@@ -8,7 +8,9 @@ use Illuminate\Support\Str;
 class SseNotificationService
 {
     protected string $prefix;
+
     protected int $maxStored;
+
     protected int $ttl;
 
     public function __construct()
@@ -23,7 +25,7 @@ class SseNotificationService
      */
     protected function getKey(int|string $userId): string
     {
-        return $this->prefix . $userId;
+        return $this->prefix.$userId;
     }
 
     /**
@@ -33,7 +35,7 @@ class SseNotificationService
     {
         $store = Cache::store();
         if ($store->supportsTags()) {
-            return $store->tags(['notifications', 'user_' . $userId]);
+            return $store->tags(['notifications', 'user_'.$userId]);
         }
 
         return $store;
@@ -73,7 +75,7 @@ class SseNotificationService
     /**
      * Broadcast notification to multiple users.
      *
-     * @param array<int|string>|int|string $userIds
+     * @param  array<int|string>|int|string  $userIds
      */
     public function broadcast(array|int|string $userIds, array $notification): void
     {

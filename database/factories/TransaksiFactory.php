@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Transaksi;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,7 +19,7 @@ class TransaksiFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => \App\Models\User::factory(),
+            'user_id' => User::factory(),
             'total_bayar' => fake()->randomFloat(2, 1000, 500000),
             'status_transaksi' => fake()->randomElement(['menunggu', 'selesai']),
         ];

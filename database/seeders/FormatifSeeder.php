@@ -5,9 +5,9 @@ namespace Database\Seeders;
 use App\Models\Banner;
 use App\Models\Formatif;
 use App\Models\User;
+use App\Support\MediaStorage;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 
 class FormatifSeeder extends Seeder
 {
@@ -61,7 +61,7 @@ class FormatifSeeder extends Seeder
             $storagePath = "formatif/{$imageFile}";
 
             if (File::exists($sourcePath)) {
-                Storage::disk('public')->put($storagePath, File::get($sourcePath));
+                MediaStorage::put($storagePath, File::get($sourcePath));
                 $article['thumbnail_path'] = $storagePath;
             }
 
@@ -82,7 +82,7 @@ class FormatifSeeder extends Seeder
             ->exists();
 
         if (File::exists($bannerSourcePath)) {
-            Storage::disk('public')->put($bannerStoragePath, File::get($bannerSourcePath));
+            MediaStorage::put($bannerStoragePath, File::get($bannerSourcePath));
         }
 
         Banner::query()->updateOrCreate(

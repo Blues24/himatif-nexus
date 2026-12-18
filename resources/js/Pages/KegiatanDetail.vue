@@ -1,10 +1,29 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
 import { stripRichText } from "@/utils/formatifContent";
 import { resolveStorageUrl } from "@/utils/storageUrl";
+
+const statusMeta = (status) =>
+    ({
+        rencana: {
+            label: "Akan Datang",
+            badgeClass: "bg-[#F95700] text-white",
+        },
+        berjalan: {
+            label: "Berlangsung",
+            badgeClass: "bg-emerald-600 text-white",
+        },
+        selesai: {
+            label: "Selesai Terlaksana",
+            badgeClass: "bg-slate-800 text-white",
+        },
+    }[status] || {
+        label: status || "Agenda",
+        badgeClass: "bg-[#F95700] text-white",
+    });
 
 const props = defineProps({
     id: {
@@ -178,9 +197,8 @@ const shareToWhatsApp = () => {
 </script>
 
 <template>
-    <Head :title="`${currentKegiatan.title} - HIMATIF POLINDRA`" />
-
     <AuthenticatedLayout>
+        <Head :title="`${currentKegiatan.title} - HIMATIF POLINDRA`" />
         <div
             class="bg-gradient-to-b from-white via-slate-50 to-slate-100 min-h-screen pb-24"
         >

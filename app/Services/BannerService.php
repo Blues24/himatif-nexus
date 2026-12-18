@@ -3,10 +3,10 @@
 namespace App\Services;
 
 use App\Models\Banner;
+use App\Support\MediaStorage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class BannerService
 {
@@ -23,7 +23,7 @@ class BannerService
     /** @param array<string, mixed> $data */
     public function create(array $data): Banner
     {
-        $data['image_path'] = $data['image']->store('banners', 'public');
+        $data['image_path'] = MediaStorage::store($data['image'], 'banners');
         unset($data['image']);
 
         return DB::transaction(function () use ($data): Banner {
@@ -47,14 +47,14 @@ class BannerService
             }
 
             if ($image instanceof UploadedFile) {
-                $data['image_path'] = $image->store('banners', 'public');
+                $data['image_path'] = MediaStorage::store($image, 'banners');
             }
 
             $oldImagePath = $banner->image_path;
             $banner->update($data);
 
             if ($image instanceof UploadedFile && $oldImagePath) {
-                Storage::disk('public')->delete($oldImagePath);
+                MediaStorage::delete($oldImagePath);
             }
 
             return $banner->refresh();
@@ -67,7 +67,7 @@ class BannerService
         $banner->delete();
 
         if ($imagePath) {
-            Storage::disk('public')->delete($imagePath);
+            MediaStorage::delete($imagePath);
         }
     }
 }
