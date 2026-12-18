@@ -6,25 +6,6 @@ import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
 import { stripRichText } from "@/utils/formatifContent";
 import { resolveStorageUrl } from "@/utils/storageUrl";
 
-const statusMeta = (status) =>
-    ({
-        rencana: {
-            label: "Akan Datang",
-            badgeClass: "bg-[#F95700] text-white",
-        },
-        berjalan: {
-            label: "Berlangsung",
-            badgeClass: "bg-emerald-600 text-white",
-        },
-        selesai: {
-            label: "Selesai Terlaksana",
-            badgeClass: "bg-slate-800 text-white",
-        },
-    }[status] || {
-        label: status || "Agenda",
-        badgeClass: "bg-[#F95700] text-white",
-    });
-
 const props = defineProps({
     id: {
         type: [Number, String],
@@ -46,16 +27,24 @@ const canManageKegiatan = computed(() =>
 );
 
 const imageBroken = ref(false);
+watch(
+    () => props.kegiatan?.gambar_kegiatan,
+    () => {
+        imageBroken.value = false;
+    },
+);
 
 const formatDate = (date) => {
     if (!date) {
         return "Tanggal belum ditentukan";
     }
 
-    const raw = String(date).trim();
-    const parsed = raw.includes("T")
-        ? new Date(raw)
-        : new Date(`${raw.slice(0, 10)}T00:00:00`);
+    const parsed =
+        date instanceof Date
+            ? date
+            : /^\d{4}-\d{2}-\d{2}$/.test(String(date).trim())
+              ? new Date(`${String(date).trim()}T00:00:00`)
+              : new Date(String(date).trim());
 
     if (Number.isNaN(parsed.getTime())) {
         return "Tanggal belum ditentukan";
