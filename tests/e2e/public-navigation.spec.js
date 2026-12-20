@@ -7,6 +7,35 @@ import { test, expect } from "@playwright/test";
  */
 
 test.describe("Public Navigation - Guest Access", () => {
+
+    test("guest sees below-the-fold sections revealed after scrolling (motion enabled)", async ({ browser }) => {
+        const context = await browser.newContext({ reducedMotion: "no-preference" });
+        const page = await context.newPage();
+        await page.goto("/beranda", { waitUntil: "domcontentloaded" });
+
+        // Scroll down progressively to trigger reveals
+        await page.locator("#stats-banner").scrollIntoViewIfNeeded();
+        await page.locator("#informasi").scrollIntoViewIfNeeded();
+        await page.locator("#agenda").scrollIntoViewIfNeeded();
+        await page.locator("#layanan").scrollIntoViewIfNeeded();
+        await page.locator("#galeri").scrollIntoViewIfNeeded();
+
+        await expect(page.locator("#stats-banner")).toBeVisible();
+        await expect(page.locator("#informasi")).toBeVisible();
+        await expect(page.locator("#agenda")).toBeVisible();
+        await expect(page.locator("#layanan")).toBeVisible();
+        await expect(page.locator("#galeri")).toBeVisible();
+
+        await expect.poll(() => page.locator("#stats-banner").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+        await expect.poll(() => page.locator("#informasi").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+        await expect.poll(() => page.locator("#agenda .section-header").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+        await expect.poll(() => page.locator("#agenda .agenda-grid").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+        await expect.poll(() => page.locator("#layanan").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+        await expect.poll(() => page.locator("#galeri").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+
+        await context.close();
+    });
+
     test("guest can view / and /beranda without login redirect and sees active Beranda nav", async ({ page }) => {
         // Test /beranda
         const response = await page.goto("/beranda", { waitUntil: "domcontentloaded" });
@@ -134,5 +163,46 @@ test.describe("Public Navigation - Guest Access", () => {
 
         // URL should stay /beranda
         await expect(page).toHaveURL(/\/beranda$/);
+    });
+
+    test("guest page navigation triggers crisp fade transition across user pages without redirect or console errors", async ({ browser }) => {
+        const context = await browser.newContext({ reducedMotion: "no-preference" });
+        const page = await context.newPage();
+        const consoleErrors = [];
+        const pageErrors = [];
+
+        page.on("console", (msg) => {
+            if (msg.type() === "error") {
+                consoleErrors.push(msg.text());
+            }
+        });
+        page.on("pageerror", (err) => {
+            pageErrors.push(String(err));
+        });
+
+        await page.goto("/beranda", { waitUntil: "domcontentloaded" });
+        const initialMain = page.locator('main[data-page-transition="fade"]');
+        await expect(initialMain).toBeVisible();
+        await expect.poll(() => initialMain.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+
+        // Navigate via top nav to Kegiatan
+        await page.locator("nav a").filter({ hasText: "Kegiatan" }).first().click();
+        await expect(page).toHaveURL(/\/kegiatan$/);
+        const kegiatanMain = page.locator('main[data-page-transition="fade"]');
+        await expect(kegiatanMain).toBeVisible();
+        await expect.poll(() => kegiatanMain.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+        await expect.poll(() => kegiatanMain.evaluate((el) => el.style.opacity)).toBe("");
+
+        // Navigate via top nav to Informasi
+        await page.locator("nav a").filter({ hasText: "Informasi" }).first().click();
+        await expect(page).toHaveURL(/\/informasi$/);
+        const informasiMain = page.locator('main[data-page-transition="fade"]');
+        await expect(informasiMain).toBeVisible();
+        await expect.poll(() => informasiMain.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+        await expect.poll(() => informasiMain.evaluate((el) => el.style.opacity)).toBe("");
+
+        expect(consoleErrors).toEqual([]);
+        expect(pageErrors).toEqual([]);
+        await context.close();
     });
 });

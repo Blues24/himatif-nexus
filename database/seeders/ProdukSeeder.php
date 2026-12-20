@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Produk;
+use App\Support\MediaStorage;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 
 class ProdukSeeder extends Seeder
 {
@@ -46,7 +46,7 @@ class ProdukSeeder extends Seeder
             $storagePath = "produk/{$imageFile}";
 
             if (File::exists($sourcePath)) {
-                Storage::disk('public')->put($storagePath, File::get($sourcePath));
+                MediaStorage::put($storagePath, File::get($sourcePath));
                 $item['gambar_produk'] = $storagePath;
             }
 

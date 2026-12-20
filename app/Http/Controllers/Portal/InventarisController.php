@@ -7,8 +7,8 @@ use App\Http\Requests\InventarisStoreRequest;
 use App\Http\Requests\InventarisUpdateRequest;
 use App\Models\Inventaris;
 use App\Services\InventarisService;
+use App\Support\MediaStorage;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -44,7 +44,7 @@ class InventarisController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('gambar_barang')) {
-            $data['gambar_barang'] = $request->file('gambar_barang')->store('inventaris', 'public');
+            $data['gambar_barang'] = MediaStorage::store($request->file('gambar_barang'), 'inventaris');
         }
 
         $this->service->create($data);
@@ -69,7 +69,7 @@ class InventarisController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('gambar_barang')) {
-            $data['gambar_barang'] = $request->file('gambar_barang')->store('inventaris', 'public');
+            $data['gambar_barang'] = MediaStorage::store($request->file('gambar_barang'), 'inventaris');
         } else {
             unset($data['gambar_barang']);
         }
@@ -77,7 +77,7 @@ class InventarisController extends Controller
         $this->service->update($id, $data);
 
         if (isset($data['gambar_barang']) && $inventaris->gambar_barang) {
-            Storage::disk('public')->delete($inventaris->gambar_barang);
+            MediaStorage::delete($inventaris->gambar_barang);
         }
 
         return back()
@@ -92,7 +92,7 @@ class InventarisController extends Controller
         $this->service->delete($id);
 
         if ($inventaris->gambar_barang) {
-            Storage::disk('public')->delete($inventaris->gambar_barang);
+            MediaStorage::delete($inventaris->gambar_barang);
         }
 
         return back()->with('success', 'Inventaris berhasil dihapus.');

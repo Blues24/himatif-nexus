@@ -1,7 +1,7 @@
 <script setup>
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
 import { stripRichText } from "@/utils/formatifContent";
 import { resolveStorageUrl } from "@/utils/storageUrl";
@@ -87,31 +87,42 @@ const currentKegiatan = computed(() => {
     // Extract registration links from tautan
     const tautanArray = Array.isArray(record.tautan) ? record.tautan : [];
     const registrationLinks = tautanArray
-        .filter(t => t.jenis === 'gform')
-        .map(t => ({
-            label: t.label || 'Formulir Pendaftaran',
+        .filter((t) => t.jenis === "gform")
+        .map((t) => ({
+            label: t.label || "Formulir Pendaftaran",
             url: t.url,
         }));
     // Fallback to tautan_pendaftaran if no gform links
     if (registrationLinks.length === 0 && record.tautan_pendaftaran) {
         registrationLinks.push({
-            label: 'Formulir Pendaftaran',
+            label: "Formulir Pendaftaran",
             url: record.tautan_pendaftaran,
         });
     }
 
     // Extract documentation links from tautan
     const documentationLinks = tautanArray
-        .filter(t => t.jenis === 'gdrive')
-        .map(t => ({
-            type: 'drive',
-            title: t.label || 'Google Drive',
-            desc: 'Tautan dokumentasi resmi kegiatan.',
+        .filter((t) => t.jenis === "gdrive")
+        .map((t) => ({
+            type: "drive",
+            title: t.label || "Google Drive",
+            desc: "Tautan dokumentasi resmi kegiatan.",
             url: t.url,
-            icon: '📷',
-            badge: 'Google Drive',
-            badgeClass: 'bg-blue-50 text-blue-700 border-blue-200',
+            icon: "📷",
+            badge: "Google Drive",
+            badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
         }));
+    if (documentationLinks.length === 0 && record.tautan_dokumentasi) {
+        documentationLinks.push({
+            type: "drive",
+            title: record.judul_dokumentasi || "Google Drive: Dokumentasi Foto Kegiatan",
+            desc: record.deskripsi_dokumentasi || "Tautan dokumentasi resmi kegiatan.",
+            url: record.tautan_dokumentasi,
+            icon: "📷",
+            badge: "Google Drive",
+            badgeClass: "bg-blue-50 text-blue-700 border-blue-200",
+        });
+    }
 
     return {
         id: record.kegiatan_id || props.id,
@@ -176,9 +187,8 @@ const shareToWhatsApp = () => {
 </script>
 
 <template>
-    <Head :title="`${currentKegiatan.title} - HIMATIF POLINDRA`" />
-
     <AuthenticatedLayout>
+        <Head :title="`${currentKegiatan.title} - HIMATIF POLINDRA`" />
         <div
             class="bg-gradient-to-b from-white via-slate-50 to-slate-100 min-h-screen pb-24"
         >

@@ -1,14 +1,26 @@
 <script setup>
-import { ref } from "vue";
+import { onMounted, onUnmounted, ref } from "vue";
 import ApplicationLogo from "@/Components/ApplicationLogo.vue";
 import AppFooter from "@/Components/AppFooter.vue";
 import Dropdown from "@/Components/Dropdown.vue";
 import DropdownLink from "@/Components/DropdownLink.vue";
 import NavLink from "@/Components/NavLink.vue";
 import ResponsiveNavLink from "@/Components/ResponsiveNavLink.vue";
+import { createUserPageFadeController } from "@/utils/userPageMotion";
 import { Link } from "@inertiajs/vue3";
 
 const showingNavigationDropdown = ref(false);
+const pageHeaderRef = ref(null);
+const pageContentRef = ref(null);
+const pageFadeController = createUserPageFadeController();
+
+onMounted(() => {
+    pageFadeController.enter([pageHeaderRef.value, pageContentRef.value]);
+});
+
+onUnmounted(() => {
+    pageFadeController.destroy();
+});
 </script>
 
 <template>
@@ -378,14 +390,14 @@ const showingNavigationDropdown = ref(false);
             </nav>
 
             <!-- Page Heading -->
-            <header class="bg-white shadow" v-if="$slots.header">
+            <header ref="pageHeaderRef" class="bg-white shadow" v-if="$slots.header">
                 <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                     <slot name="header" />
                 </div>
             </header>
 
             <!-- Page Content -->
-            <main class="flex-grow">
+            <main ref="pageContentRef" class="flex-grow" data-page-transition="fade">
                 <slot />
             </main>
         </div>

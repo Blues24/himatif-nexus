@@ -7,9 +7,9 @@ use App\Http\Requests\KegiatanStoreRequest;
 use App\Http\Requests\KegiatanUpdateRequest;
 use App\Models\Kegiatan;
 use App\Services\KegiatanService;
+use App\Support\MediaStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,7 +55,7 @@ class KegiatanController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('gambar_kegiatan')) {
-            $data['gambar_kegiatan'] = $request->file('gambar_kegiatan')->store('kegiatan', 'public');
+            $data['gambar_kegiatan'] = MediaStorage::store($request->file('gambar_kegiatan'), 'kegiatan');
         } else {
             unset($data['gambar_kegiatan']);
         }
@@ -97,7 +97,7 @@ class KegiatanController extends Controller
         $data = $request->validated();
 
         if ($request->hasFile('gambar_kegiatan')) {
-            $data['gambar_kegiatan'] = $request->file('gambar_kegiatan')->store('kegiatan', 'public');
+            $data['gambar_kegiatan'] = MediaStorage::store($request->file('gambar_kegiatan'), 'kegiatan');
         } else {
             unset($data['gambar_kegiatan']);
         }
@@ -105,7 +105,7 @@ class KegiatanController extends Controller
         $this->service->update($id, $data);
 
         if (isset($data['gambar_kegiatan']) && $kegiatan->gambar_kegiatan) {
-            Storage::disk('public')->delete($kegiatan->gambar_kegiatan);
+            MediaStorage::delete($kegiatan->gambar_kegiatan);
         }
 
         return back()
@@ -120,7 +120,7 @@ class KegiatanController extends Controller
         $this->service->delete($id);
 
         if ($kegiatan->gambar_kegiatan) {
-            Storage::disk('public')->delete($kegiatan->gambar_kegiatan);
+            MediaStorage::delete($kegiatan->gambar_kegiatan);
         }
 
         return back()

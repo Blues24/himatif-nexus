@@ -3,9 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\Kegiatan;
+use App\Support\MediaStorage;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 
 class KegiatanSeeder extends Seeder
 {
@@ -95,7 +95,7 @@ class KegiatanSeeder extends Seeder
             $storagePath = "kegiatan/{$imageFile}";
 
             if (File::exists($sourcePath)) {
-                Storage::disk('public')->put($storagePath, File::get($sourcePath));
+                MediaStorage::put($storagePath, File::get($sourcePath));
                 $item['gambar_kegiatan'] = $storagePath;
             }
 
