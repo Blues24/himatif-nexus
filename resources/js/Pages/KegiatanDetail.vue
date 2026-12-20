@@ -27,24 +27,16 @@ const canManageKegiatan = computed(() =>
 );
 
 const imageBroken = ref(false);
-watch(
-    () => props.kegiatan?.gambar_kegiatan,
-    () => {
-        imageBroken.value = false;
-    },
-);
 
 const formatDate = (date) => {
     if (!date) {
         return "Tanggal belum ditentukan";
     }
 
-    const parsed =
-        date instanceof Date
-            ? date
-            : /^\d{4}-\d{2}-\d{2}$/.test(String(date).trim())
-              ? new Date(`${String(date).trim()}T00:00:00`)
-              : new Date(String(date).trim());
+    const raw = String(date).trim();
+    const parsed = raw.includes("T")
+        ? new Date(raw)
+        : new Date(`${raw.slice(0, 10)}T00:00:00`);
 
     if (Number.isNaN(parsed.getTime())) {
         return "Tanggal belum ditentukan";
@@ -76,10 +68,21 @@ const statusMeta = (status) =>
         badgeClass: "bg-[#F95700] text-white",
     };
 
+const defaultHighlights = [
+    "Wadah pengembangan kompetensi dan kepemimpinan mahasiswa",
+    "E-Sertifikat dan dokumentasi resmi kegiatan",
+];
+
 const currentKegiatan = computed(() => {
     const record = props.kegiatan || {};
     const statusInfo = statusMeta(record.status_kegiatan);
     const plainDesc = stripRichText(record.deskripsi_kegiatan);
+
+    const customHighlights = Array.isArray(record.manfaat_luaran)
+        ? record.manfaat_luaran
+              .map((item) => String(item ?? "").trim())
+              .filter(Boolean)
+        : [];
 
     // Extract registration links from tautan
     const tautanArray = Array.isArray(record.tautan) ? record.tautan : [];
@@ -148,10 +151,8 @@ const currentKegiatan = computed(() => {
         ),
         pic: record.pic || "Panitia HIMATIF",
         organizer: "Pengurus HIMATIF POLINDRA",
-        highlights: [
-            "Wadah pengembangan kompetensi dan kepemimpinan mahasiswa",
-            "E-Sertifikat dan dokumentasi resmi kegiatan",
-        ],
+        highlights:
+            customHighlights.length > 0 ? customHighlights : defaultHighlights,
     };
 });
 
@@ -512,11 +513,7 @@ const shareToWhatsApp = () => {
                                 <li
                                     v-for="(
                                         hl, idx
-                                    ) in currentKegiatan.highlights || [
-                                        'Meningkatkan pemahaman praktis di bidang teknologi',
-                                        'Mendapatkan e-sertifikat resmi HIMATIF POLINDRA',
-                                        'Membangun jejaring kolaborasi profesional',
-                                    ]"
+                                    ) in currentKegiatan.highlights"
                                     :key="idx"
                                     class="flex items-start gap-2.5"
                                 >

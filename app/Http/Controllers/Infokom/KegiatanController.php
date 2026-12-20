@@ -81,6 +81,7 @@ class KegiatanController extends Controller
                 'lokasi_kegiatan',
                 'target_sasaran',
                 'tautan_pendaftaran',
+                'manfaat_luaran',
                 'status_kegiatan',
                 'gambar_kegiatan',
                 'tautan',

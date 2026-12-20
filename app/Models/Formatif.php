@@ -18,6 +18,11 @@ class Formatif extends Model
 
     protected $keyType = 'int';
 
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'text_konten' => '{}',
+    ];
+
     /** @var array<string> */
     protected $fillable = [
         'user_id',

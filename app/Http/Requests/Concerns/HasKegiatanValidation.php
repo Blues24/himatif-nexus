@@ -25,6 +25,9 @@ trait HasKegiatanValidation
             'tautan.*.url' => ['required', 'url:http,https', 'max:2048', 'distinct'],
             'tautan.*.urutan' => ['nullable', 'integer', 'min:0', 'max:1000', 'distinct'],
             'sync_tautan' => ['nullable', 'boolean'],
+            'manfaat_luaran' => ['nullable', 'array', 'max:20'],
+            'manfaat_luaran.*' => ['required', 'string', 'max:255'],
+            'sync_manfaat_luaran' => ['nullable', 'boolean'],
             'status_kegiatan' => ['required', 'string', 'in:rencana,berjalan,selesai'],
             'gambar_kegiatan' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
@@ -55,6 +58,11 @@ trait HasKegiatanValidation
             'tautan.*.urutan.min' => 'Urutan tautan minimal 0.',
             'tautan.*.urutan.max' => 'Urutan tautan maksimal 1000.',
             'tautan.*.urutan.distinct' => 'Urutan tautan tidak boleh duplikat.',
+            'manfaat_luaran.array' => 'Manfaat & luaran program harus berupa daftar.',
+            'manfaat_luaran.max' => 'Maksimal 20 poin manfaat & luaran program.',
+            'manfaat_luaran.*.required' => 'Poin manfaat & luaran program tidak boleh kosong.',
+            'manfaat_luaran.*.string' => 'Poin manfaat & luaran program harus berupa teks.',
+            'manfaat_luaran.*.max' => 'Poin manfaat & luaran program maksimal 255 karakter.',
         ];
     }
 
@@ -62,6 +70,10 @@ trait HasKegiatanValidation
     {
         if ($this->boolean('sync_tautan') && ! $this->has('tautan')) {
             $this->merge(['tautan' => []]);
+        }
+
+        if ($this->boolean('sync_manfaat_luaran') && ! $this->has('manfaat_luaran')) {
+            $this->merge(['manfaat_luaran' => []]);
         }
     }
 }
