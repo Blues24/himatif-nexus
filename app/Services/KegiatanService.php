@@ -24,6 +24,7 @@ class KegiatanService extends BaseService
         'judul_dokumentasi',
         'deskripsi_dokumentasi',
         'tautan_dokumentasi',
+        'manfaat_luaran',
         'status_kegiatan',
         'gambar_kegiatan',
     ];

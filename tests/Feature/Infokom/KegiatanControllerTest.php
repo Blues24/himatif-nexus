@@ -164,4 +164,90 @@ class KegiatanControllerTest extends TestCase
         Storage::disk('public')->assertExists('kegiatan/pkps-2026.jpg');
         Storage::disk('public')->assertExists('kegiatan/lkmm-m-2026.jpg');
     }
+
+    public function test_store_and_show_persist_manfaat_luaran(): void
+    {
+        $user = User::factory()->bph()->create();
+        $manfaat = [
+            'Menguasai dasar kepemimpinan organisasi',
+            'Sertifikat kepesertaan resmi HIMATIF',
+        ];
+
+        $response = $this->actingAs($user)
+            ->from(route('admin.kegiatan.index'))
+            ->post('/kegiatan', [
+                'nama_kegiatan' => 'Sekolah Kepemimpinan TI',
+                'deskripsi_kegiatan' => 'Pembekalan kaderisasi mahasiswa.',
+                'tanggal_pelaksanaan' => now()->addDays(10)->toDateString(),
+                'status_kegiatan' => 'rencana',
+                'manfaat_luaran' => $manfaat,
+                'sync_manfaat_luaran' => true,
+            ]);
+
+        $response->assertRedirect(route('admin.kegiatan.index'));
+
+        $kegiatan = Kegiatan::where('nama_kegiatan', 'Sekolah Kepemimpinan TI')->firstOrFail();
+        $this->assertSame($manfaat, $kegiatan->manfaat_luaran);
+
+        $this->get('/kegiatan/'.$kegiatan->kegiatan_id)
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('KegiatanDetail')
+                ->where('kegiatan.manfaat_luaran', $manfaat)
+            );
+    }
+
+    public function test_update_can_modify_and_clear_manfaat_luaran(): void
+    {
+        $user = User::factory()->bph()->create();
+        $kegiatan = Kegiatan::factory()->create([
+            'manfaat_luaran' => ['Manfaat Lama'],
+        ]);
+
+        $this->actingAs($user)
+            ->from(route('admin.kegiatan.index'))
+            ->put('/kegiatan/'.$kegiatan->kegiatan_id, [
+                'nama_kegiatan' => $kegiatan->nama_kegiatan,
+                'deskripsi_kegiatan' => $kegiatan->deskripsi_kegiatan,
+                'tanggal_pelaksanaan' => '2026-12-20',
+                'status_kegiatan' => 'berjalan',
+                'manfaat_luaran' => ['Manfaat Baru 1', 'Manfaat Baru 2'],
+                'sync_manfaat_luaran' => true,
+            ])
+            ->assertRedirect(route('admin.kegiatan.index'));
+
+        $this->assertSame(['Manfaat Baru 1', 'Manfaat Baru 2'], $kegiatan->fresh()->manfaat_luaran);
+
+        // Simulate multipart/form-data update where empty array is omitted and sync_manfaat_luaran=true
+        $this->actingAs($user)
+            ->from(route('admin.kegiatan.index'))
+            ->put('/kegiatan/'.$kegiatan->kegiatan_id, [
+                'nama_kegiatan' => $kegiatan->nama_kegiatan,
+                'deskripsi_kegiatan' => $kegiatan->deskripsi_kegiatan,
+                'tanggal_pelaksanaan' => '2026-12-20',
+                'status_kegiatan' => 'berjalan',
+                'sync_manfaat_luaran' => true,
+            ])
+            ->assertRedirect(route('admin.kegiatan.index'));
+
+        $this->assertSame([], $kegiatan->fresh()->manfaat_luaran);
+    }
+
+    public function test_store_rejects_blank_manfaat_luaran_item(): void
+    {
+        $user = User::factory()->bph()->create();
+
+        $response = $this->actingAs($user)
+            ->from(route('admin.kegiatan.index'))
+            ->post('/kegiatan', [
+                'nama_kegiatan' => 'Kegiatan Uji Validasi',
+                'deskripsi_kegiatan' => 'Deskripsi valid.',
+                'tanggal_pelaksanaan' => now()->addDays(5)->toDateString(),
+                'status_kegiatan' => 'rencana',
+                'manfaat_luaran' => ['Manfaat valid', '   '],
+            ]);
+
+        $response->assertRedirect(route('admin.kegiatan.index'));
+        $response->assertSessionHasErrors('manfaat_luaran.1');
+    }
 }

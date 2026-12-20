@@ -3,10 +3,8 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout.vue";
 import { Head, Link, usePage } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
 import { sanitizeRichText } from "@/Components/Admin/sanitizeRichText";
-
-const formatDate = (date) => date
-    ? new Date(`${String(date).slice(0, 10)}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })
-    : "Tanggal belum ditentukan";
+import { stripRichText } from "@/utils/formatifContent";
+import { resolveStorageUrl } from "@/utils/storageUrl";
 
 const props = defineProps({
     id: {
@@ -23,8 +21,68 @@ const props = defineProps({
     },
 });
 
+const page = usePage();
+const canManageKegiatan = computed(() =>
+    ["bph", "infokom"].includes(page.props.auth?.user?.role_slug),
+);
+
+const imageBroken = ref(false);
+
+const formatDate = (date) => {
+    if (!date) {
+        return "Tanggal belum ditentukan";
+    }
+
+    const raw = String(date).trim();
+    const parsed = raw.includes("T")
+        ? new Date(raw)
+        : new Date(`${raw.slice(0, 10)}T00:00:00`);
+
+    if (Number.isNaN(parsed.getTime())) {
+        return "Tanggal belum ditentukan";
+    }
+
+    return parsed.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+    });
+};
+
+const statusMeta = (status) =>
+    ({
+        rencana: {
+            label: "Akan Datang",
+            badgeClass: "bg-[#F95700] text-white",
+        },
+        berjalan: {
+            label: "Berlangsung",
+            badgeClass: "bg-emerald-600 text-white",
+        },
+        selesai: {
+            label: "Selesai Terlaksana",
+            badgeClass: "bg-slate-800 text-white",
+        },
+    })[status] || {
+        label: status || "Agenda",
+        badgeClass: "bg-[#F95700] text-white",
+    };
+
+const defaultHighlights = [
+    "Wadah pengembangan kompetensi dan kepemimpinan mahasiswa",
+    "E-Sertifikat dan dokumentasi resmi kegiatan",
+];
+
 const currentKegiatan = computed(() => {
-    const event = props.kegiatan;
+    const record = props.kegiatan || {};
+    const statusInfo = statusMeta(record.status_kegiatan);
+    const plainDesc = stripRichText(record.deskripsi_kegiatan);
+
+    const customHighlights = Array.isArray(record.manfaat_luaran)
+        ? record.manfaat_luaran
+              .map((item) => String(item ?? "").trim())
+              .filter(Boolean)
+        : [];
 
     // Extract registration links from tautan
     const tautanArray = Array.isArray(record.tautan) ? record.tautan : [];
@@ -82,10 +140,8 @@ const currentKegiatan = computed(() => {
         ),
         pic: record.pic || "Panitia HIMATIF",
         organizer: "Pengurus HIMATIF POLINDRA",
-        highlights: [
-            "Wadah pengembangan kompetensi dan kepemimpinan mahasiswa",
-            "E-Sertifikat dan dokumentasi resmi kegiatan",
-        ],
+        highlights:
+            customHighlights.length > 0 ? customHighlights : defaultHighlights,
     };
 });
 
@@ -447,11 +503,7 @@ const shareToWhatsApp = () => {
                                 <li
                                     v-for="(
                                         hl, idx
-                                    ) in currentKegiatan.highlights || [
-                                        'Meningkatkan pemahaman praktis di bidang teknologi',
-                                        'Mendapatkan e-sertifikat resmi HIMATIF POLINDRA',
-                                        'Membangun jejaring kolaborasi profesional',
-                                    ]"
+                                    ) in currentKegiatan.highlights"
                                     :key="idx"
                                     class="flex items-start gap-2.5"
                                 >

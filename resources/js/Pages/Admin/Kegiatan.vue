@@ -35,6 +35,8 @@ const form = useForm({
     tautan_dokumentasi: '',
     status_kegiatan: 'rencana',
     gambar_kegiatan: null,
+    manfaat_luaran: [],
+    sync_manfaat_luaran: true,
     tautan: [],
     sync_tautan: true,
 });
@@ -87,6 +89,8 @@ const resetForm = () => {
     form.transform((data) => data);
     form.clearErrors();
     form.reset();
+    form.manfaat_luaran = [];
+    form.sync_manfaat_luaran = true;
     form.tautan = [];
     form.sync_tautan = true;
 };
@@ -116,6 +120,10 @@ const editEvent = (event) => {
     form.tautan_dokumentasi = event.tautan_dokumentasi || '';
     form.status_kegiatan = event.status_kegiatan;
     form.gambar_kegiatan = null;
+    form.manfaat_luaran = Array.isArray(event.manfaat_luaran)
+        ? event.manfaat_luaran.map((item) => String(item ?? ''))
+        : [];
+    form.sync_manfaat_luaran = true;
 
     // Populate tautan from event.tautan, or fallback to tautan_pendaftaran
     if (event.tautan && event.tautan.length > 0) {
@@ -170,6 +178,7 @@ const saveEvent = () => {
     }
 
     // Reindex before submission to ensure unique sequential urutan values
+    form.manfaat_luaran = form.manfaat_luaran.map((item) => String(item ?? '').trim());
     reindexLinks();
 
     const options = { preserveScroll: true, onSuccess: resetForm };
@@ -243,6 +252,36 @@ const moveLinkDown = (index) => {
     form.tautan[index] = temp;
     reindexLinks();
 };
+
+// Manfaat & luaran helpers
+const addBenefit = () => {
+    if (form.manfaat_luaran.length >= 20) {
+        return;
+    }
+    form.manfaat_luaran.push('');
+    nextTick(() => {
+        const inputs = document.querySelectorAll('.benefit-item input');
+        inputs[inputs.length - 1]?.focus();
+    });
+};
+
+const removeBenefit = (index) => {
+    form.manfaat_luaran.splice(index, 1);
+};
+
+const moveBenefitUp = (index) => {
+    if (index === 0) return;
+    const temp = form.manfaat_luaran[index - 1];
+    form.manfaat_luaran[index - 1] = form.manfaat_luaran[index];
+    form.manfaat_luaran[index] = temp;
+};
+
+const moveBenefitDown = (index) => {
+    if (index >= form.manfaat_luaran.length - 1) return;
+    const temp = form.manfaat_luaran[index + 1];
+    form.manfaat_luaran[index + 1] = form.manfaat_luaran[index];
+    form.manfaat_luaran[index] = temp;
+};
 </script>
 
 <template>
@@ -299,6 +338,45 @@ const moveLinkDown = (index) => {
                         <label>Target sasaran<input v-model="form.target_sasaran" type="text" maxlength="255" placeholder="Mahasiswa Teknik Informatika" /><small v-if="form.errors.target_sasaran" class="field-error">{{ form.errors.target_sasaran }}</small></label>
                     </div>
                     <label>Lokasi kegiatan<input v-model="form.lokasi_kegiatan" type="text" maxlength="255" placeholder="Kampus POLINDRA" /><small v-if="form.errors.lokasi_kegiatan" class="field-error">{{ form.errors.lokasi_kegiatan }}</small></label>
+
+                    <!-- Manfaat & Target Luaran Program -->
+                    <div class="tautan-section">
+                        <div class="section-header">
+                            <div>
+                                <h3>Manfaat &amp; Target Luaran Program</h3>
+                                <p class="section-hint">Opsional. Jika dikosongkan, halaman publik menampilkan poin standar program.</p>
+                            </div>
+                            <button type="button" class="admin-text-button" :disabled="form.manfaat_luaran.length >= 20" @click="addBenefit">
+                                + Tambah poin
+                            </button>
+                        </div>
+                        <small v-if="form.errors.manfaat_luaran" class="field-error">{{ form.errors.manfaat_luaran }}</small>
+
+                        <div v-if="form.manfaat_luaran.length > 0" class="tautan-list">
+                            <div v-for="(_, idx) in form.manfaat_luaran" :key="idx" class="benefit-row">
+                                <div class="benefit-item">
+                                    <input
+                                        v-model="form.manfaat_luaran[idx]"
+                                        type="text"
+                                        required
+                                        maxlength="255"
+                                        :aria-label="`Manfaat dan luaran ke-${idx + 1}`"
+                                        placeholder="Contoh: E-Sertifikat dan dokumentasi resmi kegiatan"
+                                    />
+                                    <div class="tautan-actions">
+                                        <button type="button" class="admin-text-button" :aria-label="`Geser poin ${idx + 1} ke atas`" :disabled="idx === 0" @click="moveBenefitUp(idx)">↑</button>
+                                        <button type="button" class="admin-text-button" :aria-label="`Geser poin ${idx + 1} ke bawah`" :disabled="idx === form.manfaat_luaran.length - 1" @click="moveBenefitDown(idx)">↓</button>
+                                        <button type="button" class="admin-text-button danger" :aria-label="`Hapus poin ${idx + 1}`" @click="removeBenefit(idx)">×</button>
+                                    </div>
+                                </div>
+                                <small v-if="form.errors[`manfaat_luaran.${idx}`]" class="field-error">{{ form.errors[`manfaat_luaran.${idx}`] }}</small>
+                            </div>
+                        </div>
+
+                        <div v-else class="tautan-empty">
+                            <p class="text-slate-500 text-sm">Belum ada poin manfaat &amp; luaran. Tambahkan poin agar tampil khusus untuk kegiatan ini.</p>
+                        </div>
+                    </div>
 
                     <!-- Tautan Google Form & Google Drive -->
                     <div class="tautan-section">
@@ -423,5 +501,33 @@ const moveLinkDown = (index) => {
     padding: 1rem;
     background: #f3f4f6;
     border-radius: 0.5rem;
+}
+
+.section-hint {
+    margin: 0.2rem 0 0;
+    color: #64748b;
+    font-size: 0.78rem;
+}
+
+.benefit-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.benefit-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    background: #f9fafb;
+}
+
+.benefit-item input {
+    width: 100%;
+    min-width: 0;
 }
 </style>

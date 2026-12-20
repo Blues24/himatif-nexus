@@ -30,6 +30,7 @@ class Kegiatan extends Model
         'judul_dokumentasi',
         'deskripsi_dokumentasi',
         'tautan_dokumentasi',
+        'manfaat_luaran',
         'status_kegiatan',
         'gambar_kegiatan',
     ];
@@ -39,6 +40,7 @@ class Kegiatan extends Model
     {
         return [
             'tanggal_pelaksanaan' => 'date:Y-m-d',
+            'manfaat_luaran' => 'array',
         ];
     }
 
